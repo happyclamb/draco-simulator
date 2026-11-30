@@ -84,4 +84,7 @@ python3 tools/extract-wled-data.py --check   # or --write to update src/wled-dat
 
 Then diff `FX.cpp` between tags for the effects listed in `WLED.SUPPORTED` and re-port any that changed.
 
-See `NOTICE.md` for licensing of the WLED-derived code.
+## Licence
+
+EUPL v1.2 (see `LICENSE`): the effect engine is a port of WLED's code, which is EUPL v1.2. `NOTICE.md` credits
+WLED and FastLED.

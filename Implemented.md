@@ -640,3 +640,11 @@ and Settings → Pages → Source set to "GitHub Actions".
 pull request into `main` (and by hand), as the status check "npm test". `pages.yml` now calls it instead of repeating
 the steps, so pull requests and publishing run the same tests. Requiring the check before merging is a branch ruleset
 on `main`, set in the repo's settings (not by a workflow).
+
+**Follow-up, 2026-11-30: repo housekeeping (branch `repo-setup`).** A `LICENSE` with the EUPL v1.2 (GitHub's template
+text), and `"license": "EUPL-1.2"` in `package.json`; NOTICE, README and CLAUDE.md say the project is under it.
+`controller/cfg.json` is ignored (it holds the Wi-Fi network name, BSSID and fixed IPs; the repo is public).
+`.gitattributes` marks `dist/`, `wled-files/` and `tools/last-build-config.json` as generated, so pull requests collapse
+them. `.nvmrc` sets Node 26, `package.json` declares `engines`, and `test.yml` reads `.nvmrc`, so CI uses the same
+Node as local work (it was 22). Checked: git ignores `cfg.json`, the attributes apply only to the generated paths, the
+lockfile change is just the new metadata, and 107 tests pass on Node 26 locally.

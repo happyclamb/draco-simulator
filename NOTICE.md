@@ -11,4 +11,4 @@ The effect engine in `src/wled-engine.js`, with its data in `src/wled-data.js` (
 
 `tests/cpp/` contains short excerpts of WLED/FastLED source used only to generate reference values for tests.
 
-Before distributing this project publicly, review the EUPL v1.2's terms for derivative works.
+The project as a whole is licensed under the EUPL v1.2 (see `LICENSE`), as the WLED-derived engine requires.
