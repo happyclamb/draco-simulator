@@ -635,3 +635,8 @@ https://happyclamb.github.io/draco-simulator/. The test job includes the check t
 or broken page is never published. Checked locally: the YAML parses, the lockfile matches `package.json`, every file
 the tests read is committed, and the site step produces both files. Not yet run on GitHub: it needs the workflow pushed
 and Settings → Pages → Source set to "GitHub Actions".
+
+**Follow-up, 2026-11-30: tests on pull requests.** `.github/workflows/test.yml` runs `npm ci` and `npm test` on every
+pull request into `main` (and by hand), as the status check "npm test". `pages.yml` now calls it instead of repeating
+the steps, so pull requests and publishing run the same tests. Requiring the check before merging is a branch ruleset
+on `main`, set in the repo's settings (not by a workflow).

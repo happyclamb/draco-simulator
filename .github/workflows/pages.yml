@@ -1,7 +1,8 @@
 # Publishes the simulator to GitHub Pages on every push to main:
 #   https://happyclamb.github.io/draco-simulator/  (also at /draco-simulator.html)
-# The tests run first, including the check that dist/draco-simulator.html is what src/ builds, so a stale or broken
-# page is never published. One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+# The tests run first (test.yml, the same ones a pull request must pass), including the check that
+# dist/draco-simulator.html is what src/ builds, so a stale or broken page is never published.
+# One-time setup: repo Settings → Pages → Source: "GitHub Actions".
 name: Publish to GitHub Pages
 
 on:
@@ -21,15 +22,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test   # includes tests/build.test.js: dist/ matches src/
+    uses: ./.github/workflows/test.yml   # the same tests a pull request must pass
 
   deploy:
     needs: test
