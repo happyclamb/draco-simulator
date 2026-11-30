@@ -559,6 +559,26 @@ the Power-7's 50 A.
 **Item 10 complete.** Still waiting outside the repo (under Blocked in `ToDo.md`): meter readings to calibrate the
 estimate, which terminal feeds what, the fuses fitted, wire gauge and run lengths, and the power supply.
 
+## 11. Remove the usermod header (2026-11-30)
+
+The owner has no usermod planned; if one comes, it will be designed then, for a particular use. `sculpture_leds.h`
+(every LED's position, for custom C++ effects) was made ahead of any use, so it's gone; git history has it.
+
+**Done**
+- [x] `sculptureHeader` removed from `src/controller-files.js` and `tools/gen-controller-files.js`;
+      `wled-files/sculpture_leds.h` deleted. `npm run gen` writes only the two ledmaps
+- [x] Export tab: the "LED positions for your usermod" section removed (`src/page.html`, `src/app/export.js`)
+- [x] Tests: the header's checks removed; the ledmap test takes the LED count from the outputs instead of the header
+- [x] ToDo: the "Waiting for a usermod" Blocked section removed. README and CLAUDE.md updated
+
+**How it was checked**
+- 122 tests pass. New: `wled-files/` must hold only the files `npm run gen` writes, so a stale copy of a dropped
+  file fails the build test (proved by putting `sculpture_leds.h` back). A ledmap missing its last LED still fails.
+- No mention of the header or usermods left in `src/`, `tools/`, `tests/` or the docs.
+
+**Lessons**
+- `npm run gen` writes files but never deletes them, so dropping a generated file needs the folder check above.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

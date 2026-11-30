@@ -5,14 +5,13 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { loadPage } = require('./harness');
-const { generate, OUT } = require('../tools/gen-controller-files');
+const { generate, outputs, ledSettings, OUT } = require('../tools/gen-controller-files');
 
 const files = generate();
 
-test('generated files are what the page exports (LedMap and Export tabs)', () => {
+test('generated files are what the page exports (LedMap tab)', () => {
   const p = loadPage();
   assert.ok(files['ledmap.json'] === p.$('exMapOut').value, 'ledmap.json');
-  assert.ok(files['sculpture_leds.h'] === p.$('exPosOut').value, 'sculpture_leds.h');
   p.doc.querySelector('#mapPick button[data-m="1"]').click();
   assert.ok(files['ledmap1.json'] === p.$('exMapOut').value, 'ledmap1.json');
 });
@@ -22,11 +21,12 @@ test('wled-files is up to date with src/ (run npm run gen)', () => {
     const file = path.join(OUT, f);
     assert.ok(fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text, `wled-files/${f} is out of date: run npm run gen`);
   }
+  // and nothing else: a file npm run gen no longer writes (like the old sculpture_leds.h) is stale; delete it
+  assert.deepStrictEqual(fs.readdirSync(OUT).sort(), Object.keys(files).sort(), 'wled-files holds only the generated files');
 });
 
 test('ledmap files are what WLED expects: only "n" and "map", every LED exactly once', () => {
-  const header = files['sculpture_leds.h'];
-  const n = +header.match(/#define SCULPTURE_NUM_LEDS (\d+)/)[1];
+  const n = outputs().reduce((a, o) => a + o.len, 0);
   for (const f of ['ledmap.json', 'ledmap1.json']) {
     const doc = JSON.parse(files[f]);
     // "width" or "height" in ledmap.json makes WLED treat the whole strip as a 2D matrix (FX_fcn.cpp deserializeMap)
@@ -35,13 +35,11 @@ test('ledmap files are what WLED expects: only "n" and "map", every LED exactly 
     assert.strictEqual(doc.map.length, n, `${f} covers every LED`);
     assert.deepStrictEqual([...doc.map].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i), `${f} is a permutation`);
   }
-  assert.strictEqual((header.match(/^ {2}\{-?\d+, -?\d+, -?\d+, \d+, \d+, \d+\},$/gm) || []).length, n, 'one header entry per LED');
 });
 
 // ---- checking files downloaded from the real controller (tools/check-controller.js) ----
 const os = require('os');
 const { checkController, DEFAULT_DIR } = require('../tools/check-controller');
-const { outputs, ledSettings } = require('../tools/gen-controller-files');
 
 // a controller folder that matches: the generated ledmaps, a cfg.json with the Wiring tab's outputs, a preset
 const tmpDirs = [];

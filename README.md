@@ -24,7 +24,7 @@ Tabs in order, the page opens on Presets:
 | LedMap | `ledmap.json` (0: Body order) and `ledmap1.json` (1: Spiral) |
 | Presets | Paste `presets.json` (or one preset), run presets and playlists, adjust speed (saved into the preset); brightness changes only what's lit, as in WLED, until "Save brightness to preset" writes it into the running preset (Power per preset uses each preset's saved brightness); "Update numbering" fixes presets built for older wiring |
 | View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own |
-| Export | Segment JSON for presets; outputs with the LED current and max current to enter in WLED (the per-output limiter, capped so each output stays within its fuse); `sculpture_leds.h` LED positions for usermods |
+| Export | Segment JSON for presets; outputs with the LED current and max current to enter in WLED (the per-output limiter, capped so each output stays within its fuse) |
 
 ## Layout of the code
 
@@ -50,7 +50,7 @@ Run each with `npm run <name>`; arguments for the script go after `--`. Node 26 
 | Script | What it does | When to run it |
 |---|---|---|
 | `build` | Checks `src/sculpture.json`, inlines `src/` into `dist/draco-simulator.html`, saves the config it accepted as `tools/last-build-config.json`, then does what `gen` does | After any change in `src/`. Commit `dist/` and `wled-files/` with it, or the build test fails |
-| `gen` | Writes only the controller files into `wled-files/`: `ledmap.json`, `ledmap1.json` and `sculpture_leds.h` | When you only need the controller files (`build` already does this) |
+| `gen` | Writes only the controller files into `wled-files/`: `ledmap.json` and `ledmap1.json` | When you only need the controller files (`build` already does this) |
 | `check-controller` | Compares the files downloaded from the controller into `controller/` (`cfg.json`, including the brightness limiter settings, `presets.json`, the ledmaps) with what the repo generates, and lists every mismatch. Files that aren't there are skipped. Another folder: `npm run check-controller -- <dir>` | After downloading the controller's files (see `controller/README.md`) |
 | `test` | Runs every test in `tests/` with Node's test runner (listed below) | After every change; pull requests must pass it |
 | `fetch-wled` | Downloads the WLED source files the engine port follows into `tools/wled-src/` (not committed). Takes a tag: `npm run fetch-wled -- v16.0.1` (the default). Needs `curl` and a connection | Before checking the port against WLED, or moving to a newer WLED |
@@ -83,8 +83,8 @@ npm test
 
 ## Files for the controller
 
-`npm run build` (or `npm run gen`) writes `wled-files/ledmap.json`, `ledmap1.json` and `sculpture_leds.h`, the same
-files the LedMap and Export tabs show. Upload the ledmaps through WLED's `/edit` page. Copies of the controller's
+`npm run build` (or `npm run gen`) writes `wled-files/ledmap.json` and `ledmap1.json`, the same
+files the LedMap tab shows. Upload the ledmaps through WLED's `/edit` page. Copies of the controller's
 own files go in `controller/`; `npm run check-controller` compares them with what the repo generates (see
 `controller/README.md`).
 

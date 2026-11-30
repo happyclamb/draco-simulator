@@ -8,7 +8,7 @@ Items that can be done now come first, in the order to do them. Work that's wait
 is under **Blocked** at the end, grouped by what it's waiting for. Finished items move to `Implemented.md`, keeping
 their numbers.
 
-## 1–10. Done — see `Implemented.md`
+## 1–11. Done — see `Implemented.md`
 
 1. Make engine output reproducible
 2. Talk to the engine only through WLED's JSON API
@@ -20,8 +20,45 @@ their numbers.
 8. Presets survive a round trip between the page and the controller
 9. The layout config survives a round trip between the page and the repo
 10. Power consumption estimate (parts 1–4: figures, per preset, the brightness limiter, recommended WLED settings)
+11. Remove the usermod header
 
-## 11. Push and pull files to and from the controller
+## 12. Export tab: every controller file in one place
+
+Today the files for the controller are spread over three tabs (ledmaps on LedMap, presets on Presets, the rest on
+Export), and most of the Export tab repeats other tabs: its Outputs table repeats the Wiring tab's start, length and
+frame rate (with the fps formula written out twice, `ui.js` and `export.js`); only LED mA and Max mA are its own. Its
+"WLED segments" section overlaps the sample presets and has bugs: its preset has no
+`"ledmap"` (so it runs with whatever map loaded last), its default slot 1 overwrites Full white, and "Send to WLED"
+shows on the published `https://` page, which the browser won't let reach the controller (its error also mentions a
+curl command that doesn't exist). Downloading works from the published page, so make the Export tab the place to get
+everything, and nothing else: Wiring explains and plans, Export is what goes to the controller.
+
+- [ ] "Controller files" section at the top of Export, one row per file with where it goes: `ledmap.json` (Body order;
+      upload at `/edit`, then reboot), `ledmap1.json` (Spiral; `/edit`), and `presets.json` (the Presets tab's JSON box;
+      warn that uploading replaces every preset on the controller). Each row downloads its file; "Download all" saves
+      the ticked ones as one `.zip` (written in the page,
+      files stored uncompressed, no new library, so the page stays self-contained). The text comes from
+      `controller-files.js`, as `npm run gen` writes it
+- [ ] Say whether the files match the repo's `wled-files/` (the build's config) or differ because the layout was
+      changed in this browser
+- [ ] Wiring tab: each output's recommended LED mA and Max mA (`recommendedLimits`), next to the start, length and
+      fps it already shows (or as a column of the Power table, by the limiter they belong to)
+- [ ] Remove the Outputs table from Export; the fps formula stays only in Wiring
+- [ ] Under the files, a short checklist of WLED's LED preferences, built from the Wiring figures: per output its start,
+      length, LED type (WS281x), colour order, data GPIO, LED current and max current, plus the limiter boxes to tick.
+      The GPIO marked unconfirmed until checked against QuinLED's v4 pinout (see Blocked)
+- [ ] Remove the "WLED segments" section, with "Send to WLED", "Include colours" and the export formats. In its place,
+      "Add blank preset" on the Presets tab, with the same split choice (each strip and hub, each section and hub, all
+      tubes and all hubs, one segment): adds a preset to the JSON box at the next free slot, with `"ledmap"` set and the
+      standard segment names, so "Update numbering" keeps it current and it goes out with `presets.json`
+- [ ] The LedMap tab keeps its map view and table; its file text is also downloadable from Export
+- [ ] Tests: the existing Export-table tests (`tests/power.test.js`) move to the Wiring figures and the checklist; each
+      download's text equals what `npm run gen` writes; the zip opens with the ticked files intact (read it
+      back in the test); the blank preset for each split, its slot and `"ledmap"`; prove each by breaking the code
+- [ ] Docs: README's tab table, CLAUDE.md (`export.js` description; drop "Send to WLED" from the never-tested list),
+      `controller/README.md`
+
+## 13. Push and pull files to and from the controller
 
 `npm run push -- <address>` uploads `wled-files/ledmap.json` and `ledmap1.json`; `npm run pull -- <address>`
 downloads `cfg.json`, `presets.json` and the ledmaps into `controller/` and runs `npm run check-controller`.
@@ -33,7 +70,12 @@ Buildable now against a stand-in; trying them on the real Octa is under Blocked.
 - [ ] Pull never downloads `wsec.json`
 - [ ] Test both against a small stand-in WLED server started by the test (same endpoints, files in a temp folder),
       including a refused upload and an unreachable address; prove each test by breaking the code it guards
+- [ ] Push uploads the same files as item 12's Export section, so the page and the script agree
+- [ ] Check whether WLED takes LED settings through `/json/cfg` (outputs, LED current, max current); if so, push could
+      set them without uploading a whole `cfg.json`
 - [ ] Mark them in CLAUDE.md as untested against the real controller until they've been tried
+- [ ] Later, if wanted: push and pull buttons on the page, for a copy opened from disk (the published `https://` page
+      can't reach the controller), with a note saying so
 
 ---
 
@@ -45,9 +87,9 @@ The controller hasn't been bought yet (2026-11-29).
 
 
 - [ ] Download `cfg.json`, `presets.json`, `ledmap.json` and `ledmap1.json` from the controller's `/edit` page into
-      `controller/` (see `controller/README.md`), or with `npm run pull` once item 11 is done, then run
+      `controller/` (see `controller/README.md`), or with `npm run pull` once item 13 is done, then run
       `npm run check-controller`
-- [ ] Try `npm run push` and `npm run pull` (item 11) on the Octa; record the result in CLAUDE.md
+- [ ] Try `npm run push` and `npm run pull` (item 13) on the Octa; record the result in CLAUDE.md
 - [ ] Paste the real `controller/presets.json` into the page and check item 8's handling: WLED-made presets intact,
       samples recognised or kept as edits, `"ledmap"` restored where WLED dropped it
 - [ ] Confirm the data GPIO for each output against QuinLED's v4 pinout table (CLAUDE.md lists them as read, possibly
@@ -94,11 +136,6 @@ Pays off only when the firmware moves on; until then the port matches the contro
 - [ ] On a new WLED release: diff `FX.cpp` between tags; the manifest shows which ported effects changed. Then
       `npm run fetch-wled -- <tag>`, `extract-wled-data.py --write`, and re-record the frame fixtures only for
       effects that really changed
-
-## Waiting for a usermod
-
-- [ ] When a usermod is written (e.g. a custom spiral effect), it includes `wled-files/sculpture_leds.h`, and the
-      repo's tests check the header it was built against is the current one
 
 ## Parked: test against WLED itself, frame by frame
 
