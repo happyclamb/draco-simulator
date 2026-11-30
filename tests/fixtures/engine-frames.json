@@ -1,0 +1,1703 @@
+{
+ "leds": 1941,
+ "seed": 1,
+ "times": [
+  23,
+  1000,
+  5000,
+  20000
+ ],
+ "cases": [
+  {
+   "preset": {
+    "n": "Section colours",
+    "ledmap": 0,
+    "on": true,
+    "bri": 190,
+    "seg": [
+     {
+      "id": 0,
+      "n": "Head",
+      "start": 0,
+      "stop": 231,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        110,
+        60,
+        255
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 1,
+      "n": "Body 1",
+      "start": 231,
+      "stop": 570,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        0,
+        190,
+        255
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 2,
+      "n": "Body 2",
+      "start": 570,
+      "stop": 891,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        255,
+        40,
+        70
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 3,
+      "n": "Body 3",
+      "start": 891,
+      "stop": 1104,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        80,
+        255,
+        120
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 4,
+      "n": "Tail",
+      "start": 1104,
+      "stop": 1584,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        255,
+        110,
+        230
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 5,
+      "n": "Hub 1",
+      "start": 1584,
+      "stop": 1677,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        255,
+        90,
+        20
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 6,
+      "n": "Hub 2",
+      "start": 1677,
+      "stop": 1778,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        255,
+        90,
+        20
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 7,
+      "n": "Hub 3",
+      "start": 1778,
+      "stop": 1867,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        255,
+        90,
+        20
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 8,
+      "n": "Hub 4",
+      "start": 1867,
+      "stop": 1941,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "col": [
+       [
+        255,
+        90,
+        20
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      "pal": 0
+     },
+     {
+      "id": 9,
+      "stop": 0
+     },
+     {
+      "id": 10,
+      "stop": 0
+     },
+     {
+      "id": 11,
+      "stop": 0
+     },
+     {
+      "id": 12,
+      "stop": 0
+     },
+     {
+      "id": 13,
+      "stop": 0
+     },
+     {
+      "id": 14,
+      "stop": 0
+     },
+     {
+      "id": 15,
+      "stop": 0
+     },
+     {
+      "id": 16,
+      "stop": 0
+     },
+     {
+      "id": 17,
+      "stop": 0
+     },
+     {
+      "id": 18,
+      "stop": 0
+     },
+     {
+      "id": 19,
+      "stop": 0
+     },
+     {
+      "id": 20,
+      "stop": 0
+     },
+     {
+      "id": 21,
+      "stop": 0
+     },
+     {
+      "id": 22,
+      "stop": 0
+     },
+     {
+      "id": 23,
+      "stop": 0
+     },
+     {
+      "id": 24,
+      "stop": 0
+     },
+     {
+      "id": 25,
+      "stop": 0
+     },
+     {
+      "id": 26,
+      "stop": 0
+     },
+     {
+      "id": 27,
+      "stop": 0
+     },
+     {
+      "id": 28,
+      "stop": 0
+     },
+     {
+      "id": 29,
+      "stop": 0
+     },
+     {
+      "id": 30,
+      "stop": 0
+     },
+     {
+      "id": 31,
+      "stop": 0
+     }
+    ]
+   },
+   "frames": {
+    "23": "43a5a478b16a1725aaa4922bce0b65ba83a446ebb9089165fe344969a5043a71",
+    "1000": "43a5a478b16a1725aaa4922bce0b65ba83a446ebb9089165fe344969a5043a71",
+    "5000": "43a5a478b16a1725aaa4922bce0b65ba83a446ebb9089165fe344969a5043a71",
+    "20000": "43a5a478b16a1725aaa4922bce0b65ba83a446ebb9089165fe344969a5043a71"
+   }
+  },
+  {
+   "preset": {
+    "n": "Drifting sections",
+    "ledmap": 0,
+    "on": true,
+    "bri": 190,
+    "seg": [
+     {
+      "id": 0,
+      "n": "Head",
+      "start": 0,
+      "stop": 231,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 10,
+      "ix": 230,
+      "pal": 0
+     },
+     {
+      "id": 1,
+      "n": "Body 1",
+      "start": 231,
+      "stop": 570,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 19,
+      "ix": 80,
+      "pal": 0
+     },
+     {
+      "id": 2,
+      "n": "Body 2",
+      "start": 570,
+      "stop": 891,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 28,
+      "ix": 230,
+      "pal": 0
+     },
+     {
+      "id": 3,
+      "n": "Body 3",
+      "start": 891,
+      "stop": 1104,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 37,
+      "ix": 140,
+      "pal": 0
+     },
+     {
+      "id": 4,
+      "n": "Tail",
+      "start": 1104,
+      "stop": 1584,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 46,
+      "ix": 230,
+      "pal": 0
+     },
+     {
+      "id": 5,
+      "n": "Hub 1",
+      "start": 1584,
+      "stop": 1677,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 40,
+      "ix": 255,
+      "pal": 0
+     },
+     {
+      "id": 6,
+      "n": "Hub 2",
+      "start": 1677,
+      "stop": 1778,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 40,
+      "ix": 255,
+      "pal": 0
+     },
+     {
+      "id": 7,
+      "n": "Hub 3",
+      "start": 1778,
+      "stop": 1867,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 40,
+      "ix": 255,
+      "pal": 0
+     },
+     {
+      "id": 8,
+      "n": "Hub 4",
+      "start": 1867,
+      "stop": 1941,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 8,
+      "sx": 40,
+      "ix": 255,
+      "pal": 0
+     },
+     {
+      "id": 9,
+      "stop": 0
+     },
+     {
+      "id": 10,
+      "stop": 0
+     },
+     {
+      "id": 11,
+      "stop": 0
+     },
+     {
+      "id": 12,
+      "stop": 0
+     },
+     {
+      "id": 13,
+      "stop": 0
+     },
+     {
+      "id": 14,
+      "stop": 0
+     },
+     {
+      "id": 15,
+      "stop": 0
+     },
+     {
+      "id": 16,
+      "stop": 0
+     },
+     {
+      "id": 17,
+      "stop": 0
+     },
+     {
+      "id": 18,
+      "stop": 0
+     },
+     {
+      "id": 19,
+      "stop": 0
+     },
+     {
+      "id": 20,
+      "stop": 0
+     },
+     {
+      "id": 21,
+      "stop": 0
+     },
+     {
+      "id": 22,
+      "stop": 0
+     },
+     {
+      "id": 23,
+      "stop": 0
+     },
+     {
+      "id": 24,
+      "stop": 0
+     },
+     {
+      "id": 25,
+      "stop": 0
+     },
+     {
+      "id": 26,
+      "stop": 0
+     },
+     {
+      "id": 27,
+      "stop": 0
+     },
+     {
+      "id": 28,
+      "stop": 0
+     },
+     {
+      "id": 29,
+      "stop": 0
+     },
+     {
+      "id": 30,
+      "stop": 0
+     },
+     {
+      "id": 31,
+      "stop": 0
+     }
+    ]
+   },
+   "frames": {
+    "23": "6c5d09048ca2d24a38974c13f39257f2160bb405128587f339702910d4292577",
+    "1000": "bb1b87f7829410de9f0e9fc0ede1b74ce2c3aa0911d9c791948110203fbc6c71",
+    "5000": "6a1f0101b360e8e2d01d20b73aa6665f45232d1e95c5b89a2efd0e1f0f46f6e8",
+    "20000": "7da6fdff53312833ef9015b55e8304f5d426bc071d698947e443c4e818cb47ab"
+   }
+  },
+  {
+   "preset": {
+    "n": "Rainbow down the chain",
+    "ledmap": 0,
+    "on": true,
+    "bri": 190,
+    "seg": [
+     {
+      "id": 0,
+      "n": "All tubes",
+      "start": 0,
+      "stop": 1584,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "rev": true,
+      "fx": 9,
+      "sx": 30,
+      "ix": 128,
+      "pal": 0
+     },
+     {
+      "id": 1,
+      "n": "Hub 1",
+      "start": 1584,
+      "stop": 1677,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "rev": true,
+      "fx": 9,
+      "sx": 30,
+      "ix": 128,
+      "pal": 0
+     },
+     {
+      "id": 2,
+      "n": "Hub 2",
+      "start": 1677,
+      "stop": 1778,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "rev": true,
+      "fx": 9,
+      "sx": 30,
+      "ix": 128,
+      "pal": 0
+     },
+     {
+      "id": 3,
+      "n": "Hub 3",
+      "start": 1778,
+      "stop": 1867,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "rev": true,
+      "fx": 9,
+      "sx": 30,
+      "ix": 128,
+      "pal": 0
+     },
+     {
+      "id": 4,
+      "n": "Hub 4",
+      "start": 1867,
+      "stop": 1941,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "rev": true,
+      "fx": 9,
+      "sx": 30,
+      "ix": 128,
+      "pal": 0
+     },
+     {
+      "id": 5,
+      "stop": 0
+     },
+     {
+      "id": 6,
+      "stop": 0
+     },
+     {
+      "id": 7,
+      "stop": 0
+     },
+     {
+      "id": 8,
+      "stop": 0
+     },
+     {
+      "id": 9,
+      "stop": 0
+     },
+     {
+      "id": 10,
+      "stop": 0
+     },
+     {
+      "id": 11,
+      "stop": 0
+     },
+     {
+      "id": 12,
+      "stop": 0
+     },
+     {
+      "id": 13,
+      "stop": 0
+     },
+     {
+      "id": 14,
+      "stop": 0
+     },
+     {
+      "id": 15,
+      "stop": 0
+     },
+     {
+      "id": 16,
+      "stop": 0
+     },
+     {
+      "id": 17,
+      "stop": 0
+     },
+     {
+      "id": 18,
+      "stop": 0
+     },
+     {
+      "id": 19,
+      "stop": 0
+     },
+     {
+      "id": 20,
+      "stop": 0
+     },
+     {
+      "id": 21,
+      "stop": 0
+     },
+     {
+      "id": 22,
+      "stop": 0
+     },
+     {
+      "id": 23,
+      "stop": 0
+     },
+     {
+      "id": 24,
+      "stop": 0
+     },
+     {
+      "id": 25,
+      "stop": 0
+     },
+     {
+      "id": 26,
+      "stop": 0
+     },
+     {
+      "id": 27,
+      "stop": 0
+     },
+     {
+      "id": 28,
+      "stop": 0
+     },
+     {
+      "id": 29,
+      "stop": 0
+     },
+     {
+      "id": 30,
+      "stop": 0
+     },
+     {
+      "id": 31,
+      "stop": 0
+     }
+    ]
+   },
+   "frames": {
+    "23": "0f73d80e3d0e73cac385716405da77ce35c4ccbc28442b9b28fee485362e9cd3",
+    "1000": "69d5d1450032bb9afed3848d13d6ea1ff40d773a7dd7a9b717ba0e3a34ed4bbe",
+    "5000": "b8edaf71a17850d510fd82f9058e813b697b572dc18bad78666c1fd887e813a6",
+    "20000": "ec66f02aa92fc9d977f53bf5945386ecddee1ff620ffae3e50d4e116d9e1f126"
+   }
+  },
+  {
+   "preset": {
+    "n": "Spiral",
+    "ledmap": 1,
+    "on": true,
+    "bri": 200,
+    "seg": [
+     {
+      "id": 0,
+      "n": "Spiral path",
+      "start": 0,
+      "stop": 528,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "pal": 0,
+      "rev": true,
+      "fx": 41,
+      "sx": 30,
+      "ix": 190,
+      "col": [
+       [
+        255,
+        110,
+        0
+       ],
+       [
+        25,
+        60,
+        95
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     },
+     {
+      "id": 1,
+      "n": "Tube background",
+      "start": 528,
+      "stop": 1584,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "pal": 0,
+      "rev": false,
+      "fx": 0,
+      "col": [
+       [
+        25,
+        60,
+        95
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     },
+     {
+      "id": 2,
+      "n": "All hubs",
+      "start": 1584,
+      "stop": 1941,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "mi": false,
+      "pal": 0,
+      "rev": false,
+      "fx": 0,
+      "col": [
+       [
+        25,
+        60,
+        95
+       ],
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        0
+       ]
+      ]
+     },
+     {
+      "id": 3,
+      "stop": 0
+     },
+     {
+      "id": 4,
+      "stop": 0
+     },
+     {
+      "id": 5,
+      "stop": 0
+     },
+     {
+      "id": 6,
+      "stop": 0
+     },
+     {
+      "id": 7,
+      "stop": 0
+     },
+     {
+      "id": 8,
+      "stop": 0
+     },
+     {
+      "id": 9,
+      "stop": 0
+     },
+     {
+      "id": 10,
+      "stop": 0
+     },
+     {
+      "id": 11,
+      "stop": 0
+     },
+     {
+      "id": 12,
+      "stop": 0
+     },
+     {
+      "id": 13,
+      "stop": 0
+     },
+     {
+      "id": 14,
+      "stop": 0
+     },
+     {
+      "id": 15,
+      "stop": 0
+     },
+     {
+      "id": 16,
+      "stop": 0
+     },
+     {
+      "id": 17,
+      "stop": 0
+     },
+     {
+      "id": 18,
+      "stop": 0
+     },
+     {
+      "id": 19,
+      "stop": 0
+     },
+     {
+      "id": 20,
+      "stop": 0
+     },
+     {
+      "id": 21,
+      "stop": 0
+     },
+     {
+      "id": 22,
+      "stop": 0
+     },
+     {
+      "id": 23,
+      "stop": 0
+     },
+     {
+      "id": 24,
+      "stop": 0
+     },
+     {
+      "id": 25,
+      "stop": 0
+     },
+     {
+      "id": 26,
+      "stop": 0
+     },
+     {
+      "id": 27,
+      "stop": 0
+     },
+     {
+      "id": 28,
+      "stop": 0
+     },
+     {
+      "id": 29,
+      "stop": 0
+     },
+     {
+      "id": 30,
+      "stop": 0
+     },
+     {
+      "id": 31,
+      "stop": 0
+     }
+    ]
+   },
+   "frames": {
+    "23": "731ebce066a17abcb1e1dfcec5c080c84e6ed88e2db02d5d60dbb2d1cc2ef91b",
+    "1000": "3c560a02382524e3db93981207f0ae018e23624fbde394df7e47c02cd22a51d8",
+    "5000": "0dd65b61454eeaba6d35e06ff2d38bd793e196f8c602f2f695d9135b65b8b6fa",
+    "20000": "af16c388c8a4dbfeab847e756e6ce8c9595057fb74c34e1d02eb9b2f1066eca5"
+   }
+  },
+  {
+   "preset": {
+    "n": "Fire tubes, flame-tip hubs",
+    "ledmap": 0,
+    "on": true,
+    "bri": 200,
+    "seg": [
+     {
+      "id": 0,
+      "n": "Head",
+      "start": 0,
+      "stop": 231,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 66,
+      "sx": 64,
+      "ix": 160,
+      "c3": 16,
+      "pal": 0
+     },
+     {
+      "id": 1,
+      "n": "Body 1",
+      "start": 231,
+      "stop": 570,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 66,
+      "sx": 64,
+      "ix": 160,
+      "c3": 16,
+      "pal": 0
+     },
+     {
+      "id": 2,
+      "n": "Body 2",
+      "start": 570,
+      "stop": 891,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 66,
+      "sx": 64,
+      "ix": 160,
+      "c3": 16,
+      "pal": 0
+     },
+     {
+      "id": 3,
+      "n": "Body 3",
+      "start": 891,
+      "stop": 1104,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 66,
+      "sx": 64,
+      "ix": 160,
+      "c3": 16,
+      "pal": 0
+     },
+     {
+      "id": 4,
+      "n": "Tail",
+      "start": 1104,
+      "stop": 1584,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 66,
+      "sx": 64,
+      "ix": 160,
+      "c3": 16,
+      "pal": 0
+     },
+     {
+      "id": 5,
+      "n": "Hub 1",
+      "start": 1584,
+      "stop": 1677,
+      "grp": 93,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 77,
+      "sx": 64,
+      "ix": 0,
+      "c3": 9,
+      "pal": 0,
+      "c1": 0,
+      "c2": 0,
+      "o1": false,
+      "o2": true,
+      "o3": false
+     },
+     {
+      "id": 6,
+      "n": "Hub 2",
+      "start": 1677,
+      "stop": 1778,
+      "grp": 101,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 77,
+      "sx": 64,
+      "ix": 0,
+      "c3": 10,
+      "pal": 0,
+      "c1": 0,
+      "c2": 0,
+      "o1": false,
+      "o2": true,
+      "o3": false
+     },
+     {
+      "id": 7,
+      "n": "Hub 3",
+      "start": 1778,
+      "stop": 1867,
+      "grp": 89,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 77,
+      "sx": 64,
+      "ix": 0,
+      "c3": 11,
+      "pal": 0,
+      "c1": 0,
+      "c2": 0,
+      "o1": false,
+      "o2": true,
+      "o3": false
+     },
+     {
+      "id": 8,
+      "n": "Hub 4",
+      "start": 1867,
+      "stop": 1941,
+      "grp": 74,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 77,
+      "sx": 64,
+      "ix": 0,
+      "c3": 12,
+      "pal": 0,
+      "c1": 0,
+      "c2": 0,
+      "o1": false,
+      "o2": true,
+      "o3": false
+     },
+     {
+      "id": 9,
+      "n": "Head flame tip",
+      "start": 102,
+      "stop": 103,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": false,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "pal": 0
+     },
+     {
+      "id": 10,
+      "n": "Body 1 flame tip",
+      "start": 381,
+      "stop": 382,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": false,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "pal": 0
+     },
+     {
+      "id": 11,
+      "n": "Body 2 flame tip",
+      "start": 714,
+      "stop": 715,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": false,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "pal": 0
+     },
+     {
+      "id": 12,
+      "n": "Body 3 flame tip",
+      "start": 984,
+      "stop": 985,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": false,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 0,
+      "pal": 0
+     },
+     {
+      "id": 13,
+      "stop": 0
+     },
+     {
+      "id": 14,
+      "stop": 0
+     },
+     {
+      "id": 15,
+      "stop": 0
+     },
+     {
+      "id": 16,
+      "stop": 0
+     },
+     {
+      "id": 17,
+      "stop": 0
+     },
+     {
+      "id": 18,
+      "stop": 0
+     },
+     {
+      "id": 19,
+      "stop": 0
+     },
+     {
+      "id": 20,
+      "stop": 0
+     },
+     {
+      "id": 21,
+      "stop": 0
+     },
+     {
+      "id": 22,
+      "stop": 0
+     },
+     {
+      "id": 23,
+      "stop": 0
+     },
+     {
+      "id": 24,
+      "stop": 0
+     },
+     {
+      "id": 25,
+      "stop": 0
+     },
+     {
+      "id": 26,
+      "stop": 0
+     },
+     {
+      "id": 27,
+      "stop": 0
+     },
+     {
+      "id": 28,
+      "stop": 0
+     },
+     {
+      "id": 29,
+      "stop": 0
+     },
+     {
+      "id": 30,
+      "stop": 0
+     },
+     {
+      "id": 31,
+      "stop": 0
+     }
+    ]
+   },
+   "frames": {
+    "23": "ad08c92f2205b871984b6f71549030df11dadf4564905e80811ddc9fe136f683",
+    "1000": "c02322e484a751e9ea9fc766df8bd1aecd9966a002cd1b0c377e0c1470106e84",
+    "5000": "e101c9b059fbe70b553f21744595e10291a71f4fe976371aedc527e4f2a2d7e6",
+    "20000": "4753029c7117e1d6d553fb9ac5864795019bd401d72572c0b41cbb46f466517c"
+   }
+  },
+  {
+   "preset": {
+    "n": "Aurora colourwaves",
+    "ledmap": 0,
+    "on": true,
+    "bri": 190,
+    "seg": [
+     {
+      "id": 0,
+      "n": "Head",
+      "start": 0,
+      "stop": 231,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 1,
+      "n": "Body 1",
+      "start": 231,
+      "stop": 570,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 2,
+      "n": "Body 2",
+      "start": 570,
+      "stop": 891,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 3,
+      "n": "Body 3",
+      "start": 891,
+      "stop": 1104,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 4,
+      "n": "Tail",
+      "start": 1104,
+      "stop": 1584,
+      "grp": 3,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 5,
+      "n": "Hub 1",
+      "start": 1584,
+      "stop": 1677,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 6,
+      "n": "Hub 2",
+      "start": 1677,
+      "stop": 1778,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 7,
+      "n": "Hub 3",
+      "start": 1778,
+      "stop": 1867,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 8,
+      "n": "Hub 4",
+      "start": 1867,
+      "stop": 1941,
+      "grp": 1,
+      "spc": 0,
+      "of": 0,
+      "on": true,
+      "bri": 255,
+      "rev": false,
+      "mi": false,
+      "fx": 67,
+      "sx": 70,
+      "ix": 128,
+      "pal": 50
+     },
+     {
+      "id": 9,
+      "stop": 0
+     },
+     {
+      "id": 10,
+      "stop": 0
+     },
+     {
+      "id": 11,
+      "stop": 0
+     },
+     {
+      "id": 12,
+      "stop": 0
+     },
+     {
+      "id": 13,
+      "stop": 0
+     },
+     {
+      "id": 14,
+      "stop": 0
+     },
+     {
+      "id": 15,
+      "stop": 0
+     },
+     {
+      "id": 16,
+      "stop": 0
+     },
+     {
+      "id": 17,
+      "stop": 0
+     },
+     {
+      "id": 18,
+      "stop": 0
+     },
+     {
+      "id": 19,
+      "stop": 0
+     },
+     {
+      "id": 20,
+      "stop": 0
+     },
+     {
+      "id": 21,
+      "stop": 0
+     },
+     {
+      "id": 22,
+      "stop": 0
+     },
+     {
+      "id": 23,
+      "stop": 0
+     },
+     {
+      "id": 24,
+      "stop": 0
+     },
+     {
+      "id": 25,
+      "stop": 0
+     },
+     {
+      "id": 26,
+      "stop": 0
+     },
+     {
+      "id": 27,
+      "stop": 0
+     },
+     {
+      "id": 28,
+      "stop": 0
+     },
+     {
+      "id": 29,
+      "stop": 0
+     },
+     {
+      "id": 30,
+      "stop": 0
+     },
+     {
+      "id": 31,
+      "stop": 0
+     }
+    ]
+   },
+   "frames": {
+    "23": "1e424fe9c7add2d5a9345c1c54ed7533d65d40b2f9ab82cc30b74219e0d9e7e0",
+    "1000": "ec4e424adf40c5296d39035901ea0c0278f797bae699e6813304b425ddcb7ace",
+    "5000": "b9a3430cb14f9650d0e65f83101b502155cc8e22550ace6247929235d94dac2f",
+    "20000": "5df538fa9634f540f38d5fb37363aaea8bfaaba6b83f133f933899f5b77e94bb"
+   }
+  }
+ ]
+}

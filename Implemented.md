@@ -1,0 +1,630 @@
+# Implemented
+
+Completed ToDo items, moved here from `ToDo.md` once done. Each entry records what was built, how it was checked,
+and what was learned along the way. Item numbers match `ToDo.md`.
+
+## 1. Make engine output reproducible (2026-11-29)
+
+Before this, random effects used `Math.random()`, so there was no way to record exact engine output
+and catch unintended changes.
+
+**Done**
+- [x] Seedable random number generator: `sim.seed(n)` (mulberry32). Each `Sim` gets a fresh random seed unless
+      told otherwise, so the app behaves as before. Everything random goes through it: Fire 2012 and other random
+      effects, the random palette, random colours.
+- [x] Clock: nothing to add. `sim.step(ms)` already advances the engine's own clock independently of the browser.
+- [x] Characterisation test (`tests/engine-frames.test.js`): every preset in `presets/presets.json`, seed 1,
+      LED colours fingerprinted (SHA-256) at 23 ms, 1 s, 5 s and 20 s, recorded in
+      `tests/fixtures/engine-frames.json`. The fixture holds its own copy of the presets, so editing
+      `presets/presets.json` doesn't break it. Re-record with
+      `UPDATE_FRAMES=1 node --test tests/engine-frames.test.js`.
+- [x] A test that the seed controls Fire 2012 (same seed → same frames, different seed → different frames).
+
+**How it was checked**
+- Recorded output *before* touching the engine. Five of the six presets matched on repeated runs; Fire tubes
+  failed every time, which confirmed the randomness was the problem.
+- After the change, the five deterministic recordings were byte-for-byte the same; only Fire's changed
+  (now seeded).
+
+**Lessons**
+- `step(ms)` runs at most 12 frames (276 ms) per call, so `step(5000)` silently advances only 276 ms. Tests
+  must step one 23 ms frame at a time. The cap stops a stalled browser tab from freezing the page, and it
+  carries over to `tick(ms)`.
+- At 0 ms nothing has been drawn, so every preset fingerprints as the same blank frame. Sample from the first
+  frame (23 ms).
+- Suspiciously fast test times prompted a check that the recorded frames really change over time; they do.
+
+## 2. Talk to the engine only through WLED's JSON API (2026-11-29)
+
+Before this, the app reached into engine internals in 14 places: the resets set `sim.segs = []` and
+`sim.ledmap = 0`, the brightness slider set `sim.bri`, the speed slider set `sx` on each segment, and the
+"Segments now" table read `sim.segs`.
+
+**Done**
+- [x] Interface on `WLED.Sim`, shaped like a real controller (`tests/engine-api.test.js`):
+  - `applyState(json)` — same JSON as `POST /json/state` or a preset
+  - `getState()` — WLED's state JSON: `on`, `bri`, `ledmap`, then active segments only, with `len` and
+    `[r,g,b]` colours (checked against `serializeState` in WLED's `json.cpp`)
+  - `tick(ms)` — advance the clock (at most 12 frames per call)
+  - `render(out)` plus `outputScale()` — segment colours in logical order and the global brightness scale;
+    physical order comes with item 3
+  - `reset()` — power-on state: one segment over every LED, ledmap 0. WLED's API can't delete every
+    segment, so this stands in for rebooting the controller
+  - `info()` — WLED version, LED count, effect and palette names, ported effects, default palette per effect
+  - `resize(n)` — LED count, as in the controller's LED settings
+- [x] Brightness slider sends `{"bri":…}`; speed slider sends `{"seg":[{"id":…,"sx":…}, …]}` for every active segment
+- [x] "Segments now" table and the export read `getState()`; effect and palette names come from `info()`
+- [x] Resets use `reset()` instead of `sim.segs = []`
+- [x] Guard test: fails if the app section uses anything on `sim` or `WLED` outside the interface
+      (other than `WLED.Sim` and `WLED.R/G/B`)
+- [x] Palettes reload only when `fx`, `pal` or colours change (closer to WLED), so a speed change no longer
+      re-rolls a random palette
+
+**How it was checked**
+- Interface tests written first and seen failing, then made to pass.
+- Round trip: feeding `getState()` into a fresh engine reproduces the same frames, including Fire.
+- The palette change left every recorded frame in `engine-frames.json` unchanged.
+- New page test drives both sliders. Each slider check was confirmed to fail with that slider's engine call
+  removed, and pass with it restored.
+
+**Lessons**
+- Fetch WLED's source (`npm run fetch-wled`) before designing anything WLED-shaped. `getState()` follows the
+  real `json.cpp`: `ledmap` is in the state, inactive segments are left out, and segments carry `len`.
+- A test can pass for the wrong reason. The first speed-slider test re-ran the preset, which reapplied the
+  speed already saved in the preset JSON, so it passed even with the slider disconnected. Breaking the code
+  on purpose and checking that the test fails caught this.
+- Moving a direct field write onto `applyState` can change behaviour in passing: every apply used to reload
+  every palette. Look at what the API path does beyond the field being set.
+- `// @ts-check` can't check a script inside an HTML file, so the JSDoc types moved to the file-split item (item 4 after the 2026-11-29 reorder).
+
+**Left open, since done (2026-11-29)**
+- The "Some segments run past the end of the modelled strip" note could never show, because the engine clamps
+  `stop` to the LED count, as WLED does. It now checks the end each segment asked for in the preset's own JSON
+  (`stop`, or `start` + `len`). Page test covers both forms, written to fail first.
+
+## 3. Move ledmaps into the engine (2026-11-29)
+
+Before this, the engine produced logical order and the app applied the ledmap itself (`curMap`, in the render loop
+and `snapshotColours`), choosing the map from `getState().ledmap`.
+
+**Done**
+- [x] Page-level recording first (`tests/page-frames.test.js`, `tests/fixtures/page-frames.json`): the colour of
+      every physical LED after the ledmap, for each sample preset, plus "no ledmap.json installed" and a different
+      spiral leg. The page harness takes a `seed` (`loadPage({ seed: 1 })`) that replaces the page's `Math.random`.
+- [x] `setLedmap(n, map, name)` installs (or with `null` deletes) map file n; the engine loads one whenever a state
+      has a `"ledmap"` key, and `reset()` loads map 0 like a boot. Replacing the map in use applies it at once
+      (a preview convenience; the real controller reloads on the next preset or reboot)
+- [x] `render(out)` now returns physical order: logical LED i lights physical LED `map[i]`, as in `WS2812FX::show`
+- [x] WLED's rules (`deserializeMap` in `FX_fcn.cpp`, `getMappedPixelIndex` in `FX.h`): a map number with no file
+      means no mapping and `getState()` reports `ledmap: 0`; `-1` entries are gaps (that physical LED stays dark);
+      a map shorter than the LED count leaves the rest in wiring order
+- [x] `info().maps` lists installed maps as `[{id, n}]`, like `/json/info`
+- [x] App: `curMap`, `mapFor` and `updateMap` are gone. `installMaps()` gives the engine `ledmap.json` (Body order, if
+      "ledmap.json installed" is ticked) and `ledmap1.json` (Spiral); the render loop and `snapshotColours` use the
+      engine's physical output directly
+- [x] Copy Segment (FullStack) checked: WLED keeps its pixel buffer in logical order and maps only when sending to
+      the LEDs, so the effect reads logical pixels. The engine keeps `last` as its internal logical buffer, unchanged
+
+**How it was checked**
+- The page recording was made with the old code and still matches exactly after the move.
+- Mutation checks: disabling the old app mapping failed the recording for every preset whose tubes vary in colour;
+  skipping the engine map failed 8 tests; reporting a missing map's number instead of 0 failed 2; a subtitle that
+  ignores installed maps failed the Spiral page test.
+- `engine-frames.json` didn't need re-recording: it installs no maps, so its output is the same as before.
+
+**Lessons**
+- Following WLED exactly changed what the state can say: when a preset asks for a missing map, `getState()` reports
+  0, so it can no longer tell the app which map was asked for. The app now tracks `mapAsked` itself for the
+  "Now running" subtitle ("no such map, wiring order").
+- Two older tests asked for ledmap 1 without installing a map file and expected the state to say 1. They encoded the
+  preview's old, un-WLED-like behaviour; they now install the map first.
+- Presets that light a whole tube in one colour can't reveal a ledmap mistake, since reordering LEDs inside the tube
+  changes nothing. Characterisation needs presets that vary along the tube.
+- Doing several find-and-replace edits as one script that checks each match count before writing anything stopped
+  two bad edits (a string that appeared twice, and a replacement whose new text contained the old string) without
+  leaving the file half-edited.
+
+**Left open** (minor, not in `ToDo.md`)
+- In WLED, `getPixelColor` returns black for a logical pixel mapped to a gap (`-1`); the port's Copy Segment reads
+  the real value. No current map has gaps.
+- Physical LEDs that no logical LED reaches are cleared to black each frame; not checked against WLED's bus buffers.
+
+## 4. Split into modules, with a build that inlines them back into one file (2026-11-29)
+
+Before this, `index.html` was the hand-edited source: one 2,483-line file. Tests found the engine inside it by
+comment markers.
+
+**Done**
+- [x] `src/` holds the source, in load order: `page.html` (HTML and CSS, with a placeholder line for the scripts),
+      `core.js`, `wled-data.js`, `wled-engine.js`, `ledmaps.js`, `preset-json.js`, `app/*.js`, `start.js`
+- [x] `tools/build.js` (`npm run build`) inlines them into `index.html`, with a "generated, don't edit" banner; no
+      bundler. `--check` exits 1 if `index.html` is stale
+- [x] Decision: the built file stays at the root as `index.html` and is committed, so the shareable link, downloads
+      and GitHub Pages (serving the repo root, no Actions needed) keep working unchanged.
+      **Changed the same day:** the build now writes `dist/index.html` (still committed), and the root `index.html` is
+      gone; a test fails if one reappears, so nobody opens a stale copy. GitHub Pages can't serve `dist/` straight
+      from a branch (only the root or `docs/`), so hosting it needs a Pages workflow
+- [x] The app stays one function, `startApp()`. Its sections are separate files in `src/app/` (`scene`, `ui`,
+      `export`, `presets`, `speed`, `numbering`, `main`) that the build wraps back into the function, so they share
+      its scope. Splitting it into independent modules would mean passing its shared state around: a refactor,
+      not a split
+- [x] Pure code moved out as real modules: `ledmaps.js` (`makeBodyMap(M)`, `makeSpiralMap(M, leg)`, needed for
+      item 5's generator) and `preset-json.js` (`parsePresets`, `fmtPresets`, `fmtSingle`, `presetSegs`). The app
+      keeps thin `bodyMap()` / `spiralMap()` wrappers
+- [x] Tests load `src/` directly: the engine from `wled-data.js` + `wled-engine.js`, the page through an in-memory
+      build. `tests/build.test.js` checks the committed `dist/index.html` matches what `src/` builds
+- [x] The interface guard test scans the app files (everything but the engine and its data) instead of finding a
+      comment marker, and now also fails if an app file reads the WLED data block (`WPAL_`, `WFX_`) directly
+- [x] `tools/extract-wled-data.py` and the reference test read and write `src/wled-data.js`
+- [x] JSDoc typedefs for the interface (`WledState`, `WledSegment`, `WledStateIn`, `WledInfo`), checked by TypeScript
+      5.6.3 (exact-pinned dev dependency) through `tsconfig.json`; `tests/types.test.js` runs it
+- [x] Licence notice in `wled-engine.js`'s header; README, NOTICE.md and CLAUDE.md describe the new layout
+
+**How it was checked**
+- The first build, from a purely mechanical cut by line ranges, was byte-identical to the file before the split.
+  Only after that were modules extracted and the banner added.
+- After extraction, `engine-frames.json` and `page-frames.json` still match: nothing the engine draws or the page
+  shows changed.
+- Mutation checks: a changed source file fails `build.js --check` and `build.test.js`; `sim.segs` or `WPAL_NAMES`
+  in an app file fails the guard test; `getState()` returning `ledmap` as a string fails the type check.
+
+**Lessons**
+- Do a large move in two stages: a mechanical cut proven identical, then the real changes, each checked by tests.
+  Mixing them would have left no way to tell a cutting mistake from a refactoring one.
+- A failure that shows up during a refactor may not come from it. The flame-tip test failed once; running the same
+  check 20 times against the old and new files showed it was already flaky (4/20 before, 1/20 after). The cause
+  was Copy Segment's one-frame lag (a known gap) while Fire flickers: the test compared a hub with its tip in the
+  same frame. It's now seeded and compares with the previous frame, with a 0.02 threshold instead of 0.16, and
+  fails when the lag handling or Copy Segment is broken.
+- Measure before adopting a tool: a throwaway TypeScript run showed only 6 errors in the engine (fields set by
+  `Object.assign`), so enforcing the check was cheap. TypeScript reads JSDoc only in `/** */` comments at statement
+  level, and a `@type` comment covers only the first declaration on its line.
+- A find-and-replace whose new text contains the old string matches itself on a re-run; order the replacements so
+  that can't happen.
+
+**Left open, since done (2026-11-29)**
+- `ledmaps.js` and `preset-json.js` are type-checked too, with `Ledmap` and `LedmapBlock` typedefs. The check found
+  that the spiral's block list was typed loosely enough to accept a misspelt `kind`; both block lists are now typed.
+- Decided not to type-check `core.js` and the app files: that needs DOM types and `@types/three` pinned to 0.147.
+
+## 5. Controller files as generated, checked-in files (2026-11-29)
+
+Before this, `ledmap.json`, `ledmap1.json` and `sculpture_leds.h` existed only as text in the page's LedMap and Export
+tabs, copied out by hand. Nothing checked them against WLED's format or against the controller.
+
+**Done**
+- [x] `src/controller-files.js`: `ledmapJson(map, name)` and `sculptureHeader(M, map)`, moved out of the export tab.
+      The page and the generator both use them; the page's export text was identical before and after the move
+- [x] `tools/gen-controller-files.js` (`npm run gen`; `npm run build` runs it too) writes `dist/wled/ledmap.json`,
+      `ledmap1.json` and `sculpture_leds.h`. It builds the real model in Node with three.js from node_modules (no
+      refactor of `buildModel` needed) and takes the spiral setting from the page's default in `src/page.html`
+- [x] Tests (`tests/controller-files.test.js`): the generated files equal what the page's tabs show; `dist/wled` is up
+      to date; each ledmap has only `"n"` and `"map"` (no `width`/`height`), a name WLED accepts (under 33 characters)
+      and every LED exactly once; the header has one entry per LED
+- [x] `tools/check-controller.js` (`npm run check-controller`) compares files downloaded into `controller/` with what
+      the repo generates: same ledmaps, no `width`/`height`; `cfg.json` LED outputs (`hw.led.ins`) in the Wiring tab's
+      order with the same start and length, the same total, no skipped LEDs; every preset in `presets.json` sets
+      `"ledmap"`. Missing files are skipped; `npm test` runs it once `controller/` exists
+- [x] `controller/README.md`: what to download from `/edit`, how to check it, and how to upload after a change
+- [x] `controller/wsec.json` is in `.gitignore`; `cfg.cpp` added to `npm run fetch-wled`'s file list
+- [x] `controller-files.js` is type-checked too
+
+**How it was checked**
+- Page export text recorded before the move, compared after: identical. Generated files compared with that
+  recording: identical.
+- Mutation checks: a `width` key fails the format test; a stale `dist/wled` file fails the up-to-date test; a
+  different spiral setting in the generator fails both the page-match and up-to-date tests.
+- The controller check is tested on made-up folders: a matching one reports nothing; one with six kinds of mismatch
+  (width key, swapped map entries, wrong output length, skipped LEDs, wrong total, preset without `"ledmap"`)
+  reports each.
+
+**Lessons**
+- Read WLED's source before writing a check: `cfg.cpp` shows the outputs live in `hw.led.ins` with `start`, `len`,
+  `skip`, and that passwords are in `wsec.json`, not `cfg.json` (which only stores their lengths). The README's first
+  warning about passwords in `cfg.json` was wrong and was corrected after reading it. `util.cpp` shows WLED reads a
+  ledmap's `"n"` only for maps 1 and up, at most 32 characters.
+- Confirm a mutation actually applied. Three `sed` edits silently did nothing (their patterns contained `$` and `{`)
+  and the "mutation checks" passed for that reason. Edits made with a script that asserts the match count caught it.
+- Checks for files that don't exist yet can still be proven: write them as functions of a folder and test them on
+  made-up folders, then run them on the real one when it appears.
+
+**Left open** (in `ToDo.md`)
+- Download the real files into `controller/` (only the owner can) and run `npm run check-controller`.
+- The generator uses the layout defaults in `src/core.js`, not changes made in the Layout tab (item 6 fixes this).
+- Pins aren't checked: which GPIO each Octa output uses isn't recorded yet.
+- No usermod exists yet to use `sculpture_leds.h`.
+
+## 6. Keep the sculpture as data (2026-11-29)
+
+Before this, the layout was a constant in `src/core.js`, the hub outline was numbers inside `buildModel`, the map
+settings were `value=` attributes in `page.html`, and the Layout tab's inputs had their own hard-coded defaults.
+`npm run gen` found the spiral setting by searching `page.html`. LED counts could only be estimated from lengths.
+
+**Done**
+- [x] `src/sculpture.json`: `layout` (density, strips, wrap, strip radius, hub ring inset, zig-zag, controller hub,
+      height, sections), `hub` (rim, top fin, lower fins), `maps` (ledmap installed, spiral rings per strip). Keys
+      starting with `_` are notes. Moving today's values in left `engine-frames.json`, `page-frames.json` and
+      `dist/wled/` exactly as they were
+- [x] The build inlines it as `SCULPTURE`; `core.js` copies `layout` from it and draws the hub outline from it;
+      `tools/gen-controller-files.js` reads the same file. The page fills the Layout and LedMap inputs from it, and
+      their `value=` attributes are gone, so there's one source
+- [x] Measured LED counts: `stripLeds` on a section (one number, or one per strip) spaces that many LEDs evenly along
+      the lit part of the tube; `layout.hubLeds` (hub 1 first, `null` = estimate) sets hub ring counts. Outputs,
+      ledmaps and the header follow; uneven strips in a tube are left out of the ring interleaving
+- [x] `tools/sculpture-check.js` checks the config: known keys only (catches typos), ranges as in the Layout tab,
+      section names must be the five contract names in order, counts must be whole numbers, `stripLeds` lists one
+      count per strip. `tools/sculpture-config.js` reads the file and refuses a bad one, so `npm run build` and
+      `npm run gen` stop with every problem listed. The check carries the config's types and is type-checked
+- [x] Layout tab "Copy config" (`src/sculpture-json.js`, `fmtSculpture`): the current layout and LedMap settings as
+      `sculpture.json`, notes kept. The repo file uses the same format (a test checks), so an unchanged page copies
+      the file exactly and a pasted edit is a clean diff
+- [x] Page tests, the controller-check test and the engine round-trip test take counts from the config, the model or
+      the fixture instead of hard-coding 1,941
+- [x] CLAUDE.md: config values are output (rebuild, re-record `page-frames.json`, upload new ledmaps), where measured
+      counts go; README lists the config
+
+**How it was checked**
+- Today's values moved into the config: both recordings and `dist/wled/` unchanged.
+- A simulated measurement (Body 1 strips of 118, Hubs 1 and 4 measured) failed only the 8 page recordings, which is
+  the intended change; every page test still passed.
+- Mutation checks, each edit asserted to apply: ignoring measured counts, not filling inputs from the config, and not
+  refreshing the copy when the spiral setting changes each fail a test. The config check test asserts each kind of
+  mistake by its message.
+
+**Lessons**
+- A test can hide a missing step behind a later one: the first "Copy config" test changed density after the spiral
+  setting, and the rebuild that follows a density change refreshed the copy anyway, so a missing refresh after the
+  spiral change went unnoticed. Assert right after each action.
+- A test about overrides must start from a config without any, or the repo's own values leak in: the "null keeps the
+  estimate" check failed under a simulated measurement until it used a copy with every override removed.
+- Rehearse the change the work is for. Simulating real measurements showed which tests would break (only the
+  recordings), before any real numbers exist.
+- Type-checking files that use Node's built-ins needs `@types/node`; keeping the pure check in its own file avoided
+  another dependency.
+- A one-off reusable mutation script (apply with an asserted match, run a test file, restore, rebuild) made each
+  check one line and removed the risk of a silently unapplied edit.
+
+**Left open** (under Blocked in `ToDo.md`)
+- Real counts and lengths, once measured. `npm run gen` and the page now take them from one place.
+
+## 7. Sample presets look effects up by name (2026-11-29)
+
+Before this, `samplePresets()` hard-coded effect ids 0, 8, 9, 41, 66, 67 and 77 and palette 50. Ids change between
+WLED versions (77 was Meteor Smooth before WLED 16), so a firmware upgrade could silently give the samples the wrong
+effects.
+
+**Done**
+- [x] `fxId(name)` and `palId(name)` in `src/app/presets.js` look ids up through the engine's `info()`, and throw for
+      a name that isn't a ported effect or a known palette. The samples now say `fx: fxId('Fire 2012')`,
+      `pal: palId('Aurora')`; the preset JSON they write still contains ids, as WLED needs
+- [x] `tests/sample-presets.test.js`: no numeric effect or palette ids in `samplePresets()` (palette 0, "Default", is
+      allowed); every name used is a ported effect or a known palette; and the presets the page writes on a first
+      visit equal `tests/fixtures/sample-presets.json`, recorded before the change
+- [x] CLAUDE.md says to use names in any new code that picks an effect or palette
+
+**How it was checked**
+- The guard tests failed before the change and pass after; the recorded sample JSON is identical, so all 14 effect
+  ids and the palette id resolved to what they were.
+- Mutations (asserted to apply): a misspelt effect name fails the name check and the recording; a real but wrong
+  palette name fails the recording.
+
+**Lessons**
+- Record the output before replacing literals with lookups, then require it unchanged: that turns "did every name
+  map back to the same id?" into one comparison.
+- A misspelt name and a wrong-but-valid name need different tests: the name check catches the first, only the
+  recording catches the second.
+
+## 8. Presets survive a round trip between the page and the controller (2026-11-29)
+
+Before this, "Update numbering" (run on every page load) replaced any saved preset whose name matched a sample with
+the page's built-in version if it differed at all. A sample tweaked on the controller and pasted back was reverted.
+
+**Done**
+- [x] `presetFingerprint(p)` (`src/preset-json.js`): a short hash of a preset's content that ignores what depends on
+      the wiring (`start`, `stop`, `grp`, `len`), key order, and what WLED adds when it saves a preset: bookkeeping
+      (`lc`, `sel`, `mainseg`), segment fields at WLED's defaults (from the `Segment` constructor in `FX.h`),
+      `"ledmap"`, and deletion entries written without an id
+- [x] `sampleUpdate(stored, fresh, history)`: `current` (only numbering differs) or `outdated` (matches a past
+      built-in version) are replaced; anything else is `edited`
+- [x] `SAMPLE_HISTORY` in `src/app/presets.js`: append-only fingerprints of every built-in version of each sample,
+      with ledmap.json installed and not. A test fails, printing the fingerprint to add, if a current sample isn't in it
+- [x] An edited sample is kept, renumbered from the sample's segments of the same name (keeping sample-specific
+      grouping such as the flame-tip hubs'), and gets the sample's `"ledmap"` back if WLED dropped it. The status line
+      says "Kept your changes to …"
+- [x] Tests (`tests/preset-roundtrip.test.js`): edited Spiral and Fire samples keep their edits and get current
+      numbering; a renumbered sample is still refreshed; a sample saved by WLED and pulled back unchanged is
+      recognised; one edited and re-saved in WLED's UI keeps the edit and ledmap 1; a preset made in WLED's UI
+      (extra fields, unnamed segments, deletion entries) pastes in intact apart from gaining `ledmap: 0`, and runs
+
+**How it was checked**
+- Tests written first and seen failing. Five mutations, each asserted to apply, each failed the matching tests:
+  always replacing (the old behaviour), generic numbering for edited samples, not restoring the ledmap, not ignoring
+  WLED's defaults, and not recognising past versions.
+- WLED's preset format was modelled on its source (`serializeSegment` and `serializeState` in `json.cpp`, defaults in
+  `FX.h`); it hasn't been checked against a real `presets.json` from the controller yet (Blocked).
+
+**Lessons**
+- Reading WLED's serializer for one detail turned up a bigger one: WLED writes `"ledmap"` only for live state, so a
+  preset re-saved in its UI loses it, and "Update numbering" would have put Spiral on map 0.
+- Recognising "unchanged" across a format conversion needs the converter's rules: field order, defaults written out,
+  bookkeeping fields, deletions without ids. Each of these made an unchanged sample look edited until normalised.
+- When to regenerate a history and when to append: append when a sample changes; regenerate only when the
+  fingerprint definition changes (it did twice here, before anything was released).
+- A value filled in only counts if something saves it: restoring the ledmap had to count as a change, or a preset
+  whose numbering was already current was never written back.
+
+**Left open**
+- Check against a real `controller/presets.json` once it's downloaded (under Blocked in `ToDo.md`).
+
+## 9. The layout config survives a round trip between the page and the repo (2026-11-29)
+
+Before this, "Copy config" started from whatever config the page was built with, so a copy from an older page (the
+hosted link, an old download) pasted over `src/sculpture.json` would silently undo newer values such as measured LED
+counts. Layout tab edits were lost on reload.
+
+**Done**
+- [x] `src/sculpture-json.js`: `configFingerprint` (values only: notes and key order don't count), `configDiffPaths`
+      and `configChanges` (what differs, as "layout.density: 60 → 72"), `reapplyChanges` (a three-way merge)
+- [x] "Copy config" adds `"_from"`: the fingerprint of the config the page was built with
+- [x] `npm run build` saves the config it accepted as `dist/sculpture.json`. `readConfig` (build, gen, tests) refuses a
+      paste whose `_from` is neither that config's fingerprint nor its own `_from` (so hand edits after an accepted
+      paste still build), and lists every change the paste would make. Deleting `_from` is the override. The build and
+      gen print config problems without a stack trace
+- [x] Decision on `_from` after acceptance: it stays in the file (fingerprints ignore it), and is what lets later hand
+      edits through; the next "Copy config" replaces it
+- [x] Layout tab edits are saved in the browser under `sculpture-preview-layout-v1` (never the presets key) with the
+      build's fingerprint, the built layout and the edited one; nothing is saved when the layout is the built-in one.
+      Same build: restored on the next visit, with "Use the built-in layout". Older build: offered with the list of
+      changes, "Restore it" (re-applies only those changes on top of the current config) and "Discard it"
+- [x] Tests in `tests/sculpture-config.test.js` for each case; `dist/sculpture.json` up to date
+
+**How it was checked**
+- Six mutations, each asserted to apply, each caught: accepting every paste; refusing hand edits after a paste;
+  Restore overwriting with the old layout; applying an older build's layout silently; not saving edits; a copy
+  without `_from`.
+- Rehearsed with the real build: copied a density tweak from today's page, added a measured count to the repo and
+  built, pasted the old copy: `npm run build` stopped, listing the density change and the measured count it would
+  remove. Files restored afterwards.
+
+**Lessons**
+- The obvious rule ("accept only a copy made from the current build") would have refused every hand edit made after
+  an accepted paste, because `_from` stays in the file. Walking through the sequence paste, build, edit, build found it
+  before any code was written.
+- Restoring a saved layout has the same staleness problem as pasting a config. Saving the base along with the edit
+  turns "restore" into a three-way merge instead of an overwrite.
+- When saving reacts to the page's own startup (a rebuild calls the same render function as a user edit), save only
+  from user actions, or startup wipes what it should offer.
+
+**Left open**
+- None from this item.
+
+## 10, part 1. Power figures in the Wiring tab (2026-11-29; numbered 11 until the owner swapped 10 and 11)
+
+The owner wanted the power figures calculated and shown now, ahead of the rest of item 10 (which stays in
+`ToDo.md`). Strip: WS2815 12 V, 18 W/m at 60/m, so 25 mA per LED at full white (spec sheet). Board: QuinLED Power-7,
+10 A at most per output fuse, 50 A in total.
+
+**Done**
+- [x] Read WLED's estimate first (`bus_manager.cpp`, now fetched by `npm run fetch-wled`): colours scaled by brightness,
+      then per LED either the channel sum × mA per LED ÷ 765 (normal) or the brightest channel at 12 mA (its WS2815
+      setting, "from testing an actual strip"), plus 1 mA standby per LED, in whole milliamps per output
+- [x] `power` in `src/sculpture.json`: volts, model (`spec` or `ws2815`), mA per LED, standby, fuse limit per
+      terminal, board total, supply (`null` until chosen); checked by the config check
+- [x] `src/power.js` (pure, type-checked): `outputMilliamps`, `powerEstimate`, `fullWhitePower`
+- [x] Wiring tab, Power section: amps now (four times a second, from the frame being drawn), peak since the preset
+      started, and full white, per output and in total; values over the fuse, board or supply in red; a note naming
+      the model and saying what to do about each problem
+- [x] Today's figures (spec model): 50.5 A, 606 W at full white; Tail tube 12.5 A, over the 10 A fuse limit; the total
+      just over the board's 50 A. WLED's WS2815 model gives about half (25.2 A)
+
+**How it was checked**
+- Module tests for each formula (full white, dark, one colour, brightness, a range; the WS2815 model) and the limit
+  flags; page tests for the table, the flags, the note, the live figure following brightness, and the peak resetting
+  per preset.
+- Six mutations, each asserted to apply, each caught: no standby, brightness ignored, WS2815 model summing channels,
+  fuse flag never set (caught by the module test only, since the page test computes its expectation with the same
+  function), peak not reset per preset, live figure not updated.
+
+**Lessons**
+- WLED's own code changed the numbers: it adds 1 mA standby per LED (48.5 A became 50.5 A, just over the board's
+  total), and it has a WS2815-specific model that estimates about half the spec sheet's figure. Showing which model is
+  used, and that the other exists, is more honest than one number.
+- A test's assumption about the app can be wrong rather than the code: starting a preset applies its own brightness,
+  so "dim, then start another preset" didn't test the peak reset until the check used the first sample after the
+  start, and a preset known to start dimmer.
+
+**Left open** (item 10 in `ToDo.md`)
+- Which terminals feed what (and splitting the Tail), the brightness limiter simulation, a per-preset table of peak
+  and average, voltage drop and wire gauge, recommended WLED settings in the export, and meter readings to calibrate.
+
+## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
+
+Not a ToDo item: two changes the owner asked for.
+
+**Done**
+- [x] `src/sculpture.json` and the Layout tab use inches for every length (section lengths and radii, strip radius,
+      ring inset, height, hub rim and fins). Density and wrap stay per metre, like the strip's spec. The model still
+      works in metres: `buildModel` converts with `layoutInMetres` / `hubInMetres` (`IN = 0.0254`). The strip total
+      shows in feet; the spiral note in inches. The config check's ranges are in inches. The browser's saved-layout key
+      is now `sculpture-preview-layout-v2` (v1 held metres)
+- [x] `layout.stripEndGap` (1"): strips run from 1" after each tube's start to 1" before its end, on every tube. The
+      owner confirmed the Tail's PVC tube runs to the tip (it holds the tail up), so the Tail is treated like the others
+      and the old rule (strips follow the taper past the end of a shorter PVC tube) is gone; the PVC tube is drawn the
+      full length of each section
+- [x] New estimate: 2,133 LEDs (was 1,941), 117 ft of strip; per strip Head 86, Body 1 122, Body 2 116, Body 3 80,
+      Tail 188. Full white 55.5 A (spec model); the Tail output 14.7 A
+
+**How it was checked**
+- The conversion first, alone: with exact inch values (m ÷ 0.0254), every generated file and all three recordings
+  were bit-for-bit identical to before. Rounding the estimates to 0.01" then moved three counts by one LED, because the
+  old code scanned each tube in 1 cm floating-point steps; the 1" change replaced that scan.
+- After the strip change, the samples' fingerprints (which ignore numbering) were unchanged: same content, renumbered.
+  `page-frames.json` and `sample-presets.json` were re-recorded as intended changes; `engine-frames.json` didn't change.
+
+**Lessons**
+- Prove a unit conversion separately from rounding: exact values showed the conversion is right, so the count changes
+  could be put down to rounding and a fragile scan, not a conversion bug.
+- A rename can miss a use: `legCm` appeared twice, and the second use broke the LedMap tab's Spiral view. The test that
+  compares the page's exports with the generated files caught it (the Spiral map silently stayed on Body order).
+- Unit changes touch saved state: the browser's saved layout held metres, so its storage key changed rather than
+  misreading old values as inches.
+
+**Left open** (in `ToDo.md`, Blocked)
+- The Tail tip's radius (0.79" in the config) is narrower than the 4" tube that now reaches it; needs measuring.
+
+**Follow-up, same day: whole inches.** At the owner's request every inch value in `src/sculpture.json` was rounded to a
+whole number (e.g. Head 59.06" → 59", strip radius 3.15" → 3", ring inset 5.91" → 6", Tail tip 0.79" → 1"), and the
+Layout tab's inch inputs now step by 1" (the config check's strip radius minimum is 2"). New estimate: 2,126 LEDs,
+116 ft; per strip Head 86, Body 1 123, Body 2 117, Body 3 80, Tail 188; hubs 100, 91, 81, 72; full white 55.3 A. The
+samples changed only in numbering; `page-frames.json` and `sample-presets.json` were re-recorded. One test's tolerance
+was too tight for rounded display values (a cell shows 1 decimal above 10 A), and now allows 0.05 A per output.
+
+**Follow-up, same day: wrap removed.** At the owner's request the Layout tab's "Wrap" slider (strips spiralling around
+the tube, in turns per metre) is gone, along with `layout.turns` in `src/sculpture.json`, its config check, and the
+helix maths in `buildModel`: the strips run straight along the battens. Wrap was 0, so nothing changed: `dist/wled/`
+and every recording were identical without re-recording.
+
+**Follow-up, same day: Layout tab hover tips and a Hubs section.** Every Layout tab label now has a hover
+description, like the View tab's (`data-tip`), including the totals and the section table's headings; a test checks
+every label has one and that hovering shows it. Writing them found a mislabelled total: "segments" showed the number of
+Octa outputs, so it now says "outputs". A new Hubs section has a radius for each hub (`layout.hubRadius`, whole
+inches from the centre to the rim between the fins, checked 4–40"), empty meaning the size from the fabric (shown as
+the input's greyed placeholder: 15, 16, 14 and 13" today; the sizes are 15.47–13.47", fabric radius + 0.47" gap +
+1" rim, so they round down); Ring inset moved there. A hub's radius sets its outline and
+its LED ring (Hub 2 at 20" grows its ring from 100 to 134 LEDs). With no radius set, nothing changed (`dist/wled/`
+identical). Five mutations were each caught.
+
+**Follow-up, same day: the hubs set the tubes' size.** At the owner's request the hub radii are set values
+(`layout.hubRadius`: 15, 16, 14, 13", today's sizes rounded) and drive everything else: the fabric meets each hub at its
+radius less `hub.rim`, so the two tubes either side of a hub end at the same radius, and changing a hub reshapes the
+hub, its LED ring and both tubes. Sections keep only the nose radius (Head `r0`) and the tail tip (Tail `r1`); the
+config check refuses a joint radius on a section and names the hub that sets it. The Hubs inputs now hold values (no
+"empty means automatic"; an empty box is ignored); saved layouts in the browser moved to a v3 key. The old 0.47" gap
+between the fabric and the hub rim went, so the hub rings are a few LEDs smaller: 96, 86, 77, 67; total 2,108 LEDs,
+115 ft, 54.8 A at full white. Samples only renumbered; `page-frames.json` and `sample-presets.json` re-recorded. Four
+mutations each caught. Two test failures on the way were the tests' own: a pattern that missed a section renamed
+earlier in the same test, and float noise from converting inches to metres and back (the model now rounds the inch
+values it reports to a millionth).
+
+**Follow-up, same day: tab order.** The tabs now run Layout, Wiring, LedMap, Presets, View, Export (Layout first,
+since it drives everything), and the page still opens on Presets; the panes are in the same order in
+`src/page.html`, and the README's table follows. A page test checks the order, that only Presets is selected and
+visible on load, and that switching works; marking Layout selected instead fails it.
+
+**Follow-up, same day: reels to order.** The Layout tab's totals gain "reels": the fewest 5 m (300-LED) reels that hold
+every tube strip and hub ring in one piece, no joins (`src/reels.js`, `layout.reelMetres` in the config). Its tooltip is
+the cutting list, naming each piece, and says whether joining offcuts could save any. Largest-first packing needed 9
+reels for today's pieces; an exhaustive search (quick for a few dozen pieces, with largest-first as the fallback if it
+ever runs long) found 8, which is also the minimum with joins (2,108 LEDs ÷ 300). Lesson: check a "good enough"
+heuristic against the exact answer when the exact answer is cheap; here it saved a reel. Four mutations each caught.
+
+**Follow-up, same day: a cutting list in the Wiring tab.** The cuts moved from the "reels" tooltip into a "Reels and
+cuts" table on the Wiring tab: one row per piece (name, LEDs, length in inches), grouped by reel, with each reel's
+offcut, and a note with the total left over (292 LEDs, 16 ft today) and advice to count LEDs rather than measure. One
+`reelPlan()` feeds both the Layout total and the table. A test checks every strip and hub ring is cut exactly once,
+lengths follow the LED count, and pieces plus offcut fill each reel; three mutations each caught.
+
+**Follow-up, same day: the Spiral map explained, and 5 rings per strip.** The LedMap tab's Spiral description was
+rewritten around what you see: a light path that corkscrews down the body, running along one strip for N rings then
+stepping to the next, with "ring" defined (the LEDs at the same point along a tube, one per strip) and which segments to
+use. "Rings per strip" got a hover tip, and the step and turn lengths are worked out unrounded (3.3" and 9.8" at 5).
+The default (`maps.spiralRingsPerStrip`) is now 5, a tighter corkscrew; only the Spiral recording changed and was
+re-recorded.
+
+**Follow-up, same day: supports in the View tab.** Poles and guy lines have their own "Supports" section with a
+checkbox each (they were one "Show poles and guy lines" box): the model keeps the guy lines in their own group
+(`M.guys`) next to the poles (`M.structure`). The head and tail hubs' guy lines now splay out at 45° to the body,
+towards the head or the tail (measured from the body's axis at that hub, staked the same distance away); the middle
+hubs' still go out sideways. The page harness now records lines as well as meshes; tests check each checkbox hides
+only its own part and the guy line angles; three mutations each caught. Nothing the LEDs do changed.
+
+**Follow-up, same day: hubs have thickness.** With the hub canvas hidden, the tube canvas showed running through the
+plywood: the model measures sections hub centre to hub centre and drew the fabric over the whole length, but each hub is
+5.5" thick. Now:
+- The tube fabric stops at each hub's outer plywood face (the nose and tail tip stay open).
+- The strips stop 1" outside each hub's plywood face (owner's choice), not 1" from the hub's centre, which had put
+  their first 1.75" inside the hub between the sheets.
+- The hub's build is in the config, `layout.hubGap` (4") and `layout.hubSheet` (3/4"), with "Sheet gap" and "Plywood"
+  inputs in the Layout tab's Hubs section (with hover tips); it sets the hubs' drawing, where the fabric stops and where
+  the strips start.
+- An older error the new fabric test found: each section was drawn as a straight run between two points on the body's
+  curve, which is slightly longer than the section, so fabric and strips stopped up to 0.4" short of every hub. Each
+  section is now a straight run of exactly its length along the curve's direction.
+
+New estimate: per strip Head 82, Body 1 115, Body 2 108, Body 3 72, Tail 184; 2,009 LEDs, 110 ft, 7 reels; full white
+52.2 A, the Tail output 552 LEDs and 14.4 A. Samples only renumbered; recordings re-recorded. Two test mistakes on the
+way: averaging a fabric ring's 49 points counted the seam point twice and shifted the centre; and the fabric test was
+first run while another project's test run was holding the machine, which a safety hook rightly blocked until it ended.
+
+**Follow-up, same day: one terminal per output.** The owner decided each output stays on one Power-7 terminal (no
+splitting the Tail) and the Tail will likely be shortened. The power note no longer suggests feeding an output from two
+terminals; for a tube over the 10 A fuse limit it gives the longest that tube can be (`longestTube` in `src/power.js`:
+the fuse's LEDs at full white, shared over the strips, plus the end gaps and half a hub at each hub end). Today: the
+Tail at 88" or less (it's 126"). A test rebuilds the model with the Tail at that length (within 10 A) and 2" longer
+(over), so the figure is both safe and tight; two mutations each caught.
+
+**Follow-up, same day: where the strips stop, three settings.** The single 1" gap (`stripEndGap`) became
+`stripGapHub` (from each hub's plywood face), `stripGapNose` and `stripGapTail`, all 1" by default (so nothing changed:
+`dist/wled/` identical), with "Gap at hubs", "Gap at nose" and "Gap at tail tip" in the Layout tab's Strips section.
+The Tail's gap gives a second way to stay within the fuse: the power note now also says how far the Tail's strips would
+have to stop from the tip at its full length (39" today, `freeEndGap` in `src/power.js`). Tests: each gap moves only
+its own strip ends; the suggested tip gap is within 10 A and 2" less is over; the inputs reach Copy config. Three
+mutations each caught.
+
+**Follow-up, same day: a Full white preset.** Sample preset 1 is now "Full white": one segment over every LED, Solid
+white, brightness 255, Body order map, for checking the power figures (the Wiring tab's "now" then equals "at full
+white"; a test checks it). It isn't in the Tour. The other samples moved up one slot (2–8) and the Tour's list moved
+with them. The rule replacing two retired samples worked by slot number, so it now names the replacement (Pacifica in
+its old slot 4 becomes Spiral); it had no test before, and has one now. Full white's fingerprint was appended to
+`SAMPLE_HISTORY`; the other samples' content didn't change. A browser with saved presets keeps them, so Full white
+appears there only after loading the sample presets again (which replaces the saved list).
+
+**Follow-up, same day: brightness and the power estimate.** Asked whether the Presets brightness affects power, the
+answer exposed a mistake: the estimate scaled colours by the screen's brightness curve (`outputScale`, a 1/2.2 curve
+that makes the preview look right on a monitor) and skipped WLED's colour gamma, so it overstated everything except full
+white at full brightness (Full white at 50% read 38.6 A, 74%). WLED 16 by default gamma-corrects each pixel's colour
+(2.2, `gamma32` in `WS2812FX::show`), then applies the global brightness linearly (`color_fade`, video mode; brightness
+gamma is off by default in `cfg.cpp`), then estimates the current. `src/power.js` now does the same, with WLED's gamma
+table and fade arithmetic; `power.colourGamma` (2.2) is in the config. Full white: 52.2 A at 100%, 27.2 A at 50%,
+14.8 A at 25%; the effect presets now read 3–20 A instead of up to twice that. The drawing didn't change. Tests use
+values worked by hand from WLED's formulas (one hand calculation was wrong at first, (255×128+127)>>8 is 127, not 128);
+three mutations each caught. Lesson: one number served two purposes (screen display and LED output); they need
+different curves.
+
+**Follow-up, same day: peak per brightness, and a Reset peak button.** The Wiring tab's peak now starts again when the
+Presets brightness changes (it's the peak for this preset at this brightness; restarting the preset couldn't do that,
+since it reapplies the preset's own brightness), and a "Reset peak" button in the Power section starts it again at any
+time. Tests: lowering the brightness gives a lower peak, raising it back restores it, and Reset peak drops a peak above
+the current reading to that reading. The first version of the button test used Spiral, whose current only rises at the
+start, so its peak already equalled "now" and a button that did nothing still passed; it now waits for a moment below
+the peak in Drifting sections. Two mutations each caught.
+
+**Follow-up, same day: Tail 124".** At the owner's request the Tail is 124" (was 126"), which makes the total exactly
+2,000 LEDs (Tail 181 per strip); 109 ft, 7 reels, 52.0 A at full white, the Tail output 14.1 A (shorten to 88" or leave
+37" of the tip unlit to stay within its 10 A fuse). Checked first: 125" gives 2,006, 123" gives 1,997. Samples only
+renumbered; recordings re-recorded.
+
+**Follow-up, same day: build outputs moved.** At the owner's request `dist/` holds only the page, renamed
+`dist/draco-simulator.html` (was `dist/index.html`). The controller files moved to `wled-files/` (next to `controller/`,
+the files downloaded from it), and the build's config baseline to `tools/last-build-config.json`. The build, generator,
+config check, tests and docs follow; a test fails if `dist/` holds anything else. Earlier entries in this file mention
+the old paths as they were at the time. GitHub Pages would need the page as `index.html` or a redirect.
+
+**Follow-up, same day: the page starts on preset 4.** On load the page runs preset 4 (Rainbow down the chain in the
+samples) if it's there and isn't a playlist, else the first non-playlist preset as before (`defaultPreset` in
+`src/app/presets.js`, used on first load and after "Update numbering"). A test covers both cases. Two Spiral recordings
+changed and were re-recorded: Spiral's comet trail fades out of what was shown before, which is now Rainbow rather than
+Full white, so the page recordings depend on the starting preset.
+
+**Follow-up, same day: taller flames in the Fire preset.** The owner saw the flames rarely reach the end of the tubes.
+Measured (seeded, 30 s, reach = furthest pixel with heat 80+): at the old settings (Speed 64, Intensity 160 for every
+tube) flames typically reached 44-56% of each tube and never the last 10%. One setting can't fix it, because Fire 2012
+carries heat up a fixed number of pixels per step and the tubes run from 72 to 181 rings: low cooling turned the short
+tubes into a solid wall while the Tail still reached only 75%. So the preset now sets each tube on its own (Head 20/230,
+Body 1 0/100, Body 2 5/230, Body 3 25/230, Tail 10/200, as Speed/Intensity), and groups the Tail two rings per pixel so
+it behaves like a 90-pixel tube. Result, consistent over three seeds: flames typically reach 82-87% and the last 10%
+25-42% of the time, still flickering. The hubs' flame-tip markers moved from 45% to 85% along each tube, where the new
+flames flicker (alight about half the time). The sample's new fingerprints were appended to `SAMPLE_HISTORY`, so saved
+copies of the old Fire are still refreshed. A test runs the preset and requires every tube to reach 80%+ typically and
+the end 15-70% of the time; reverting the settings or the Tail's grouping each fail it. Lesson: cooling moves in steps
+(`floor((20 + speed/3) × 16 / pixels) + 2`), so for some tubes the spark rate was the only fine control.

@@ -1,0 +1,7 @@
+node_modules/
+tools/wled-src/
+tests/cpp/*.out
+tests/cpp/*.txt
+tests/cpp/gp_ref.cpp
+.DS_Store
+controller/wsec.json

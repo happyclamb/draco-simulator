@@ -1,0 +1,11 @@
+{
+  "//": "Type-checks the WLED engine, its data, and the pure modules (npm test runs this). The app files aren't checked.",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2020",
+    "lib": ["es2020"]
+  },
+  "files": ["src/wled-data.js", "src/wled-engine.js", "src/ledmaps.js", "src/preset-json.js", "src/controller-files.js", "tools/sculpture-check.js", "src/sculpture-json.js", "src/power.js", "src/reels.js"]
+}

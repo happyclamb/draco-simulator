@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sculpture light preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef0f3; --panel:rgba(248,248,250,.93); --ink:#20222c; --muted:#5b5f70; --line:#d6d8e0;
+  --field:#ffffff; --accent:#6a43e0; --accent-ink:#ffffff; --hub:#e8531c; --err:#c42b1c;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#090b14; --panel:rgba(20,22,36,.9); --ink:#e6e4f2; --muted:#a2a1b9; --line:#30334a;
+    --field:#1b1e31; --accent:#a084ff; --accent-ink:#130e2a; --hub:#ff7a45; --err:#ff8a7a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#090b14; --panel:rgba(20,22,36,.9); --ink:#e6e4f2; --muted:#a2a1b9; --line:#30334a;
+  --field:#1b1e31; --accent:#a084ff; --accent-ink:#130e2a; --hub:#ff7a45; --err:#ff8a7a; color-scheme:dark;
+}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink);
+  font:14px/1.45 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif}
+#stage{position:fixed; inset:0}
+#stage canvas{display:block; touch-action:none}
+#hint{position:fixed; left:16px; bottom:calc(14px + env(safe-area-inset-bottom,0px)); color:#c9c7dc;
+  font-size:12.5px; opacity:.75; pointer-events:none; text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#hint.day{color:#24262f; text-shadow:none}
+
+#panel{position:fixed; top:calc(12px + env(safe-area-inset-top,0px)); right:12px;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px)); width:404px; display:flex; flex-direction:column;
+  background:var(--panel); border:1px solid var(--line); border-radius:16px;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 10px 40px rgba(0,0,0,.25); overflow:hidden}
+#panel.collapsed{bottom:auto}
+#panel.collapsed .body,#panel.collapsed .tabs{display:none}
+.head{display:flex; align-items:center; gap:10px; padding:14px 14px 10px 18px}
+.head h1{font-size:17px; font-weight:700; letter-spacing:-.01em; margin:0; flex:1}
+.head .count{font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; display:block; font-weight:500; letter-spacing:0}
+.iconbtn{appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); border-radius:10px;
+  height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; cursor:pointer}
+.tabs{display:flex; gap:4px; margin:0 14px 8px; padding:4px; background:var(--field); border:1px solid var(--line); border-radius:12px}
+.tabs button{flex:1; min-width:0; white-space:nowrap; font-size:12.5px; appearance:none; border:0; background:transparent; color:var(--muted); font:inherit; font-weight:600;
+  padding:7px 0; border-radius:8px; cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent); color:var(--accent-ink)}
+.body{overflow-y:auto; padding:4px 18px 18px; flex:1}
+.pane[hidden]{display:none}
+.group{padding:12px 0; border-top:1px solid var(--line)}
+.group:first-child{border-top:0}
+.group h2{font-size:13px; font-weight:700; margin:0 0 10px; color:var(--ink)}
+.row{display:grid; grid-template-columns:96px 1fr auto; align-items:center; gap:10px; margin:8px 0}
+.row label{color:var(--muted)}
+.row output{font-variant-numeric:tabular-nums; color:var(--muted); min-width:34px; text-align:right; font-size:12.5px}
+[hidden]{display:none !important}
+select,input[type=number],input[type=text]{width:100%; font:inherit; color:var(--ink); background:var(--field); border:1px solid var(--line);
+  border-radius:9px; padding:6px 8px}
+input[type=range]{width:100%; accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent); width:16px; height:16px}
+input[type=color]{width:44px; height:30px; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--field)}
+.swatches{display:flex; gap:10px; align-items:center}
+.swatches span{color:var(--muted); font-size:12.5px}
+.seg{display:flex; background:var(--field); border:1px solid var(--line); border-radius:10px; padding:3px}
+.seg button{flex:1; appearance:none; border:0; background:transparent; color:var(--muted); font:inherit; font-weight:600; padding:6px 10px; border-radius:7px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+.check{display:flex; align-items:center; gap:8px; margin:8px 0; color:var(--ink); cursor:pointer}
+.note{color:var(--muted); font-size:12.5px; margin:6px 0 0}
+table{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums}
+th{font-weight:600; color:var(--muted); text-align:left; padding:4px 6px; border-bottom:1px solid var(--line)}
+td{padding:4px 6px; border-bottom:1px solid var(--line)}
+td input[type=number]{padding:4px 6px; width:72px}
+td.num,th.num{text-align:right}
+#wireTable tbody tr{cursor:pointer}
+#wireTable tbody tr:hover{background:color-mix(in srgb, var(--accent) 10%, transparent)}
+#wireTable tbody tr[aria-pressed="true"]{background:color-mix(in srgb, var(--accent) 22%, transparent)}
+#wireTable tr.out td{font-weight:700; padding-top:10px}
+#wireTable tr.part td:first-child{padding-left:18px}
+#wireTable tr.part.hub td:first-child{color:var(--hub); font-weight:600}
+#wireTable td:last-child{color:var(--muted); font-size:12.5px}
+#mapTable tbody tr{cursor:pointer}
+#mapTable tbody tr:hover{background:color-mix(in srgb, var(--accent) 10%, transparent)}
+#mapTable tbody tr[aria-pressed="true"]{background:color-mix(in srgb, var(--accent) 22%, transparent)}
+#mapTable tr.all td{font-weight:700; padding-top:10px}
+#mapTable tr.part td:first-child{padding-left:18px}
+#mapTable tr.hub td:first-child{color:var(--hub); font-weight:600}
+#mapTable td:last-child{color:var(--muted); font-size:12.5px}
+.totals{display:flex; gap:18px; margin:4px 0 2px}
+.totals div{display:flex; flex-direction:column}
+.totals b{font-size:20px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+.totals span{color:var(--muted); font-size:12px}
+td.over,.totals b.over{color:var(--err); font-weight:700}
+#reelTable tr.offcut td{color:var(--muted); border-bottom:2px solid var(--line)}
+textarea{width:100%; height:130px; margin-top:10px; font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color:var(--ink); background:var(--field); border:1px solid var(--line); border-radius:9px; padding:8px; resize:vertical; white-space:pre; overflow:auto}
+.btns{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+.btn{appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-weight:600; border-radius:9px; padding:7px 12px; cursor:pointer}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+textarea.tall{height:240px}
+.presets{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 4px}
+.preset{appearance:none; text-align:left; border:1px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-size:13px; font-weight:600;
+  border-radius:9px; padding:7px 10px; cursor:pointer; line-height:1.3; overflow:hidden; text-overflow:ellipsis}
+.preset small{display:block; font-weight:500; color:var(--muted); font-size:11.5px}
+.preset[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+.preset[aria-pressed="true"] small{color:inherit; opacity:.8}
+.now b{display:block; font-size:16px; letter-spacing:-.01em}
+.now span{color:var(--muted); font-size:12.5px}
+#nowTable td, #nowTable th{font-size:12.5px; padding:4px 4px}
+#nowTable td.approx{color:var(--hub)}
+#psStatus.err{color:var(--err)}
+.pair{display:grid; grid-template-columns:64px 1fr; gap:6px}
+#tip{position:fixed; z-index:20; max-width:260px; background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.4;
+  padding:8px 10px; border-radius:8px; pointer-events:none; box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.row label[data-tip], .check[data-tip], th[data-tip], .totals span[data-tip]{text-decoration:underline dotted; text-decoration-color:var(--muted); text-underline-offset:3px; cursor:help}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+@media (max-width:720px){
+  #panel{left:8px; right:8px; width:auto; top:auto; bottom:calc(8px + env(safe-area-inset-bottom,0px)); max-height:52vh}
+  #hint{display:none}
+}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="3D preview of the sculpture"></div>
+<div id="hint">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan</div>
+
+<aside id="panel" aria-label="Preview controls">
+  <div class="head">
+    <h1>Sculpture light preview <span class="count" id="headCount"></span></h1>
+    <button class="iconbtn" id="resetView" title="Reset camera">Reset view</button>
+    <button class="iconbtn" id="collapse" aria-expanded="true" aria-controls="panelBody" title="Hide controls">Hide</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="false" data-tab="layout">Layout</button>
+    <button role="tab" aria-selected="false" data-tab="wiring">Wiring</button>
+    <button role="tab" aria-selected="false" data-tab="ledmap">LedMap</button>
+    <button role="tab" aria-selected="true" data-tab="presets">Presets</button>
+    <button role="tab" aria-selected="false" data-tab="view">View</button>
+    <button role="tab" aria-selected="false" data-tab="export">Export</button>
+  </div>
+  <div class="body" id="panelBody">
+    <section class="pane" data-pane="layout" hidden>
+      <div class="group">
+        <div class="totals"><div><b id="totLeds">0</b><span data-tip="Every LED on the sculpture: the tube strips and the hub rings. Comes from the section lengths, LEDs per metre and ring sizes, or from measured counts in src/sculpture.json.">LEDs</span></div><div><b id="totM">0</b><span data-tip="Total length of LED strip, tubes and hub rings together. Useful for ordering: the strip comes on 5 m (16.4 ft) reels.">feet of strip</span></div><div><b id="totSeg">0</b><span data-tip="Dig-Octa outputs in use: one per tube, plus one per pair of hubs. The Wiring tab lists them.">outputs</span></div><div><b id="totReels">0</b><span data-tip="Reels of strip to order.">reels</span></div></div>
+        <p class="note" id="layoutSaved" hidden></p>
+        <div class="btns" id="layoutSavedBtns" hidden><button class="btn primary" id="layoutRestore">Restore it</button><button class="btn" id="layoutDiscard">Discard it</button><button class="btn" id="layoutBuiltIn">Use the built-in layout</button></div>
+      </div>
+      <div class="group">
+        <h2>Strips</h2>
+        <div class="row"><label for="density" data-tip="LEDs per metre of strip: 60 for the WS2815 strip on order. With the section lengths, this sets how many LEDs each tube gets. Measured counts in src/sculpture.json (stripLeds, hubLeds) override it.">LEDs per m</label><input type="number" id="density" min="10" max="144" step="1"><span></span></div>
+        <div class="row"><label for="strips" data-tip="How many LED strips run along each tube, spaced evenly around it on the battens. Three on the real build.">Per tube</label><input type="number" id="strips" min="1" max="6" step="1"><span></span></div>
+        <div class="row"><label for="standoff" data-tip="How far the strips sit from the centre of each tube, in inches. About 3&quot; puts them on the outside of the battens around the 4&quot; PVC. Moves where the LEDs are and how their light lands on the fabric; doesn't change LED counts.">Strip radius</label><input type="number" id="standoff" min="2" max="8" step="1"><span>in</span></div>
+        <div class="row"><label for="gapHub" data-tip="How far the strips stop short of each hub’s plywood face, in inches, at both ends of every tube that meets a hub (1&quot; on the real build).">Gap at hubs</label><input type="number" id="gapHub" min="0" max="12" step="1"><span>in</span></div>
+        <div class="row"><label for="gapNose" data-tip="How far the Head’s strips stop short of the nose disc, in inches.">Gap at nose</label><input type="number" id="gapNose" min="0" max="120" step="1"><span>in</span></div>
+        <div class="row"><label for="gapTail" data-tip="How far the Tail’s strips stop short of the tail tip, in inches. Raising it leaves the tip unlit and uses fewer LEDs, a way to keep the Tail within its power limit without shortening it.">Gap at tail tip</label><input type="number" id="gapTail" min="0" max="120" step="1"><span>in</span></div>
+        <div class="row"><label for="ctrlHub" data-tip="Which hub holds the Dig-Octa (Hub 2 on the real build). Each tube's strips start at the end nearest the controller, and on each hub output the nearer hub comes first.">Controller</label><select id="ctrlHub"><option value="1">In Hub 1</option><option value="2">In Hub 2</option><option value="3">In Hub 3</option><option value="4">In Hub 4</option></select><span></span></div>
+        <label class="check" data-tip="On (as built): each tube's strips are chained up the tube, back down, then up again, so one data and power wire feeds all three. Off: every strip starts at the end nearest the controller."><input type="checkbox" id="zigzag"> Zig-zag strips (up the tube, back down, up again)</label>
+      </div>
+      <div class="group">
+        <h2>Hubs</h2>
+        <div class="row"><label for="hubGap" data-tip="The gap between each hub's two plywood sheets, in inches (4&quot; on the real build). The LED ring shines out through it, behind the canvas band. With the plywood, it sets how thick each hub is, so where the tube fabric and strips stop.">Sheet gap</label><input type="number" id="hubGap" min="1" max="12" step="1"><span>in</span></div>
+        <div class="row"><label for="hubSheet" data-tip="How thick each plywood sheet is, in inches (3/4&quot; on the real build). Each hub is the sheet gap plus two sheets thick.">Plywood</label><input type="number" id="hubSheet" min="0.25" max="2" step="0.25"><span>in</span></div>
+        <div class="row"><label for="hubR1" data-tip="Hub 1’s radius in inches, from its centre to the rim between the fins (the fins stick out further). Sets the hub’s size, its LED ring (so how many LEDs it has), and the fabric’s radius where the two tubes meet it, 1&quot; (hub.rim) inside the rim.">Hub 1</label><input type="number" id="hubR1" min="4" max="40" step="1"><span>in</span></div>
+        <div class="row"><label for="hubR2" data-tip="Hub 2’s radius in inches, from its centre to the rim between the fins (the fins stick out further). Sets the hub’s size, its LED ring (so how many LEDs it has), and the fabric’s radius where the two tubes meet it, 1&quot; (hub.rim) inside the rim.">Hub 2</label><input type="number" id="hubR2" min="4" max="40" step="1"><span>in</span></div>
+        <div class="row"><label for="hubR3" data-tip="Hub 3’s radius in inches, from its centre to the rim between the fins (the fins stick out further). Sets the hub’s size, its LED ring (so how many LEDs it has), and the fabric’s radius where the two tubes meet it, 1&quot; (hub.rim) inside the rim.">Hub 3</label><input type="number" id="hubR3" min="4" max="40" step="1"><span>in</span></div>
+        <div class="row"><label for="hubR4" data-tip="Hub 4’s radius in inches, from its centre to the rim between the fins (the fins stick out further). Sets the hub’s size, its LED ring (so how many LEDs it has), and the fabric’s radius where the two tubes meet it, 1&quot; (hub.rim) inside the rim.">Hub 4</label><input type="number" id="hubR4" min="4" max="40" step="1"><span>in</span></div>
+        <div class="row"><label for="hubRing" data-tip="How far each hub's LED ring sits in from the hub's rim, in inches (about 6&quot; on the real build). Sets the size of the ring, so how many LEDs it has.">Ring inset</label><input type="number" id="hubRing" min="2" max="16" step="1"><span>in</span></div>
+        <p class="note">Each hub sets the size of the tubes where they meet it, so changing a hub reshapes the tubes on both sides. Measured LED counts for the rings go in <code>src/sculpture.json</code> (<code>hubLeds</code>).</p>
+      </div>
+      <div class="group">
+        <h2>Sections</h2>
+        <table id="secTable"><thead><tr><th>Section</th><th data-tip="Each section's length in inches, measured from hub centre to hub centre (each hub is 5.5&quot; thick). Where the strips stop is set above: Gap at hubs, nose and tail tip.">Length (in)</th><th data-tip="Whether the section has an LED tube. Untick to leave that section dark (no strips, no output).">Tube</th></tr></thead><tbody></tbody></table>
+        <p class="note">Numbering follows the controller outputs: one output per tube, head to tail, then the hubs in pairs. Each tube’s chain starts at the end nearest the controller.</p>
+      </div>
+      <div class="group">
+        <h2>Keep this layout</h2>
+        <textarea id="cfgOut" readonly spellcheck="false" aria-label="This layout as sculpture.json"></textarea>
+        <div class="btns"><button class="btn primary" id="cfgCopy">Copy config</button></div>
+        <p class="note">This layout and the LedMap tab’s settings as <code>src/sculpture.json</code>. Paste it over that file and run <code>npm run build</code>, so the page’s defaults and the files for the controller (<code>wled-files/</code>) follow. Measured LED counts (<code>stripLeds</code>, <code>hubLeds</code>) are set in the file only.</p>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="wiring" hidden>
+      <div class="group">
+        <p class="note" style="margin-top:0">Enter each output in WLED’s LED preferences with its start and length. Tap an output or a part to light it on the model: green marks its first LED and red its last, so you can check the direction against the real build.</p>
+        <table id="wireTable"><thead><tr><th>Output and parts</th><th class="num">Start</th><th class="num">LEDs</th><th>Runs</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="wireNote"></p>
+      </div>
+      <div class="group">
+        <h2>Power</h2>
+        <div class="totals"><div><b id="pwNow">0</b><span>A now</span></div><div><b id="pwPeak">0</b><span>A peak, this preset</span></div><div><b id="pwFull">0</b><span>A at full white</span></div></div>
+        <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th></tr></thead><tbody></tbody></table>
+        <div class="btns"><button class="btn" id="pwReset">Reset peak</button></div>
+        <p class="note" id="pwNote"></p>
+      </div>
+      <div class="group">
+        <h2>Reels and cuts</h2>
+        <table id="reelTable"><thead><tr><th>Reel</th><th>Cut</th><th class="num">LEDs</th><th class="num">Length</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="reelNote"></p>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="ledmap" hidden>
+      <div class="group">
+        <div class="seg" id="mapPick"><button aria-pressed="true" data-m="0">0: Body order</button><button aria-pressed="false" data-m="1">1: Spiral</button></div>
+        <p class="note" id="mapDesc"></p>
+        <label class="check" id="mapOnRow"><input type="checkbox" id="mapOn"> Installed as ledmap.json (use it in the preview and in exported segments)</label>
+        <div class="row" id="legRow" hidden><label for="spiralLeg" data-tip="How many rings the spiral runs along one strip before stepping to the next strip round. Lower makes a tighter corkscrew; higher makes longer straight runs with a slower twist. The number next to the box is the length of one step.">Rings per strip</label><input type="number" id="spiralLeg" min="2" max="60" step="1"><span id="legNote"></span></div>
+        <p class="note">Presets pick a map with <code>"ledmap": 0</code> or <code>"ledmap": 1</code>. WLED keeps the last map loaded until a preset changes it, so every preset should say which map it uses.</p>
+      </div>
+      <div class="group">
+        <h2>What WLED sees with this map</h2>
+        <table id="mapTable"><thead><tr><th>Block</th><th class="num">Start</th><th class="num">LEDs</th><th>As a segment</th></tr></thead><tbody></tbody></table>
+        <p class="note">Tap a row to light it on the model: green is its first LED in the map’s order, red its last.</p>
+      </div>
+      <div class="group">
+        <h2 id="mapFileTitle">ledmap.json</h2>
+        <textarea id="exMapOut" readonly spellcheck="false" aria-label="Generated ledmap file"></textarea>
+        <div class="btns" id="exMapBtns"><button class="btn primary" id="exMapCopy">Copy</button></div>
+        <p class="note" id="exMapNote"></p>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="presets">
+      <div class="group">
+        <div class="now"><b id="nowName">Nothing running</b><span id="nowSub"></span></div>
+        <div class="presets" id="presetList"></div>
+        <div class="row"><label for="bright">Brightness</label><input type="range" id="bright" min="1" max="255" step="1" value="128"><output for="bright"></output></div>
+        <div class="row"><label for="fxSpeed">Speed</label><input type="range" id="fxSpeed" min="0" max="255" step="1" value="128"><output for="fxSpeed"></output></div>
+        <p class="note" id="fxSpeedNote" hidden></p>
+      </div>
+      <div class="group">
+        <h2>Segments now</h2>
+        <table id="nowTable"><thead><tr><th>Segment</th><th class="num">LEDs</th><th>Effect</th><th>Palette</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="nowNote"></p>
+      </div>
+      <div class="group">
+        <h2>Presets JSON</h2>
+        <p class="note" style="margin-top:0">Paste your presets.json (from http://&lt;controller&gt;/presets.json), one preset, or an API command. Changes run as you type.</p>
+        <textarea id="psText" class="tall" spellcheck="false" autocomplete="off" aria-label="Presets JSON"></textarea>
+        <div class="btns"><button class="btn" id="psFix">Update numbering</button><button class="btn" id="psSample">Replace with sample presets</button></div>
+        <p class="note" id="psStatus" role="status"></p>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="view" hidden>
+      <div class="group">
+        <div class="row"><label data-tip="Night shows the sculpture in the dark, as people will see it. Day adds daylight so you can see its shape and the bare canvas.">Lighting</label><div class="seg" id="dayNight"><button aria-pressed="true" data-v="night">Night</button><button aria-pressed="false" data-v="day">Day</button></div><span></span></div>
+        <div class="row"><label for="simSpeed" data-tip="Speeds up or slows down the whole preview, from ¼× to 4×. Your presets don’t change. To change a preset’s own speed, use the Speed slider on the Presets tab.">Playback</label><input type="range" id="simSpeed" min="0.25" max="4" step="0.05" value="1"><output for="simSpeed"></output></div>
+        <div class="row"><label for="glow" data-tip="How much bright light blooms into the dark around it, the way it does to the eye or on camera at night. Lower it to pick out individual LEDs.">Glow</label><input type="range" id="glow" min="0" max="2" step="0.05" value="0.5"><output for="glow"></output></div>
+        <div class="row"><label for="fabricOp" data-tip="How solid the canvas looks. Lower it to see the tubes, hubs and LEDs inside.">Fabric</label><input type="range" id="fabricOp" min="0" max="1" step="0.01" value="0.9"><output for="fabricOp"></output></div>
+        <div class="row"><label for="dots" data-tip="How visible each LED is as a point of light through the canvas. At 0% you only see the glow on the fabric.">LED dots</label><input type="range" id="dots" min="0" max="1" step="0.01" value="0.5"><output for="dots"></output></div>
+        <label class="check" data-tip="Shows or hides the canvas on the five body sections, leaving the hubs as they are."><input type="checkbox" id="tubeCanvas" checked> Show tube canvas</label>
+        <label class="check" data-tip="Shows or hides the canvas band around the edge of each hub, between its two plywood sheets, so you can see the LED ring inside."><input type="checkbox" id="hubCanvas" checked> Show hub canvas</label>
+        <label class="check" data-tip="Hides all the canvas, shows every LED as a small dot at full brightness, and makes the plywood hubs see-through so you can see their LED rings."><input type="checkbox" id="bare"> Show bare LEDs (hide fabric, see-through hubs)</label>
+        <label class="check" data-tip="Shows or hides the 4&quot; PVC tubes and the wooden battens the LED strips are mounted on. Hide them to see all three strips on a tube at once."><input type="checkbox" id="internals"> Show tubes and battens</label>
+      </div>
+      <div class="group">
+        <h2>Supports</h2>
+        <label class="check" data-tip="Shows or hides the support pole under each hub, from the ground up to the bottom of the hub."><input type="checkbox" id="poles" checked> Show poles</label>
+        <label class="check" data-tip="Shows or hides the guy lines that stake each pole to the ground, two per pole."><input type="checkbox" id="guys" checked> Show guy lines</label>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="export" hidden>
+      <div class="group">
+        <h2>WLED segments</h2>
+        <div class="row"><label for="exStyle">Split into</label>
+          <select id="exStyle"><option value="strip">Each strip and hub</option><option value="section" selected>Each section and hub</option><option value="tubeshubs">All tubes, all hubs</option><option value="whole">One segment</option></select><span></span></div>
+        <label class="check"><input type="checkbox" id="exColours"> Include colours from the preview</label>
+        <div class="row"><label for="exSlot">Preset</label><div class="pair"><input type="number" id="exSlot" min="1" max="250" value="1" aria-label="Preset slot number"><input type="text" id="exName" value="Sculpture segments" aria-label="Preset name"></div><span></span></div>
+        <div class="row"><label for="exFormat">Format</label>
+          <select id="exFormat"><option value="state">Preset API command</option><option value="presets">presets.json entry</option></select><span></span></div>
+        <div class="row"><label for="exHost">Controller</label><input type="text" id="exHost" placeholder="192.168.1.50 or wled.local" autocomplete="off"><span></span></div>
+        <textarea id="exSegOut" readonly spellcheck="false" aria-label="Generated segment JSON"></textarea>
+        <div class="btns">
+          <button class="btn primary" id="exSegCopy">Copy</button>
+          <button class="btn" id="exCapture" hidden>Capture colours again</button>
+          <button class="btn" id="exSend" hidden>Send to WLED and save preset</button>
+        </div>
+        <p class="note" id="exSegNote"></p>
+      </div>
+      <div class="group">
+        <h2>Outputs</h2>
+        <table id="exOutTable"><thead><tr><th>Output</th><th class="num">Start</th><th class="num">LEDs</th><th class="num">Max fps</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="exOutNote"></p>
+      </div>
+      <div class="group">
+        <h2>LED positions for your usermod</h2>
+        <textarea id="exPosOut" readonly spellcheck="false" aria-label="Generated C++ header"></textarea>
+        <div class="btns"><button class="btn primary" id="exPosCopy">Copy</button></div>
+        <p class="note">One entry per LED in the order WLED addresses them, with millimetre coordinates, position along the body, angle around the tube and which part it’s on. Paste it into <code>sculpture_leds.h</code> next to your usermod.</p>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+<!-- build: the scripts from src/ go here -->
+</script>
+</body>
+</html>

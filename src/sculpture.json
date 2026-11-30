@@ -1,0 +1,49 @@
+{
+  "_about": "The sculpture as data: the page's starting layout, and what npm run gen uses for wled-files. Lengths in inches (density is per metre, like the strip's spec), angles in radians. Keys starting with _ are notes. See CLAUDE.md for what changing a value means.",
+  "layout": {
+    "_about": "density: LEDs per metre (the strip's spec). reelMetres: length of strip on one reel as sold (5 m). strips: per tube. standoff: strip radius. hubInset: how far the hub LED ring sits in from the hub's rim. hubGap, hubSheet: each hub is two plywood sheets hubSheet thick with hubGap between them (the LED ring shines out through the gap). hubRadius: each hub's radius, centre to the rim between the fins (hub 1 first); the fabric meets each hub at its radius less hub.rim, so it also sets where the tubes end. sections: r0 is the nose radius (Head) and r1 the tail tip's (Tail); the hubs set the rest. zigzag: strips chained up, down, up. ctrlHub: hub holding the controller (1-4). height: axis height above the ground. stripGapHub: how far the strips stop from each hub's outer plywood face (each hub is hubGap + 2 × hubSheet thick; section lengths are hub centre to hub centre). stripGapNose / stripGapTail: how far the strips stop from the nose and from the tail tip.",
+    "density": 60,
+    "reelMetres": 5,
+    "strips": 3,
+    "standoff": 3,
+    "hubInset": 6,
+    "hubRadius": [15, 16, 14, 13],
+    "hubGap": 4,
+    "hubSheet": 0.75,
+    "zigzag": true,
+    "ctrlHub": 2,
+    "height": 96,
+    "stripGapHub": 1,
+    "stripGapNose": 1,
+    "stripGapTail": 1,
+    "sections": [
+      { "name": "Head", "len": 59, "r0": 9, "tube": true },
+      { "name": "Body 1", "len": 83, "tube": true },
+      { "name": "Body 2", "len": 79, "tube": true },
+      { "name": "Body 3", "len": 55, "tube": true },
+      { "name": "Tail", "len": 124, "r1": 1, "tube": true }
+    ]
+  },
+  "hub": {
+    "_about": "Hub outline, like a vertebra. rim: how far the edge sits outside the fabric between fins. Each fin: height beyond the rim, half-width as an angle, and (lower fins) the angle either side of straight down.",
+    "rim": 1,
+    "topFin": { "height": 9, "width": 0.55 },
+    "lowerFins": { "height": 6, "width": 0.45, "fromBottom": 0.6 }
+  },
+  "maps": {
+    "_about": "ledmapInstalled: ledmap.json (Body order) is on the controller. spiralRingsPerStrip: rings the spiral path stays on one strip before stepping round (ledmap1.json).",
+    "ledmapInstalled": true,
+    "spiralRingsPerStrip": 5
+  },
+  "power": {
+    "_about": "Power estimate, using WLED's current model (bus_manager.cpp). model \"spec\": mAPerLed at full white, scaled by the sum of the colour channels (WLED's normal setting); \"ws2815\": WLED's WS2815 setting, 12 mA per LED at its brightest channel (from WLED's tests). standbyMa: per LED when dark (WLED uses 1). colourGamma: WLED's colour gamma correction (LED settings, 2.2 by default; 1 = off), applied before the global brightness, which WLED applies linearly. outputFuseA: largest fuse per Power-7 terminal. boardMaxA: the Power-7's total. supplyA: null until a supply is chosen.",
+    "volts": 12,
+    "model": "spec",
+    "mAPerLed": 25,
+    "standbyMa": 1,
+    "colourGamma": 2.2,
+    "outputFuseA": 10,
+    "boardMaxA": 50,
+    "supplyA": null
+  }
+}

@@ -1,0 +1,21 @@
+// fill_gradient_RGB and loadDynamicGradientPalette copied from WLED v16.0.1 (EUPL-1.2) for reference testing.
+
+#include <cstdint>
+#include <cstdio>
+struct CRGB{uint8_t r,g,b;};
+void fill_gradient_RGB(CRGB* colors, uint32_t startpos, CRGB startcolor, uint32_t endpos, CRGB endcolor) {
+  if(endpos < startpos) { unsigned t = endpos; CRGB tc = endcolor; endcolor = startcolor; endpos = startpos; startpos = t; startcolor = tc; }
+  int rdistance = endcolor.r - startcolor.r; int gdistance = endcolor.g - startcolor.g; int bdistance = endcolor.b - startcolor.b;
+  int divisor = endpos - startpos; divisor = divisor == 0 ? 1 : divisor;
+  int rdelta = (rdistance << 16) / divisor; int gdelta = (gdistance << 16) / divisor; int bdelta = (bdistance << 16) / divisor;
+  int rshifted = startcolor.r << 16; int gshifted = startcolor.g << 16; int bshifted = startcolor.b << 16;
+  for (unsigned i = startpos; i <= endpos; i++) { colors[i] = CRGB{(uint8_t)(rshifted >> 16), (uint8_t)(gshifted >> 16), (uint8_t)(bshifted >> 16)}; rshifted += rdelta; gshifted += gdelta; bshifted += bdelta; } }
+void load(const uint8_t* g, CRGB* entries){
+  struct U{uint8_t index,r,g,b;}; const U* ent=(const U*)g; U u; unsigned count=0; do { u=*(ent+count); ++count; } while (u.index != 255);
+  int lastSlotUsed=-1; u=*ent; CRGB rgbstart{u.r,u.g,u.b}; int indexstart=0, istart8=0, iend8=0;
+  while (indexstart < 255) { ++ent; u=*ent; int indexend=u.index; CRGB rgbend{u.r,u.g,u.b}; istart8=indexstart/16; iend8=indexend/16;
+    if (count < 16) { if ((istart8 <= lastSlotUsed) && (lastSlotUsed < 15)) { istart8 = lastSlotUsed + 1; if (iend8 < istart8) iend8 = istart8; } lastSlotUsed = iend8; }
+    fill_gradient_RGB(entries, istart8, rgbstart, iend8, rgbend); indexstart=indexend; rgbstart=rgbend; } }
+/*ARRAYS*/
+const uint8_t* L[]={/*LIST*/};
+int main(){ for (auto g: L){ CRGB e[16]={}; load(g,e); for(int i=0;i<16;i++) printf("%u ", (e[i].r<<16)|(e[i].g<<8)|e[i].b); printf("\n"); } }
