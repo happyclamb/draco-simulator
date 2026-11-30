@@ -474,6 +474,91 @@ The owner wanted the power figures calculated and shown now, ahead of the rest o
 - The brightness limiter, so the table can also show the figures after WLED dims; recommended WLED settings in the
   export; voltage drop and wire gauge; terminal mapping; the limiter test against WLED's code.
 
+## 10, part 3. The brightness limiter (2026-11-30)
+
+**Done**
+- [x] `limiterBri` in `src/power.js`: a port of WLED 16's `initializeABL`, `applyABL` and `applyBriLimit`
+      (`bus_manager.cpp`). Total mode: 120 mA kept for the ESP32, every output dimmed by
+      `left × 255 ÷ estimate + 1`. Per output: each output's limit less its share of the 120 mA, only the outputs over
+      it dimmed. WLED's 16-bit values are kept, overflow included. `powerEstimate` and `powerOverRun` take the limiter
+      and estimate each output again from the dimmed frame
+- [x] In the bus-layer model, not the engine: WLED dims after rendering, frame by frame, with nothing carried over, so
+      the engine and its recorded frames are untouched
+- [x] Wiring tab: a Limiter control (Off / Total / Per output) and the limit in mA, as entered in WLED, starting at
+      the supply (or the board's 50 A) or the fuse limit. The model is dimmed output by output in the render loop, the
+      live figures and the per-preset table are after the limiter, and a note says which outputs it's dimming. Off by
+      default and not saved; changing it resets the peak and clears the per-preset table
+- [x] Fixed part 1's brightness maths: WLED's video-mode `color_fade` ORs in the lowest bit of a channel above a
+      quarter of the brightest; `power.js` added 1. Full white at brightness 128 is 127 per channel, not 128. Presets
+      below full brightness read slightly lower: Section colours 19.7 A (was 19.8), Spiral 4.42 A peak (4.55), Aurora
+      4.87 / 3.78 A (4.90 / 3.81), Tour average 7.84 A (7.90)
+
+**Today's figures**, Full white: with the limiter at a 50,000 mA total it dims to 245/255 and draws 50.0 A (Tail
+13.6 A, still over its fuse); per output at 10,000 mA only the Tail dims, to 71%, and draws 10.2 A, total 48.1 A.
+Every effect preset stays under both limits, so the limiter never acts on them.
+
+**How it was checked**
+- `tests/cpp/wled_abl_ref.cpp`: WLED's limiter code copied with a pixel buffer in place of the hardware, run on 3,000
+  generated cases (1–8 outputs, both modes, limits from 1 mA to 65,535, four strip models, 16-bit overflows). For every
+  case the port's dimming per output, the channel sums after it and the current WLED reports match exactly.
+- Module tests for each mode's arithmetic and the re-estimate; page tests: off by default, defaults from the config,
+  per output dimming only the Tail on the model and in the figures, total dimming every output, the notes, the
+  per-preset figures after the limiter, and a change clearing them.
+- Thirteen mutations, each asserted to apply, each caught: no ESP32 reserve, no +1, no per-output share, no
+  "limit too low" rule, the reported current or an output's estimate not kept to 16 bits, figures not re-estimated,
+  the fade adding 1, the model not dimmed or dimmed alike in per-output mode, the live figures or the per-preset run
+  ignoring the limiter, and a change not clearing the table. The two 16-bit ones survived until the generated cases
+  included strips and limits big enough to overflow.
+- In a browser: Full white with the per-output limiter dims the Tail on the model, 10.2 A in red, no console errors.
+
+**Lessons**
+- Checking against WLED's own code found a bug in the earlier power model, not in the new code: the per-channel
+  "+1" was an OR. Hand-worked expectations in part 1's test had the same mistake, so they agreed with the code. A
+  reference compiled from the source is worth more than expectations worked out by hand.
+- WLED's limiter settles above its own limit, because it scales an estimate that includes standby current dimming
+  can't reduce. The limit to enter in WLED has to be lower than the fuse or board figure; that's for the export item.
+- Generated cases only test what they reach: overflow handling passed untested until the generator could overflow.
+
+**Left open** (item 10 in `ToDo.md`)
+- Recommended WLED settings in the export, including a cap low enough for the overshoot; meter readings to calibrate.
+
+## 10, part 4. Recommended WLED LED settings (2026-11-30); item 10 complete
+
+**Done**
+- [x] `recommendedLimits` in `src/power.js`: WLED's per-output limiter, each output's LED current (`ledma`: the
+      config's mA per LED, or 255 for WLED's WS2815 model) and the highest max current (`maxpwr`) that keeps it within
+      its fuse once the limiter has dimmed it, found with `limiterBri` and the re-estimate (from the fuse figure down,
+      then back up by 1 mA). Checked at full brightness on full white and four uniform colours. Every output gets a
+      max current, so each takes an equal share of the ESP32's 120 mA, as WLED would
+- [x] Export tab, Outputs: "LED mA" and "Max mA" columns and a note on the WLED settings to tick, why the Tail's max
+      current is below its fuse, and full white's total with them
+- [x] Wiring tab: a "Recommended" limiter choice, per output with those max currents
+- [x] `npm run check-controller` (and `ledSettings()` in `tools/gen-controller-files.js`): `cfg.json` uses the
+      per-output limiter (`hw.led.maxpwr` 0), each output's `ledma` matches, and its `maxpwr` is set and no higher than
+      recommended (lower is fine)
+
+**Today's figures**: LED current 25 mA for every output; max current 10,000 mA, except the Tail tube at 9,871 mA
+(full white 14.1 A dims to 9.97 A; 10,000 would leave it at 10.18 A). Full white with these draws 47.8 A in all, within
+the Power-7's 50 A.
+
+**How it was checked**
+- Module test: an output over the fuse is capped where it fits and one more mA wouldn't; the fuse figure itself would
+  overshoot; an output under the fuse keeps it; the WS2815 model gives 255. Page tests: the Export table equals
+  `ledSettings()`, the note names the Tail's cap, and the Recommended limiter leaves no output over its fuse at full
+  white. Controller test: the total limiter, a wrong LED current, a missing max current and one over the cap are each
+  reported; a lower max current isn't.
+- Eleven mutations, each asserted to apply, each caught: no search, no upward pass, the upward pass off by one, the
+  WS2815 setting ignored, the Export tab or the Recommended limiter using the fuse figure, and five in the controller
+  check (each rule removed, an over-cap value allowed, a lower one flagged).
+- In a browser: the Export tab's table and note.
+
+**Lessons**
+- The overshoot found in part 3 turned "enter the fuse figure" into a small search, and the test that proves it
+  checks both sides: the cap fits, and one more mA doesn't.
+
+**Item 10 complete.** Still waiting outside the repo (under Blocked in `ToDo.md`): meter readings to calibrate the
+estimate, which terminal feeds what, the fuses fitted, wire gauge and run lengths, and the power supply.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.
@@ -685,3 +770,28 @@ text), and `"license": "EUPL-1.2"` in `package.json`; NOTICE, README and CLAUDE.
 them. `.nvmrc` sets Node 26, `package.json` declares `engines`, and `test.yml` reads `.nvmrc`, so CI uses the same
 Node as local work (it was 22). Checked: git ignores `cfg.json`, the attributes apply only to the generated paths, the
 lockfile change is just the new metadata, and 107 tests pass on Node 26 locally.
+
+## Save brightness to preset (2026-11-30, owner's request)
+
+Not a ToDo item. The owner set Full white to 10% with the slider, measured Power per preset, and saw no change: every
+sample preset saves its own `"bri"`, and the table measures each preset at that brightness, as WLED runs it on load.
+Tying the slider to the preset was ruled out (WLED's slider changes only what's lit, and a nudge would silently turn a
+sample into an owner's edit); an explicit button instead.
+
+**Done**
+- [x] Presets tab: "Save N% to “preset”" under the Brightness slider writes the slider into the running preset's `"bri"`
+      (in a playlist, the step showing), in the JSON box and the browser's saved presets, and clears Power per preset.
+      Disabled with no preset running or when the slider already matches. A JSON error in the box saves nothing.
+- [x] The speed slider's save into the JSON moved into a shared `savePresetsText()` in `src/app/speed.js`
+
+**How it was checked**
+- Page tests: the label and disabled states, the saved `bri` in the box and in storage (other presets unchanged), the
+  table cleared and re-measured at a fraction of full white's current, the slider alone undone by re-running the
+  preset, a JSON error refused, a playlist's step targeted, nothing loaded.
+- Seven mutations, each asserted to apply, each caught. Two survived at first: the playlist guard (unreachable, since
+  the preset showing is never a playlist; removed) and the table clear (the slider had already cleared it; the test
+  now measures between moving the slider and saving).
+- In a browser: the button's label, the save, and the status line.
+
+**Lessons**
+- The button started enabled before any preset loaded; it's now `disabled` in the HTML until a preset runs.

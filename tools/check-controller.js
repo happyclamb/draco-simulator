@@ -7,11 +7,13 @@
 // - ledmap.json, ledmap1.json: same map as wled-files (npm run gen), and no "width"/"height" (WLED would treat the
 //   strip as a 2D matrix)
 // - cfg.json: LED outputs (hw.led.ins, read by WLED's cfg.cpp) start and length match the Wiring tab, in order;
-//   total LED count matches; no output skips LEDs ("skip" shifts every LED after it)
+//   total LED count matches; no output skips LEDs ("skip" shifts every LED after it); the brightness limiter as the
+//   Export tab recommends: per output (hw.led.maxpwr 0), each output's LED current (ledma) as the estimate uses, and its
+//   max current (maxpwr) set and no higher than recommended
 // - presets.json: every preset with segments sets "ledmap" (WLED keeps the last map loaded otherwise)
 const fs = require('fs');
 const path = require('path');
-const { generate, outputs } = require('./gen-controller-files');
+const { generate, outputs, ledSettings } = require('./gen-controller-files');
 
 const DEFAULT_DIR = path.join(__dirname, '..', 'controller');
 
@@ -50,6 +52,16 @@ function checkController(dir = DEFAULT_DIR) {
         if (start !== o.start || len !== o.len) problems.push(`cfg.json: output ${j + 1} is ${start}+${len}, the Wiring tab says ${o.name} ${o.start}+${o.len}`);
       });
       ins.forEach((b, j) => { if (b.skip) problems.push(`cfg.json: output ${j + 1} skips ${b.skip} LED(s), which shifts every LED after it`); });
+      // the brightness limiter (WLED's cfg.cpp: hw.led.maxpwr is the total, 0 for the per-output limiter; each output's
+      // ledma and maxpwr)
+      const rec = ledSettings();
+      if (led.maxpwr) problems.push(`cfg.json: hw.led.maxpwr is ${led.maxpwr} mA, WLED's total limiter, which can't keep each output within its fuse; tick "Use per-output limiter" and set each output's max current (Export tab)`);
+      want.forEach((o, j) => {
+        const b = ins[j], r = rec.outputs[j]; if (!b) return;
+        if (b.ledma !== r.ledma) problems.push(`cfg.json: output ${j + 1} (${o.name}) LED current is ${b.ledma === undefined ? 'not set' : b.ledma + ' mA'}, the estimate uses ${r.ledma} mA`);
+        if (!b.maxpwr) problems.push(`cfg.json: output ${j + 1} (${o.name}) has no max current, so the limiter doesn't cover it; set ${r.maxpwr} mA`);
+        else if (b.maxpwr > r.maxpwr) problems.push(`cfg.json: output ${j + 1} (${o.name}) max current is ${b.maxpwr} mA, over the ${r.maxpwr} mA that keeps it within its fuse`);
+      });
     }
   }
 

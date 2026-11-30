@@ -49,10 +49,18 @@ function generate() {
   };
 }
 
+// the LED settings to enter in WLED (src/power.js recommendedLimits, as the Export tab shows them): per-output limiter,
+// each output's LED current (ledma) and max current (maxpwr)
+function ledSettings() {
+  const P = new Function(fs.readFileSync(path.join(SRC, 'power.js'), 'utf8') + '\nreturn { recommendedLimits };')();
+  const power = JSON.parse(JSON.stringify(readConfig().power, (k, v) => (k.startsWith('_') ? undefined : v)));
+  return P.recommendedLimits(model().M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), power);
+}
+
 // the model for a given config (for tests): LED positions, segments, outputs
 function modelFor(config) { const c = loadModelCode(config); return { c, M: c.buildModel(c.layout, {}) }; }
 
-module.exports = { generate, outputs, modelFor, readConfig, OUT };
+module.exports = { generate, outputs, ledSettings, modelFor, readConfig, OUT };
 
 if (require.main === module) {
   let files;

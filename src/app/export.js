@@ -109,14 +109,20 @@
     // outputs, as wired (see the Wiring tab)
     const n = M.leds.n;
     const tb = document.querySelector('#exOutTable tbody'); tb.innerHTML = '';
+    const rec = recommendedLimits(M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), POWER);
     M.outputs.forEach((o, j) => {
-      const len = o.stop - o.start, fps = Math.floor(1e6 / (len * 30 + 300));
+      const len = o.stop - o.start, fps = Math.floor(1e6 / (len * 30 + 300)), r = rec.outputs[j];
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td></td><td class="num">${o.start}</td><td class="num">${len}</td><td class="num">${fps}</td>`;
+      tr.innerHTML = `<td></td><td class="num">${o.start}</td><td class="num">${len}</td><td class="num">${r.ledma}</td><td class="num">${r.maxpwr}</td><td class="num">${fps}</td>`;
       tr.firstChild.textContent = `${j + 1}: ${o.name}`;
       tb.appendChild(tr);
     });
-    $('exOutNote').textContent = 'These come from the Wiring tab. In WLED’s LED preferences, add one output per row with this start and length. Frame rates assume WS2815 timing of about 30 µs per LED.';
+    const capped = rec.outputs.filter(r => r.dims);
+    $('exOutNote').textContent = 'These come from the Wiring tab. In WLED’s LED preferences, add one output per row with this start and length. ' +
+      `Tick “Enable automatic brightness limiter” and “Use per-output limiter”, then give each output its LED current (Custom, ${rec.ledma} mA) and max current. ` +
+      (capped.length ? `${capped.map(r => `The ${r.name} draws ${fmtA(r.fullWhite)} A at full white, so its max current is ${r.maxpwr} mA, not ${POWER.outputFuseA * 1000}: WLED’s limiter settles a little above its setting (each LED’s 1 mA standby isn’t dimmed), and this keeps it at ${fmtA(r.limited)} A.`).join(' ')} ` : '') +
+      `With these, full white draws ${fmtA(rec.limited)} A` + (rec.overBoard || rec.overSupply ? `, over ${rec.overSupply ? `the ${POWER.supplyA} A supply` : `the Power-7’s ${POWER.boardMaxA} A total`}: the per-output limiter can’t cap the total too, so lower some outputs’ max current.` : ` in all, within ${POWER.supplyA === null ? `the Power-7’s ${POWER.boardMaxA} A` : `the ${POWER.supplyA} A supply`}.`) +
+      ' Frame rates assume WS2815 timing of about 30 µs per LED.';
 
     // positions header, in WLED's addressing order (src/controller-files.js)
     $('exPosOut').value = sculptureHeader(M, map);

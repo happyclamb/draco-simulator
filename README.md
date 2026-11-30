@@ -20,11 +20,11 @@ Tabs in order, the page opens on Presets:
 | Tab | What it does |
 |---|---|
 | Layout | Totals (LEDs, feet of strip, outputs, reels to order); strip density, strips per tube, strip radius, where the strips stop (at hubs, nose, tail tip), controller hub, zig-zag; hub radius and ring inset per hub; section lengths (inches). Hover a label for what it means. "Copy config" gives it as `src/sculpture.json` |
-| Wiring | Octa outputs with start/length for WLED's LED preferences; tap to light a part. Power: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total. Power per preset: every preset's peak and average over a seeded 30 s run. Reels and cuts: what to cut from each reel, with lengths and offcuts |
+| Wiring | Octa outputs with start/length for WLED's LED preferences; tap to light a part. Power: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total. Brightness limiter (off, total, per output, or the Export tab's recommended settings, as WLED's): dims the model and the figures as the controller would. Power per preset: every preset's peak and average over a seeded 30 s run. Reels and cuts: what to cut from each reel, with lengths and offcuts |
 | LedMap | `ledmap.json` (0: Body order) and `ledmap1.json` (1: Spiral) |
-| Presets | Paste `presets.json` (or one preset), run presets and playlists, adjust speed; "Update numbering" fixes presets built for older wiring |
+| Presets | Paste `presets.json` (or one preset), run presets and playlists, adjust speed (saved into the preset); brightness changes only what's lit, as in WLED, until "Save brightness to preset" writes it into the running preset (Power per preset uses each preset's saved brightness); "Update numbering" fixes presets built for older wiring |
 | View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own |
-| Export | Segment JSON for presets, outputs, and `sculpture_leds.h` LED positions for usermods |
+| Export | Segment JSON for presets; outputs with the LED current and max current to enter in WLED (the per-output limiter, capped so each output stays within its fuse); `sculpture_leds.h` LED positions for usermods |
 
 ## Layout of the code
 
@@ -51,7 +51,7 @@ Run each with `npm run <name>`; arguments for the script go after `--`. Node 26 
 |---|---|---|
 | `build` | Checks `src/sculpture.json`, inlines `src/` into `dist/draco-simulator.html`, saves the config it accepted as `tools/last-build-config.json`, then does what `gen` does | After any change in `src/`. Commit `dist/` and `wled-files/` with it, or the build test fails |
 | `gen` | Writes only the controller files into `wled-files/`: `ledmap.json`, `ledmap1.json` and `sculpture_leds.h` | When you only need the controller files (`build` already does this) |
-| `check-controller` | Compares the files downloaded from the controller into `controller/` (`cfg.json`, `presets.json`, the ledmaps) with what the repo generates, and lists every mismatch. Files that aren't there are skipped. Another folder: `npm run check-controller -- <dir>` | After downloading the controller's files (see `controller/README.md`) |
+| `check-controller` | Compares the files downloaded from the controller into `controller/` (`cfg.json`, including the brightness limiter settings, `presets.json`, the ledmaps) with what the repo generates, and lists every mismatch. Files that aren't there are skipped. Another folder: `npm run check-controller -- <dir>` | After downloading the controller's files (see `controller/README.md`) |
 | `test` | Runs every test in `tests/` with Node's test runner (listed below) | After every change; pull requests must pass it |
 | `fetch-wled` | Downloads the WLED source files the engine port follows into `tools/wled-src/` (not committed). Takes a tag: `npm run fetch-wled -- v16.0.1` (the default). Needs `curl` and a connection | Before checking the port against WLED, or moving to a newer WLED |
 | `extract-data` | Reads palettes, effect names and default palettes from the fetched WLED sources. `-- --check` compares them with `src/wled-data.js`; `-- --write` replaces that file (then run `build`); no argument prints them | After `fetch-wled`, to confirm `src/wled-data.js` matches WLED or to update it |
@@ -65,7 +65,7 @@ npm test
 ```
 
 - `tests/engine.test.js` — every ported effect runs cleanly; segment mapping and deletion behave like WLED.
-- `tests/wled-reference.test.js` — compiles WLED's own maths and palette code (needs `g++`) and checks the port matches exactly.
+- `tests/wled-reference.test.js` — compiles WLED's own maths, palette and brightness-limiter code (needs `g++`) and checks the port matches exactly.
 - `tests/page.test.js` — loads the page in jsdom: first visit, presets, ledmaps, flame-tip hubs, numbering fixes, sliders.
 - `tests/engine-api.test.js` — the engine's WLED-shaped interface, ledmap rules, and that the app uses nothing else.
 - `tests/engine-frames.test.js`, `tests/page-frames.test.js` — recorded output for every preset (engine, and every

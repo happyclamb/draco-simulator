@@ -43,3 +43,35 @@ test('all gradient palettes load like WLED', { skip: !hasGpp && 'g++ not install
     assert.deepStrictEqual([...sim.segs[0].palette], row, `palette ${13 + i}`);
   });
 });
+
+test('the brightness limiter matches WLED\'s applyABL, global and per output, on 3,000 generated cases', { skip: !hasGpp && 'g++ not installed' }, () => {
+  // tests/cpp/wled_abl_ref.cpp: WLED's own limiter code; each case lists its buses (length, mA per LED, limit, two
+  // colours as sent), then what WLED did: each bus's dimming and channel sum after it, and the current it reports
+  const exe = path.join(CPP, 'abl_ref.out');
+  execSync(`g++ -O1 -o "${exe}" "${path.join(CPP, 'wled_abl_ref.cpp')}"`);
+  const lines = execSync(`"${exe}"`, { maxBuffer: 1 << 24 }).toString().trim().split('\n');
+  const P = new Function(fs.readFileSync(path.join(__dirname, '..', 'src', 'power.js'), 'utf8') + '\nreturn { outputMilliamps, limiterBri, fadeVideo };')();
+  const ch = c => [(c >>> 16) & 255, (c >>> 8) & 255, c & 255];
+  let bad = 0; const first = [];
+  for (const ln of lines) {
+    const [l, r] = ln.split(' | ');
+    const parts = l.split(';').map(s => s.trim()).filter(Boolean);
+    const [mode, maxMa] = parts[0].split(' ').map(Number);
+    const buses = parts.slice(1).map(s => { const [len, ledma, maxpwr, c1, c2] = s.split(' ').map(Number); return { len, ledma, maxpwr, c1, c2 }; });
+    const exp = r.split(';').map(s => s.trim()).filter(Boolean);
+    const usedMa = Number(exp.pop());
+    // each bus's estimate, as power.js makes it for the page (colours here are already as sent: no gamma, full brightness)
+    const ma = buses.map(b => {
+      const px = Array.from({ length: b.len }, (_, i) => (i % 2 ? b.c2 : b.c1));
+      return P.outputMilliamps(px, 0, b.len, 255, { colourGamma: 1, model: b.ledma === 255 ? 'ws2815' : 'spec', mAPerLed: b.ledma, standbyMa: 1 });
+    });
+    const got = P.limiterBri(ma, buses.map(b => b.len), mode === 0 ? 'total' : 'output', mode === 0 ? maxMa : buses.map(b => b.maxpwr));
+    const sums = buses.map((b, j) => {
+      const s1 = P.fadeVideo(ch(b.c1), got.bri[j]).reduce((a, v) => a + v, 0), s2 = P.fadeVideo(ch(b.c2), got.bri[j]).reduce((a, v) => a + v, 0);
+      return s1 * Math.ceil(b.len / 2) + s2 * Math.floor(b.len / 2);
+    });
+    const mine = buses.map((_, j) => `${got.bri[j]} ${sums[j]}`).concat(String(got.usedMa));
+    if (mine.join(';') !== exp.concat(String(usedMa)).join(';')) { bad++; if (first.length < 3) first.push(`${ln}\n  port: ${mine.join('; ')}`); }
+  }
+  assert.strictEqual(bad, 0, `${bad} of ${lines.length} cases differ, e.g.\n${first.join('\n')}`);
+});
