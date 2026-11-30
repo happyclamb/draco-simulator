@@ -148,3 +148,21 @@ or for the WebAssembly option.
 
 - [ ] Native test build of WLED's effect code with stand-ins for the ESP32/Arduino parts, dumping frames for fixed inputs
 - [ ] Compare the JS port frame by frame; run in CI (GitHub Actions)
+
+## Parked: upgrade three.js past 0.147.0
+
+Not blocked, just not worth it yet: 0.147.0 is the last version with the non-module `examples/js` scripts the page
+loads (`src/page.html`: three, OrbitControls, EffectComposer, UnrealBloomPass and the passes and shaders they need),
+and an old copy of a rendering library is no risk on a static page. `.github/dependabot.yml` ignores `three` so it
+doesn't propose the upgrade. Revisit if a newer three.js has something the preview needs (bloom or post-processing,
+a renderer fix, WebGPU), or if the CDN stops serving 0.147.0.
+
+- [ ] Load three.js and its add-ons as ES modules through an import map, pinned to exact versions like today
+- [ ] The app's `THREE.OrbitControls`-style globals become imports; the build (`tools/build.js`) and the page's
+      script order change to match
+- [ ] Tests: `tests/harness.js` strips the page's CDN scripts and puts the `three` package on `window.THREE` with
+      stand-ins for the renderer, controls and passes; rework it for the module version, and bump the `three`
+      devDependency to the same version
+- [ ] Check: `page-frames.json` and the render-order and lighting tests unchanged; compare the page by eye in a
+      browser (bloom and colour handling changed across versions, so the look may shift)
+- [ ] Remove the `three` ignore from `.github/dependabot.yml` and update the pin note in CLAUDE.md

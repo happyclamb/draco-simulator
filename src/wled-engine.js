@@ -189,13 +189,13 @@ const WLED = (() => {
   const SEG_DEFAULTS = { start: 0, stop: 0, grp: 1, spc: 0, of: 0, on: true, bri: 255, rev: false, mi: false, frz: false,
     fx: 0, sx: 128, ix: 128, c1: 128, c2: 128, c3: 16, o1: false, o2: false, o3: false, pal: 0, n: '' };
   class Seg {
+    // fields set by Object.assign below, declared for the type checker
+    /** @type {number} */ grp;
+    /** @type {number} */ spc;
+    /** @type {boolean} */ mi;
+    /** @type {number} */ pal;
+    /** @type {number[] | undefined} */ palette;
     constructor() {
-      // fields set by Object.assign, declared for the type checker (no effect at run time)
-      /** @type {number} */ this.grp;
-      /** @type {number} */ this.spc;
-      /** @type {boolean} */ this.mi;
-      /** @type {number} */ this.pal;
-      /** @type {number[] | undefined} */ this.palette;
       Object.assign(this, SEG_DEFAULTS); this.col = [0xFFA000, 0, 0]; this.reset(); this.geom(0);
     }
     reset() { this.env = { call: 0, step: 0, aux0: 0, aux1: 0, data: null }; }
