@@ -1,0 +1,84 @@
+# Draco simulator
+
+A 3D browser preview of the Draco LED sculpture — five fabric-covered tubes and four plywood hubs on poles,
+driven by a QuinLED Dig-Octa running WLED. It runs WLED presets on the model using a JavaScript port of
+WLED's effect engine, and generates the wiring, ledmaps and segment JSON for the real controller.
+
+## Run it
+
+Open `dist/draco-simulator.html` in a browser (it loads three.js and a font from CDNs, so it needs a connection).
+It's one self-contained file built from `src/`, so it can be shared or hosted on its own.
+WebGL must be enabled — in Chrome, check `chrome://gpu`.
+
+## What's in it
+
+Tabs in order, the page opens on Presets:
+
+| Tab | What it does |
+|---|---|
+| Layout | Totals (LEDs, feet of strip, outputs, reels to order); strip density, strips per tube, strip radius, where the strips stop (at hubs, nose, tail tip), controller hub, zig-zag; hub radius and ring inset per hub; section lengths (inches). Hover a label for what it means. "Copy config" gives it as `src/sculpture.json` |
+| Wiring | Octa outputs with start/length for WLED's LED preferences; tap to light a part. Power: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total. Reels and cuts: what to cut from each reel, with lengths and offcuts |
+| LedMap | `ledmap.json` (0: Body order) and `ledmap1.json` (1: Spiral) |
+| Presets | Paste `presets.json` (or one preset), run presets and playlists, adjust speed; "Update numbering" fixes presets built for older wiring |
+| View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own |
+| Export | Segment JSON for presets, outputs, and `sculpture_leds.h` LED positions for usermods |
+
+## Layout of the code
+
+The source is in `src/`. `npm run build` inlines it into `dist/draco-simulator.html`; don't edit that file directly.
+
+1. **`page.html`** — the HTML and CSS.
+2. **`sculpture.json`** — the sculpture as data: layout, measured LED counts (`stripLeds`, `hubLeds`), hub outline,
+   map settings. Checked by every build; the Layout tab's "Copy config" writes this file's format. A copy from an older
+   page (built before the file last changed) is refused with a list of what it would undo; the Layout tab keeps your
+   edits in the browser between visits.
+3. **`core.js`** — sculpture geometry, LED placement, wiring outputs, light transfer to the canvas.
+4. **`wled-data.js`** — palettes and effect names, generated from WLED source by `tools/extract-wled-data.py`.
+5. **`wled-engine.js`** — port of WLED's 1D segment pipeline and 47 effects (`WLED.Sim`), used only through a
+   WLED-shaped interface (`applyState`, `getState`, `tick`, `render`, `setLedmap`, `info`…).
+6. **`ledmaps.js`, `preset-json.js`, `controller-files.js`, `sculpture-json.js`** — ledmap generators, presets.json,
+   the controller files' text, and the config's text (pure functions).
+7. **`app/`** — three.js scene, UI, presets, export (sections of one function; the build joins them).
+
+## Tests
+
+```sh
+npm install
+npm run build   # after changing anything in src/: writes dist/draco-simulator.html and wled-files/
+npm test
+```
+
+- `tests/engine.test.js` — every ported effect runs cleanly; segment mapping and deletion behave like WLED.
+- `tests/wled-reference.test.js` — compiles WLED's own maths and palette code (needs `g++`) and checks the port matches exactly.
+- `tests/page.test.js` — loads the page in jsdom: first visit, presets, ledmaps, flame-tip hubs, numbering fixes, sliders.
+- `tests/engine-api.test.js` — the engine's WLED-shaped interface, ledmap rules, and that the app uses nothing else.
+- `tests/engine-frames.test.js`, `tests/page-frames.test.js` — recorded output for every preset (engine, and every
+  physical LED on the page), so unintended changes show up.
+- `tests/controller-files.test.js` — `wled-files/` matches the page's export and WLED's ledmap format; the
+  `controller/` check finds each kind of mismatch, and runs on the real files once they're downloaded.
+- `tests/sample-presets.test.js` — sample presets name their effects and palettes, every name is ported, and the
+  presets are unchanged (`tests/fixtures/sample-presets.json`; re-record it only when a sample is changed on purpose).
+- `tests/preset-roundtrip.test.js` — presets survive the trip to the controller and back: edited samples are kept,
+  outdated ones refreshed, and presets in WLED's own format paste in intact.
+- `tests/sculpture-config.test.js` — the config is valid, the check catches each kind of mistake, measured counts
+  take effect, and "Copy config" round-trips.
+- `tests/power.test.js` — the power estimate follows WLED's model, and the Wiring tab shows and flags it.
+- `tests/build.test.js` — `dist/draco-simulator.html` is what `src/` builds. `tests/types.test.js` — the engine and pure modules type-check.
+
+## Files for the controller
+
+`npm run build` (or `npm run gen`) writes `wled-files/ledmap.json`, `ledmap1.json` and `sculpture_leds.h`, the same
+files the LedMap and Export tabs show. Upload the ledmaps through WLED's `/edit` page. Copies of the controller's
+own files go in `controller/`; `npm run check-controller` compares them with what the repo generates (see
+`controller/README.md`).
+
+## Updating to a newer WLED
+
+```sh
+npm run fetch-wled -- v16.0.1        # or a newer tag; sources go to tools/wled-src (not committed)
+python3 tools/extract-wled-data.py --check   # or --write to update src/wled-data.js, then npm run build
+```
+
+Then diff `FX.cpp` between tags for the effects listed in `WLED.SUPPORTED` and re-port any that changed.
+
+See `NOTICE.md` for licensing of the WLED-derived code.
