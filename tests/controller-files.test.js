@@ -39,7 +39,7 @@ test('ledmap files are what WLED expects: only "n" and "map", every LED exactly 
 
 // ---- checking files downloaded from the real controller (tools/check-controller.js) ----
 const os = require('os');
-const { checkController, DEFAULT_DIR } = require('../tools/check-controller');
+const { checkController, DEFAULT_DIR, REPO_PRESETS_FILE } = require('../tools/check-controller');
 
 // a controller folder that matches: the generated ledmaps, a cfg.json with the Wiring tab's outputs, a preset
 const tmpDirs = [];
@@ -54,7 +54,7 @@ function goodController() {
   led.ins.forEach(b => Object.assign(b, { drv: 0, freq: 0, rgbwm: 0, ref: false }));
   const def = JSON.parse(files['cfg-led.json']).def || { ps: 0 };
   fs.writeFileSync(path.join(dir, 'cfg.json'), JSON.stringify({ hw: { led }, def }));
-  fs.writeFileSync(path.join(dir, 'presets.json'), JSON.stringify({ 0: {}, 1: { n: 'A', ledmap: 0, seg: [{ id: 0 }] } }));
+  fs.copyFileSync(REPO_PRESETS_FILE, path.join(dir, 'presets.json'));   // the repo's presets, as a push uploads them
   return dir;
 }
 const edit = (dir, f, fn) => { const p = path.join(dir, f), d = JSON.parse(fs.readFileSync(p, 'utf8')); fn(d); fs.writeFileSync(p, JSON.stringify(d)); };

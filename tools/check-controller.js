@@ -11,7 +11,8 @@
 //   Power tab recommends (Max mA): per output (hw.led.maxpwr 0), each output's LED current (ledma) as the estimate uses, and its
 //   max current (maxpwr) set and no higher than recommended; each output's data pin, LED type and colour order, and
 //   the boot preset (def.ps, once chosen), as src/sculpture.json's controller section says
-// - presets.json: every preset with segments sets "ledmap" (WLED keeps the last map loaded otherwise)
+// - presets.json: every preset with segments sets "ledmap" (WLED keeps the last map loaded otherwise); and the same
+//   presets as the repo's presets/presets.json (the ones a push would upload), slot by slot
 const fs = require('fs');
 const path = require('path');
 const { generate, outputs, ledSettings, readConfig } = require('./gen-controller-files');
@@ -19,9 +20,13 @@ const { LED_TYPES, COLOUR_ORDERS } = require('./sculpture-check');
 
 const DEFAULT_DIR = path.join(__dirname, '..', 'controller');
 
-/** ctl: the controller section to check against (src/sculpture.json's; tests pass edited copies)
+const { samePreset } = new Function(fs.readFileSync(path.join(__dirname, '..', 'src', 'preset-json.js'), 'utf8') + '\nreturn { samePreset };')();
+const REPO_PRESETS_FILE = path.join(__dirname, '..', 'presets', 'presets.json');
+
+/** ctl: the controller section to check against (src/sculpture.json's), repoPresetsFile: the repo's presets; tests
+ * pass edited copies
  * @returns {{ checked: string[], problems: string[] }} */
-function checkController(dir = DEFAULT_DIR, ctl = readConfig().controller) {
+function checkController(dir = DEFAULT_DIR, ctl = readConfig().controller, repoPresetsFile = REPO_PRESETS_FILE) {
   const checked = [], problems = [];
   const read = f => { const p = path.join(dir, f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
   const parse = (f, text) => { try { return JSON.parse(text); } catch (e) { problems.push(`${f}: not valid JSON (${e.message})`); return null; } };
@@ -91,11 +96,24 @@ function checkController(dir = DEFAULT_DIR, ctl = readConfig().controller) {
     if (doc) for (const [k, p] of Object.entries(doc)) {
       if (p && typeof p === 'object' && p.seg && p.ledmap === undefined) problems.push(`presets.json: preset ${k} (${p.n || 'unnamed'}) doesn't set "ledmap"`);
     }
+    // against the repo's presets (presets/presets.json): what the controller has that the repo doesn't, or has differently.
+    // samePreset ignores what WLED adds or drops on saving, so an upload pulled back unchanged matches
+    if (doc && fs.existsSync(repoPresetsFile)) {
+      const repo = JSON.parse(fs.readFileSync(repoPresetsFile, 'utf8'));
+      const real = v => v && typeof v === 'object' && Object.keys(v).length > 0, name = (p, k) => `preset ${k} (${p.n || 'unnamed'})`;
+      const keys = [...new Set([...Object.keys(doc), ...Object.keys(repo)])].filter(k => /^\d+$/.test(k)).sort((a, b) => a - b);
+      for (const k of keys) {
+        const c = doc[k], r = repo[k];
+        if (real(c) && !real(r)) problems.push(`presets.json: ${name(c, k)} is only on the controller, not in presets/presets.json (a push would remove it)`);
+        else if (!real(c) && real(r)) problems.push(`presets.json: ${name(r, k)} from presets/presets.json isn't on the controller`);
+        else if (real(c) && !samePreset(c, r)) problems.push(`presets.json: ${name(c, k)} differs from presets/presets.json` + (c.n !== r.n ? ` (${name(r, k)} there)` : ''));
+      }
+    }
   }
   return { checked, problems };
 }
 
-module.exports = { checkController, DEFAULT_DIR };
+module.exports = { checkController, DEFAULT_DIR, REPO_PRESETS_FILE };
 
 if (require.main === module) {
   const dir = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_DIR;

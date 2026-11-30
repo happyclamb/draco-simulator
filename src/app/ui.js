@@ -459,13 +459,16 @@
       `In WLED, each output is LED type ${CTL.ledType}, colour order ${CTL.colourOrder} (if red and green swap on the real strip, change it), and the data GPIO listed` +
       (CTL.gpioConfirmed ? '. ' : ', from QuinLED’s Dig-Octa v4 pinout and not yet checked on the board. ') +
       'Each output’s LED current and max current are on the Power tab. Frame rates assume WS2815 timing of about 30 µs per LED.';
-    // the same settings as cfg.json holds them (npm run gen writes the same text to wled-files/cfg-led.json)
+    // what push will set: the values to enter by hand are in the tables (here and on the Power tab); the cfg.json form
+    // (npm run gen writes the same text to wled-files/cfg-led.json) is folded away, for reference: there's nowhere in
+    // WLED to paste it
     const outs = M.outputs.map(o => ({ start: o.start, stop: o.stop }));
     $('cfgLedOut').value = cfgLedJson(outs, recommendedLimits(outs, POWER), CTL);
-    $('cfgLedNote').textContent = 'Everything above and on the Power tab, as WLED’s cfg.json holds it: enter it in WLED’s LED preferences ' +
-      '(Config, LED Preferences), or let npm run push set it once that’s written. Only these settings: the network ones are never in it. ' +
+    $('cfgLedNote').textContent = 'To set these by hand in WLED’s LED Preferences: each output’s start, length and GPIO from the table above, ' +
+      `LED type ${CTL.ledType}, colour order ${CTL.colourOrder}, and from the Power tab the per-output limiter with each output’s LED current and max current` +
+      (CTL.bootPreset === null ? '. ' : `, and “Apply preset ${CTL.bootPreset} at boot”. `) +
+      'npm run push will set them for you once it’s written, and never the network settings. ' +
       (CTL.gpioConfirmed ? '' : 'The pins aren’t checked on the board yet, so push will keep the board’s own until they are. ') +
       (CTL.bootPreset === null ? 'No boot preset chosen (src/sculpture.json, controller.bootPreset), so the board keeps its own.' : `Boot preset: ${CTL.bootPreset}, the preset that runs at power-on.`);
   }
-  $('cfgLedCopy').onclick = e => copyFrom($('cfgLedOut'), e.currentTarget);
 

@@ -27,7 +27,9 @@ const CASES = [
 const label = c => c.preset + (c.mapOff ? ', no ledmap.json' : '') + (c.spiralLeg ? `, ${c.spiralLeg} rings per strip` : '');
 
 function shot(c) {
-  const p = loadPage({ seed: 1 });
+  // started as recorded, on preset 4: the boot preset (the Tour) running first would use up the engine's seeded random
+  // numbers differently, and this test is about what each preset draws, not what ran before it
+  const p = loadPage({ seed: 1, controller: { bootPreset: null } });
   if (c.mapOff) { p.$('mapOn').checked = false; p.fire(p.$('mapOn'), 'change'); }
   if (c.spiralLeg) { p.$('spiralLeg').value = String(c.spiralLeg); p.fire(p.$('spiralLeg'), 'input'); }
   p.runPreset(c.preset);

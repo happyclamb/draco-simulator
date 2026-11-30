@@ -67,7 +67,7 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
    loop (`main.js`) dims the drawing to match. It's off unless chosen on the Power tab, and not saved.
 12. `app/*.js`: the app, as sections of one function `startApp()` that the build wraps around them, so they share
    its scope: `scene.js` (three.js setup, rebuild, view), `ui.js`, `export.js` (LedMap tab, Downloads menu),
-   `presets.js` (presets, playlists, "Now running"), `speed.js`, `numbering.js` ("Update numbering", first load),
+   `presets.js` (presets, playlists, "Now running"), `speed.js`, `numbering.js` (the automatic renumbering, `fixNumbering`, on load and after a layout change; first load; Revert),
    `main.js` (render loop).
 13. `start.js`: starts the app unless a test set `window.__TEST__`.
 
@@ -83,12 +83,12 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
   `dist/draco-simulator.html` to https://happyclamb.github.io/draco-simulator/ (also as `index.html`). So run
   `npm run build` and commit `dist/` with the source change, or the push fails its tests and nothing is published.
 - **Names are a contract.** Segment names (`Head`, `Body 1`…`Body 3`, `Tail`, `Hub 1`…`Hub 4`, `All tubes`,
-  `All hubs`, `Sculpture`, `Spiral path`, `Tube background`, `<section> flame tip`) are how "Update numbering"
+  `All hubs`, `Sculpture`, `Spiral path`, `Tube background`, `<section> flame tip`) are how the renumbering (`fixNumbering`)
   (`currentParts` / `fixNumbering`) repairs presets built for older numbering. Sample preset names are used to
   replace outdated copies, and the `RETIRED` map (old name, old slot, the sample that replaced it) handles renamed
   samples. Sample slots: 1 Full white, 2–7 the effects, 8 the Tour (which lists slots, so keep it in step). Renaming any of these silently breaks
   preset migration unless that logic is updated too. The config check refuses other section names in `sculpture.json`.
-- **Changing a sample preset.** "Update numbering" replaces a saved preset with a sample's name only if it matches the
+- **Changing a sample preset.** The renumbering (`fixNumbering`) replaces a saved preset with a sample's name only if it matches the
   current sample or a past one (`SAMPLE_HISTORY` in `src/app/presets.js`, fingerprints from `presetFingerprint`);
   anything else is the owner's edit and is kept. So when a sample changes on purpose: re-record
   `tests/fixtures/sample-presets.json`, and add the new fingerprints the history test prints, keeping the old ones.
@@ -105,7 +105,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 - **Storage keys.** Layout tab edits live under `sculpture-preview-layout-v1` (with the build's fingerprint; a layout
   from an older build is offered, and Restore re-applies only its changes on top of the current config).
   Saved presets live in `localStorage` under `sculpture-preview-presets-v1`. Changing it loses
-  everyone's saved presets.
+  everyone's saved presets. `sculpture-preview-presets-repo-v1` holds the fingerprint of the repo presets this browser
+  took or turned down, so a newer `presets/presets.json` is offered once.
 - **Engine interface.** The app files (everything but `wled-engine.js` and `wled-data.js`) use the engine only through `applyState`, `getState`, `tick`, `render`,
   `outputScale`, `reset`, `resize`, `info`, `setLedmap` and `seed` on `sim` (plus `WLED.Sim`, `WLED.R/G/B`).
   `tests/engine-api.test.js` fails if the app reaches past them. Add to the interface rather than around it.
@@ -193,7 +194,7 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 
 - Keep `npm test` green after every step. Before changing engine behaviour, add a characterisation test that
   records current output for a few presets so unintended changes show up.
-- Work through ToDo.md's doable items in order: presets in the repo (item 15) are next, then push and pull (16). The controller hasn't been bought yet, so push and pull can only be tried
+- Work through ToDo.md's doable items in order: push and pull (item 16) is next. The controller hasn't been bought yet, so push and pull can only be tried
   against a stand-in.
   Items under "Blocked" wait for something outside the repo (the controller, real measurements, a WLED upgrade);
   when one is unblocked, move it back up as a numbered item. When a step can't be finished for a reason
@@ -207,4 +208,7 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
   stable; open leftovers go either into a doable item or under the right Blocked heading.
 - The engine is derived from WLED (EUPL v1.2) and FastLED (MIT); the project is licensed under the EUPL v1.2
   (`LICENSE`). Keep `NOTICE.md` accurate.
-- The owner's own presets live in their browser, not the repo. If `presets/presets.json` exists, test against it.
+- The owner's presets live in `presets/presets.json` (see `presets/README.md`): the presets the controller runs, built
+  into the page as `REPO_PRESETS`, which a first visit starts from. Page tests run without them (`loadPage` sets
+  `REPO_PRESETS` to '' unless given `repoPresets`), so editing the file doesn't break unrelated tests;
+  `tests/repo-presets.test.js` covers the real file.

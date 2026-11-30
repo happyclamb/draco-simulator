@@ -202,8 +202,20 @@ test('tube canvas stops at each hub\'s plywood face, not through the hub', () =>
   }
 });
 
-test('the page starts on preset 4, or the first non-playlist preset if there is no preset 4', () => {
+test('the page starts on the boot preset (the Tour), which moves on every 2 minutes', () => {
   const p = loadPage();
+  assert.strictEqual(p.doc.querySelector('#presetList .preset[aria-pressed="true"] small').textContent, 'Preset 8, playlist, at power-on');
+  assert.strictEqual(p.$('nowName').textContent, 'Rainbow down the chain', 'the Tour starts at preset 4');
+  assert.match(p.$('nowSub').textContent, /Playlist “Tour”: step 1 of 5, next in 120 s/);
+  p.frames(119 * 10, 100);   // 119 s
+  assert.strictEqual(p.$('nowName').textContent, 'Rainbow down the chain');
+  p.frames(2 * 10, 100);     // past 2 minutes
+  assert.strictEqual(p.$('nowName').textContent, 'Spiral');
+  assert.match(p.$('nowSub').textContent, /step 2 of 5/);
+});
+
+test('without a boot preset the page starts on preset 4, or the first non-playlist preset if there is no preset 4', () => {
+  const p = loadPage({ controller: { bootPreset: null } });
   assert.strictEqual(p.$('nowName').textContent, 'Rainbow down the chain');
   assert.strictEqual(p.doc.querySelector('#presetList .preset[aria-pressed="true"] small').textContent, 'Preset 4');
   const mine = { 0: {}, 2: { n: 'Mine', on: true, ledmap: 0, seg: [{ id: 0, start: 0, stop: 10, fx: 0 }] }, 3: { n: 'List', playlist: { ps: [2], dur: [100] } } };

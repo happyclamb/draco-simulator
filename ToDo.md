@@ -8,7 +8,7 @@ Items that can be done now come first, in the order to do them. Work that's wait
 is under **Blocked** at the end, grouped by what it's waiting for. Finished items move to `Implemented.md`, keeping
 their numbers.
 
-## 1–14. Done — see `Implemented.md`
+## 1–15. Done — see `Implemented.md`
 
 1. Make engine output reproducible
 2. Talk to the engine only through WLED's JSON API
@@ -24,29 +24,12 @@ their numbers.
 12. Downloads menu, and remove the Export tab
 13. Power tab, after Presets
 14. LED settings as data, and the fragment push will send
-
-## 15. Presets in the repo
-
-For the repo to be the source of truth, the presets have to live in it, not only in a browser. `presets/presets.json`
-is already tracked; make it the presets the controller runs and the page shows.
-
-- [ ] The way from the page (or from a pull) into `presets/presets.json`, e.g. the Downloads menu's `presets.json`
-      saved there; say it in README and `presets/`
-- [ ] The published page starts from `presets/presets.json` (built into the page) instead of the samples on a first
-      visit, so anyone opening it sees the presets the controller runs; "Replace with sample presets" stays as the
-      fallback. Decide how a browser's own edited presets and a newer repo copy meet (offer the repo's, as the Layout
-      tab does for a saved layout from an older build)
-- [ ] `check-controller` compares the controller's presets with the repo's and lists the ones that differ or exist only
-      on the controller
-- [ ] Tests: the page loads the repo's presets on a first visit and keeps a browser's own; the build fails on a
-      `presets/presets.json` the page can't parse; `check-controller`'s preset comparison; prove each by breaking the
-      code
-- [ ] CLAUDE.md: the owner's presets live in `presets/presets.json` (it says they live in the browser)
+15. Presets in the repo
 
 ## 16. Push and pull files to and from the controller
 
 The repo is the source of truth for the Octa: `npm run push -- <address>` replaces the controller's three JSON files
-with the repo's, `wled-files/ledmap.json` and `ledmap1.json` (generated) and `presets/presets.json` (item 15), and
+with the repo's, `wled-files/ledmap.json` and `ledmap1.json` (generated) and `presets/presets.json` (item 15, done), and
 sets the LED settings they rely on through `/json/cfg` with `wled-files/cfg-led.json` (item 14, done), leaving the network
 settings alone. Presets made in WLED's own UI are overwritten, so they have to come into the repo first.
 `npm run pull -- <address>` downloads `cfg.json`, `presets.json` and the ledmaps into `controller/` and runs

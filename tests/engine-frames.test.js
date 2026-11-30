@@ -1,10 +1,10 @@
 // Characterisation test: records what the engine draws for a set of presets, so engine changes that alter
 // output show up. The presets and the recorded frames live together in tests/fixtures/engine-frames.json,
-// so editing presets/presets.json doesn't disturb this test. Every case runs with the same seed, so random
+// so editing presets/presets.json (the owner's presets) doesn't disturb this test. Every case runs with the same seed, so random
 // effects (Fire 2012, the random palette…) replay exactly.
 //
 // Re-record after an intended change:  UPDATE_FRAMES=1 node --test tests/engine-frames.test.js
-// (it reads the presets from presets/presets.json)
+// (it re-records the presets already in the fixture; with no fixture yet, it takes them from presets/presets.json)
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -35,8 +35,9 @@ function frames(preset, seed = SEED) {
 }
 
 if (process.env.UPDATE_FRAMES) {
-  const src = JSON.parse(fs.readFileSync(SOURCE, 'utf8'));
-  const cases = Object.values(src).filter(p => p && p.seg).map(preset => ({ preset, frames: frames(preset) }));
+  const presets = fs.existsSync(FIXTURE) ? JSON.parse(fs.readFileSync(FIXTURE, 'utf8')).cases.map(c => c.preset)
+    : Object.values(JSON.parse(fs.readFileSync(SOURCE, 'utf8'))).filter(p => p && p.seg);
+  const cases = presets.map(preset => ({ preset, frames: frames(preset) }));
   fs.mkdirSync(path.dirname(FIXTURE), { recursive: true });
   fs.writeFileSync(FIXTURE, JSON.stringify({ leds: LEDS, seed: SEED, times: TIMES, cases }, null, 1) + '\n');
 }

@@ -78,15 +78,12 @@
   $('spiralLeg').oninput = () => { renderMapTab(); installMaps(); renderConfig(); saveLayout(); renderDownloads(); };
   function setMapOn(v) {
     $('mapOn').checked = v;
-    // with ledmap.json the strips of a tube are rings, so a preset can't split them (Presets tab, New preset)
-    $('psSplit').querySelector('option[value="strip"]').disabled = v;
-    if (v && $('psSplit').value === 'strip') $('psSplit').value = 'section';
     state.identify = null;
     document.querySelectorAll('#wireTable tbody tr, #mapTable tbody tr').forEach(r => r.setAttribute('aria-pressed', 'false'));
     renderFiles(); installMaps(); renderConfig();
+    applyFix(true);   // the presets' segments follow the new ledmap
   }
   $('mapOn').onchange = () => { setMapOn($('mapOn').checked); saveLayout(); };
-  $('psSplit').querySelector('option[value="strip"]').disabled = $('mapOn').checked;
   $('exMapCopy').onclick = e => copyFrom($('exMapOut'), e.currentTarget);
 
   /* ---- Downloads menu: every file for the controller, one at a time or as one .zip ---- */
@@ -129,9 +126,17 @@
     $('dlAll').disabled = !files.some(f => !f.why);
     // the repo's wled-files/ are generated from src/sculpture.json, the config this page was built with
     const changed = configDiffPaths(builtPart(), nowPart()).length > 0;
-    $('dlNote').textContent = changed
+    const maps = changed
       ? 'The ledmaps are from the layout changed in this browser, so they differ from the repo’s wled-files/. To keep the change, copy the config (Layout tab) into src/sculpture.json and rebuild.'
       : 'The ledmaps match the repo’s wled-files/.';
+    // the presets against the repo's presets/presets.json (the ones the controller should run), when they can be
+    // downloaded; compared as the repo-presets offer does (src/app/numbering.js), so WLED's re-save quirks don't count
+    const ps = files.find(f => f.name === 'presets.json'), diff = ps.why ? null : REPO_PRESETS ? differsFromRepo($('psText').value) : [];
+    const presets = !diff ? ''
+      : !REPO_PRESETS ? ' The repo has no presets/presets.json yet: save this presets.json there to keep it.'
+      : diff.length ? ` The presets differ from the repo’s presets/presets.json (${diff.slice(0, 4).join(', ')}${diff.length > 4 ? '…' : ''}): save them there first if they’re the ones to keep.`
+      : ' The presets match the repo’s presets/presets.json.';
+    $('dlNote').textContent = maps + presets;
   }
   $('dlAll').onclick = () => {
     const files = controllerFiles().filter(f => !f.why).map(f => ({ name: f.name, text: f.text() }));

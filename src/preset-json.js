@@ -71,6 +71,18 @@ function presetFingerprint(p) {
   return h.toString(16).padStart(8, '0');
 }
 /**
+ * Whether two presets are the same as far as the controller is concerned: the same fingerprint (content, ignoring
+ * key order and what WLED adds or drops when it saves a preset, "ledmap" included) and the same numbering for each
+ * real segment. So a preset uploaded and pulled back unchanged is the same; a moved segment isn't.
+ * @param {any} a @param {any} b @returns {boolean}
+ */
+function samePreset(a, b) {
+  /** @param {any} p */
+  const numbering = p => presetSegs(p).filter(/** @param {any} e */ e => 'start' in e).map(/** @param {any} e */ e => [e.start, e.stop, e.grp || 1, e.len]);
+  return presetFingerprint(a) === presetFingerprint(b) && JSON.stringify(numbering(a)) === JSON.stringify(numbering(b));
+}
+
+/**
  * What to do with a saved preset that has a sample's name: 'current' (only the numbering differs) or 'outdated'
  * (matches a past built-in version) means replace it with the fresh sample; 'edited' means keep it, it's the owner's.
  * @param {any} stored @param {any} fresh @param {string[]} history fingerprints of every built-in version so far

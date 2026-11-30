@@ -80,15 +80,69 @@
         (res.stuck.length ? ` Couldn’t place some segments because their names don’t match a part of the sculpture: ${res.stuck.join('; ')}. Update those by hand or re-export them.` : '');
     }
   }
-  $('psFix').onclick = () => applyFix(false);
+
+  // ---- the repo's presets (presets/presets.json, built in as REPO_PRESETS): the presets the controller runs ----
+  // A first visit starts from them. A browser with presets of its own keeps them; when the repo's copy has changed since
+  // this browser took it (or turned it down), it's offered, as the Layout tab offers a newer saved layout. TAKEN_KEY
+  // remembers which repo copy that was; the presets key itself is never changed (CLAUDE.md, Storage keys).
+  const TAKEN_KEY = 'sculpture-preview-presets-repo-v1';
+  const REPO_FROM = REPO_PRESETS ? configFingerprint(parsePresets(REPO_PRESETS).obj) : null;
+  const setTaken = () => { try { localStorage.setItem(TAKEN_KEY, REPO_FROM); } catch (e) {} };
+  // the presets in `text` that the repo's copy doesn't have the same (samePreset: WLED's re-save quirks don't count)
+  function differsFromRepo(text) {
+    const mine = parsePresets(text), repo = parsePresets(REPO_PRESETS).obj;
+    if (mine.error || mine.single) return null;
+    const keys = [...new Set([...Object.keys(mine.obj), ...Object.keys(repo)])].filter(k => /^\d+$/.test(k));
+    return keys.filter(k => {
+      const a = mine.obj[k], b = repo[k], empty = v => !v || typeof v !== 'object' || !Object.keys(v).length;
+      return empty(a) !== empty(b) || (!empty(a) && !samePreset(a, b));
+    }).map(k => (mine.obj[k] && mine.obj[k].n) || (repo[k] && repo[k].n) || `preset ${k}`);
+  }
+  function showRepoOffer(names) {
+    $('psRepoOffer').hidden = $('psRepoOfferBtns').hidden = !names;
+    $('psRepoOffer').textContent = names ? `The repo’s presets (the ones the controller runs) changed since this browser took them: ${names.length} ${names.length === 1 ? 'differs' : 'differ'} from this browser’s` +
+      ` (${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''}). “Use the repo’s” replaces this browser’s presets; “Keep mine” keeps them until the repo’s change again.` : '';
+  }
+  // the repo's presets, or the built-in samples if the repo has none
+  const basePresets = () => REPO_PRESETS || fmtPresets(samplePresets());
+  function useRepoPresets() {
+    const t = basePresets();
+    $('psText').value = t;
+    try { localStorage.setItem(STORE_KEY, t); } catch (e) {}
+    if (REPO_PRESETS) setTaken();
+    showRepoOffer(null);
+    activeId = null; resetSim();
+    loadText(t, false);
+    applyFix(true);
+  }
+  $('psRepoUse').onclick = useRepoPresets;
+  // Revert: the only preset button (new presets come in by pasting into the box). Asks before throwing away changes.
+  $('psRevert').onclick = () => {
+    const mine = parsePresets($('psText').value), base = parsePresets(basePresets()).obj;
+    const same = !mine.error && !mine.single && Object.keys({ ...mine.obj, ...base }).every(k => !/^\d+$/.test(k) ||
+      JSON.stringify(mine.obj[k] || {}) === JSON.stringify(base[k] || {}) || (mine.obj[k] && base[k] && samePreset(mine.obj[k], base[k])));
+    const what = REPO_PRESETS ? 'the repo’s presets (presets/presets.json)' : 'the built-in sample presets';
+    if (!same && !window.confirm(`Replace the presets here with ${what}? Changes made in this browser will be lost.`)) return;
+    useRepoPresets();
+    $('psStatus').textContent = `Reverted to ${what}.`;
+  };
+  $('psRepoKeep').onclick = () => { setTaken(); showRepoOffer(null); };
 
   function initPresets() {
-    let text = null;
-    try { text = localStorage.getItem(STORE_KEY); } catch (e) {}
-    if (!text) text = fmtPresets(samplePresets());
+    let text = null, taken = null;
+    try { text = localStorage.getItem(STORE_KEY); taken = localStorage.getItem(TAKEN_KEY); } catch (e) {}
+    const own = !!text;
+    if (!own) { text = REPO_PRESETS || fmtPresets(samplePresets()); if (REPO_PRESETS) setTaken(); }
     $('psText').value = text;
     loadText(text, false);
     applyFix(true);   // bring saved presets up to the current numbering
+    // compared after that, so presets that only differ in an older numbering aren't offered a "change"
+    let offer = null;
+    if (own && REPO_PRESETS && taken !== REPO_FROM) {
+      const names = differsFromRepo($('psText').value);
+      if (names && names.length) offer = names; else if (names) setTaken();   // the same presets: nothing to offer
+    }
+    showRepoOffer(offer);
   }
   let psTimer = null;
   $('psText').addEventListener('input', () => {
@@ -99,11 +153,4 @@
       loadText(t, true);
     }, 400);
   });
-  $('psSample').onclick = () => {
-    const t = fmtPresets(samplePresets());
-    $('psText').value = t;
-    try { localStorage.setItem(STORE_KEY, t); } catch (e) {}
-    activeId = null; resetSim();
-    loadText(t, false);
-  };
 
