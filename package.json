@@ -7,6 +7,14 @@
     "node": ">=26"
   },
   "description": "3D preview of the Draco LED sculpture, running a JavaScript port of WLED's effect engine",
+  "homepage": "https://happyclamb.github.io/draco-simulator/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/happyclamb/draco-simulator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/happyclamb/draco-simulator/issues"
+  },
   "scripts": {
     "build": "node tools/build.js && node tools/gen-controller-files.js",
     "gen": "node tools/gen-controller-files.js",
