@@ -135,10 +135,10 @@ test('every Layout tab label explains itself on hover', () => {
   assert.strictEqual(tip.hidden, true);
 });
 
-test('tabs run Layout, Wiring, LedMap, Presets, View, Export, and the page opens on Presets', () => {
+test('tabs run Layout, Wiring, LedMap, Presets, View, and the page opens on Presets', () => {
   const p = loadPage();
   const tabs = [...p.doc.querySelectorAll('.tabs [role="tab"]')];
-  assert.deepStrictEqual(tabs.map(b => b.textContent), ['Layout', 'Wiring', 'LedMap', 'Presets', 'View', 'Export']);
+  assert.deepStrictEqual(tabs.map(b => b.textContent), ['Layout', 'Wiring', 'LedMap', 'Presets', 'View']);
   assert.deepStrictEqual(tabs.filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.tab), ['presets']);
   assert.deepStrictEqual([...p.doc.querySelectorAll('.pane')].filter(x => !x.hidden).map(x => x.dataset.pane), ['presets']);
   tabs[0].click();

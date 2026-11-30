@@ -579,6 +579,54 @@ The owner has no usermod planned; if one comes, it will be designed then, for a 
 **Lessons**
 - `npm run gen` writes files but never deletes them, so dropping a generated file needs the folder check above.
 
+## 12. Downloads menu, and remove the Export tab (2026-11-30)
+
+The controller files were spread over three tabs, and the Export tab mostly repeated others or had bugs (a segments
+preset with no `"ledmap"`, a default slot that overwrote Full white, and "Send to WLED" on an `https://` page that
+can't reach the controller). Downloading works from the published page, so the files went into a menu and the rest
+of Export to the tab it belongs to.
+
+**Done**
+- [x] "Downloads" button by "Reset view", opening a box tinted with the accent colour, with a "Downloads" title and a ×
+      close button so it reads as a popup: `ledmap.json`, `ledmap1.json` and `presets.json` (the Presets tab's JSON,
+      warning that uploading replaces every preset), each on its own or all as one `.zip`. A file the controller
+      won't use is greyed out with the reason (`ledmap.json` with "ledmap.json installed" off; `presets.json` with
+      no presets, one preset, or a JSON error). A line says whether the ledmaps match the repo's `wled-files/` (no
+      layout or LedMap change in this browser). Escape closes it; on a phone it takes the tabs' place while open
+- [x] `storeZip` in `src/controller-files.js`: files stored uncompressed, with its own CRC-32 and UTF-8 encoder (the
+      type checker's ES-only lib has no `TextEncoder`), so the page needs no zip library
+- [x] Wiring tab: each output's data GPIO (`OCTA_GPIO`, as read from QuinLED's v4 pinout, marked unchecked), and the
+      LED type (WS281x) and colour order (GRB, WLED's default; change it if red and green swap). The Power table has a
+      "Max mA" column, and a note says what to set in WLED, as the Export tab's did
+- [x] Export tab removed, with the segments export, "Include colours", "Send to WLED" and the controller address
+      field. The LedMap tab's notes say "/edit on the controller" instead of the address
+- [x] Presets tab: "New preset" with the old split choice adds the sculpture split into named segments (solid white,
+      to finish in WLED) at the next free number, with `"ledmap": 0` and the other 32 segments cleared, and runs it.
+      "Each strip" only without ledmap.json. Refused with a JSON error or a single preset in the box
+- [x] The stale-numbering note on the Presets tab points to "Update numbering" instead of re-exporting
+- [x] Docs: README (the Downloads button, Wiring, Presets), CLAUDE.md (`export.js`; the never-tested list loses the
+      "Send to WLED" button, `psave` and the API-command paste, all gone with the Export tab), `controller/README.md`,
+      `check-controller` and `gen-controller-files` comments
+
+**How it was checked**
+- New `tests/downloads.test.js`: a zip reader written from the format (central directory, local headers, CRCs checked
+  with Node's `zlib.crc32`) opens `storeZip`'s output, with UTF-8 text; the menu's ledmaps equal what `npm run gen`
+  writes and `presets.json` the JSON box; "Download all" holds the same files; unused files are greyed out and left
+  out of the zip; the repo note follows a LedMap change; Escape; the Wiring GPIO and note; no Export tab; "New preset"
+  for each split (names, next free number, `"ledmap"`, 32 segments, slot 1 untouched, it runs with no stale-numbering
+  note), strips with their directions, and the two refusals. The Export-table test now checks the Power table.
+- 24 mutations, each asserted to apply, each caught: four in the zip, eleven in the menu, Wiring and Power figures,
+  and nine in "New preset" and the menu's refresh.
+- In a browser at desktop and phone width: the menu, its note, the Wiring and Power tables. The download buttons
+  weren't clicked there (that would save files on this machine); the tests read what they produce.
+- 130 tests pass.
+
+**Lessons**
+- The menu missed a JSON error in the presets box: `loadText` returned early on an error, before refreshing it. A test
+  that set a bad JSON found it.
+- On a phone the panel is half the screen: a menu above the tabs either pushed its last button out of reach or was
+  squeezed to nothing, so there it replaces the tabs while open.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

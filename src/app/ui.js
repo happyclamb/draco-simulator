@@ -30,7 +30,6 @@
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
     document.querySelectorAll('.pane').forEach(p => { p.hidden = p.dataset.pane !== b.dataset.tab; });
-    if (b.dataset.tab === 'export') renderExport();
     if (b.dataset.tab === 'ledmap') renderMapTab();
     if (b.dataset.tab === 'presets') renderNow();
   });
@@ -176,7 +175,7 @@
   const fmtA = a => a.toFixed(a < 10 ? 2 : 1);
   let pwFull = null, pwPeak = null, pwNext = 0;
   // WLED's brightness limiter as the page simulates it (src/power.js limiterBri): off unless chosen here; not saved.
-  // "Recommended" is the per-output limiter with each output's max current from the Export tab
+  // "Recommended" is the per-output limiter with each output's max current from the Power table's Max mA column
   const limiter = { mode: /** @type {'off' | 'total' | 'output'} */ ('off'), maxMa: /** @type {number | number[]} */ (0) };
   const recommendedCaps = () => recommendedLimits(M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), POWER).outputs.map(r => r.maxpwr);
   const limiterLabel = () => Array.isArray(limiter.maxMa) ? 'recommended per output' : `${limiter.mode === 'total' ? 'total' : 'per output'}, ${limiter.maxMa} mA`;
@@ -194,7 +193,7 @@
     limiter.mode = rec ? 'output' : /** @type {any} */ (v);
     limiter.maxMa = rec ? recommendedCaps() : limiter.mode === 'off' ? 0 : limiterDefault(limiter.mode);
     $('ablMa').value = limiter.mode === 'off' || rec ? '' : String(limiter.maxMa);
-    $('ablMa').placeholder = rec ? 'per output (Export tab)' : ''; $('ablMa').disabled = limiter.mode === 'off' || rec;
+    $('ablMa').placeholder = rec ? 'per output (Max mA column)' : ''; $('ablMa').disabled = limiter.mode === 'off' || rec;
     limiterChanged();
   };
   $('ablMa').oninput = () => {
@@ -211,15 +210,20 @@
   // the peak starts again from the next reading: on a new preset, a new brightness, or the Reset peak button
   function resetPowerPeak() { pwPeak = null; pwNext = 0; }
   $('pwReset').onclick = () => resetPowerPeak();
+  // the Dig-Octa's data GPIO for outputs 1-8, as read from QuinLED's v4 pinout guide (CLAUDE.md: possibly garbled;
+  // confirm against the board, ToDo "Waiting for the controller")
+  const OCTA_GPIO = [1, 2, 3, 4, 5, 12, 13, 14];
+
   // after each rebuild: the table's rows, the full-white figures and what they mean
   function renderPowerTable() {
     const outs = M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop }));
     pwFull = fullWhitePower(outs, POWER); resetPowerPeak(); clearPresetPower('The layout changed since the presets were measured.');
     if (Array.isArray(limiter.maxMa)) limiter.maxMa = recommendedCaps();   // new LED counts: new recommended caps
     const tb = document.querySelector('#pwTable tbody'); tb.innerHTML = '';
+    const rec = recommendedLimits(outs, POWER);
     pwFull.outputs.forEach((o, j) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td></td><td class="num">${o.leds}</td><td class="num"></td><td class="num"></td><td class="num${o.overFuse ? ' over' : ''}">${fmtA(o.amps)} A</td>`;
+      tr.innerHTML = `<td></td><td class="num">${o.leds}</td><td class="num"></td><td class="num"></td><td class="num${o.overFuse ? ' over' : ''}">${fmtA(o.amps)} A</td><td class="num">${rec.outputs[j].maxpwr}</td>`;
       tr.firstChild.textContent = `${j + 1}: ${o.name}`;
       tb.appendChild(tr);
     });
@@ -252,6 +256,12 @@
     notes.push(POWER.supplyA === null ? `No power supply chosen yet, so these are checked against the board’s ${POWER.boardMaxA} A only.`
       : pwFull.overSupply ? `Full white is over the ${POWER.supplyA} A supply.` : `Supply: ${POWER.supplyA} A.`);
     $('pwNote').textContent = notes.join(' ');
+    // what to set in WLED's LED preferences for the Max mA column
+    const capped = rec.outputs.filter(r => r.dims);
+    $('pwWled').textContent = 'In WLED’s LED preferences: tick “Enable automatic brightness limiter” and “Use per-output limiter”, ' +
+      `then give each output its LED current (Custom, ${rec.ledma} mA) and its Max mA from the table. ` +
+      (capped.length ? `${capped.map(r => `The ${r.name} draws ${fmtA(r.fullWhite)} A at full white, so its max current is ${r.maxpwr} mA, not ${POWER.outputFuseA * 1000}: WLED’s limiter settles a little above its setting (each LED’s 1 mA standby isn’t dimmed), and this keeps it at ${fmtA(r.limited)} A.`).join(' ')} ` : '') +
+      `With these, full white draws ${fmtA(rec.limited)} A` + (rec.overBoard || rec.overSupply ? `, over ${rec.overSupply ? `the ${POWER.supplyA} A supply` : `the Power-7’s ${POWER.boardMaxA} A total`}: the per-output limiter can’t cap the total too, so lower some outputs’ max current.` : ` in all, within ${POWER.supplyA === null ? `the Power-7’s ${POWER.boardMaxA} A` : `the ${POWER.supplyA} A supply`}.`);
   }
   // from the render loop: the frame just drawn, four times a second, at the brightness WLED applies (linear; the
   // screen's brightness curve is only for drawing)
@@ -437,7 +447,7 @@
     };
     M.outputs.forEach((o, k) => {
       const len = o.stop - o.start, fps = Math.floor(1e6 / (len * 30 + 300));
-      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `up to ${fps} fps`);
+      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `GPIO ${OCTA_GPIO[k]}, up to ${fps} fps`);
       o.segs.forEach(j => {
         const sg = M.segments[j];
         add('part ' + sg.kind, sg.kind === 'hub' ? sg.name : sg.name.replace(`${sg.secName} `, '').replace(/^strip/, 'Strip'), sg.start, sg.stop,
@@ -445,6 +455,9 @@
       });
     });
     const unused = 8 - M.outputs.length;
-    $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. Frame rates assume WS2815 timing of about 30 µs per LED.`;
+    $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. ` +
+      'In WLED, each output is LED type WS281x, colour order GRB (WLED’s default: if red and green swap on the real strip, change it), and the data GPIO listed, ' +
+      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. The current settings are in the Power section below. ' +
+      'Frame rates assume WS2815 timing of about 30 µs per LED.';
   }
 

@@ -317,14 +317,15 @@ test('total, the limiter dims every output alike; per-preset figures follow it a
 // ---- recommended settings on the page ----
 const { ledSettings } = require('../tools/gen-controller-files');
 
-test('the Export tab lists the recommended LED current and max current for each output', () => {
+test('the Power table lists each output\'s recommended max current, and the note what to set in WLED', () => {
   const p = loadPage(), rec = ledSettings();
-  const cells = [...p.doc.querySelectorAll('#exOutTable tbody tr')].map(r => [...r.children].map(c => c.textContent));
-  assert.deepStrictEqual(cells.map(c => [c[3], c[4]]), rec.outputs.map(o => [String(o.ledma), String(o.maxpwr)]));
+  assert.strictEqual(p.doc.querySelectorAll('#pwTable thead th')[5].textContent, 'Max mA');
+  assert.deepStrictEqual(rows(p).map(c => c[5].textContent), rec.outputs.map(o => String(o.maxpwr)));
   const tail = rec.outputs.find(o => o.name === 'Tail tube');
   assert.ok(tail.dims && tail.maxpwr < 10000, 'the Tail is the one capped below its fuse');
-  const note = p.$('exOutNote').textContent;
+  const note = p.$('pwWled').textContent;
   assert.match(note, /Use per-output limiter/);
+  assert.ok(note.includes(`Custom, ${rec.ledma} mA`), 'the LED current');
   assert.ok(note.includes(`its max current is ${tail.maxpwr} mA`), note);
   assert.match(note, new RegExp(`full white draws ${rec.limited.toFixed(1)} A in all, within`));
 });

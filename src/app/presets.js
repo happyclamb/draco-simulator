@@ -122,13 +122,13 @@
   function loadText(text, keepActive) {
     const r = parsePresets(text);
     const st = $('psStatus');
-    if (r.error) { st.textContent = r.error; st.classList.add('err'); return; }
+    if (r.error) { st.textContent = r.error; st.classList.add('err'); renderDownloads(); return; }
     st.classList.remove('err');
     presetList = r.list; presetsDoc = r.obj; presetsSingle = !!r.single;
     clearPresetPower('The presets changed since they were measured.');
     const pls = presetList.filter(x => x.p.playlist).length;
     st.textContent = presetList.length ? `${presetList.length} preset${presetList.length === 1 ? '' : 's'} loaded${pls ? `, ${pls} of them playlist${pls === 1 ? '' : 's'}` : ''}. Tap one to run it.` : 'Paste presets to run them on the model.';
-    renderPresetButtons(); syncBriSave();
+    renderPresetButtons(); syncBriSave(); renderDownloads();
     const still = presetList.find(x => x.id === activeId);
     if (keepActive && still) runPreset(still.id);
     else if (presetList.length) {
@@ -260,7 +260,7 @@
     const off = segs.filter(s => known[s.n] &&(known[s.n][0] !== s.start || known[s.n][1] !== s.stop));
     if (off.length) {
       const e = off[0], k = known[e.n];
-      notes.unshift(`This preset doesn’t match the current wiring and ledmap. ${e.n} runs ${e.start}–${e.stop} here but is ${k[0]}–${k[1]} now${off.length > 1 ? `, and ${off.length - 1} other segment${off.length > 2 ? 's are' : ' is'} off too` : ''}. Tap “Replace with sample presets” or re-export it from the Export tab.`);
+      notes.unshift(`This preset doesn’t match the current wiring and ledmap. ${e.n} runs ${e.start}–${e.stop} here but is ${k[0]}–${k[1]} now${off.length > 1 ? `, and ${off.length - 1} other segment${off.length > 2 ? 's are' : ' is'} off too` : ''}. Tap “Update numbering” to fix it, or “Replace with sample presets”.`);
     }
     if (approx.size) notes.push(`Not ported to the preview yet: ${[...approx].join(', ')}. Those segments show their colours or palette instead of the animation.`);
     // the engine (like WLED) cuts such segments short, so check the end the preset itself asked for

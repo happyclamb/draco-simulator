@@ -47,7 +47,7 @@ function generate() {
   };
 }
 
-// the LED settings to enter in WLED (src/power.js recommendedLimits, as the Export tab shows them): per-output limiter,
+// the LED settings to enter in WLED (src/power.js recommendedLimits, as the Wiring tab's Power table shows them): per-output limiter,
 // each output's LED current (ledma) and max current (maxpwr)
 function ledSettings() {
   const P = new Function(fs.readFileSync(path.join(SRC, 'power.js'), 'utf8') + '\nreturn { recommendedLimits };')();

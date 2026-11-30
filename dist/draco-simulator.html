@@ -41,11 +41,27 @@ body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--i
   background:var(--panel); border:1px solid var(--line); border-radius:16px;
   -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 10px 40px rgba(0,0,0,.25); overflow:hidden}
 #panel.collapsed{bottom:auto}
-#panel.collapsed .body,#panel.collapsed .tabs{display:none}
+#panel.collapsed .body,#panel.collapsed .tabs,#panel.collapsed .dlmenu{display:none}
 .head{display:flex; align-items:center; gap:10px; padding:14px 14px 10px 18px}
 .head h1{font-size:17px; font-weight:700; letter-spacing:-.01em; margin:0; flex:1}
 .head .count{font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; display:block; font-weight:500; letter-spacing:0}
-.iconbtn{appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); border-radius:10px;
+.head,.tabs{flex-shrink:0}
+/* the menu shrinks and scrolls inside the panel (on a phone the panel is half the screen) */
+/* tinted with the accent and raised, so it reads as a popup over the tabs rather than part of them */
+.dlmenu{flex:0 1 auto; min-height:0; overflow:auto; margin:0 14px 8px; padding:8px 12px 10px;
+  background:color-mix(in srgb, var(--accent) 16%, var(--panel)); border:1px solid var(--accent); border-radius:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.dlhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px}
+.dlhead b{font-size:14px}
+.dlclose{appearance:none; border:0; background:transparent; color:var(--ink); font-size:20px; line-height:1; width:28px; height:28px;
+  border-radius:8px; cursor:pointer}
+.dlclose:hover{background:var(--field)}
+#dlOpen[aria-expanded="true"]{border-color:var(--accent); color:var(--accent)}
+.dlrow{display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line)}
+.dlrow b{font-weight:600}
+.dlrow small{grid-column:1; color:var(--muted); font-size:12px}
+.dlrow .btn{grid-row:1 / span 2; grid-column:2; padding:5px 10px}
+.iconbtn{white-space:nowrap; appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); border-radius:10px;
   height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; cursor:pointer}
 .tabs{display:flex; gap:4px; margin:0 14px 8px; padding:4px; background:var(--field); border:1px solid var(--line); border-radius:12px}
 .tabs button{flex:1; min-width:0; white-space:nowrap; font-size:12.5px; appearance:none; border:0; background:transparent; color:var(--muted); font:inherit; font-weight:600;
@@ -122,6 +138,8 @@ textarea.tall{height:240px}
 :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
 @media (max-width:720px){
+  /* the panel is half the screen: the open Downloads menu takes the tabs' place until it's closed */
+  #panel.dl-open .tabs,#panel.dl-open .body{display:none}
   #panel{left:8px; right:8px; width:auto; top:auto; bottom:calc(8px + env(safe-area-inset-bottom,0px)); max-height:52vh}
   #hint{display:none}
 }
@@ -134,8 +152,16 @@ textarea.tall{height:240px}
 <aside id="panel" aria-label="Preview controls">
   <div class="head">
     <h1>Sculpture light preview <span class="count" id="headCount"></span></h1>
+    <button class="iconbtn" id="dlOpen" aria-expanded="false" aria-controls="dlMenu" title="Files for the controller">Downloads</button>
     <button class="iconbtn" id="resetView" title="Reset camera">Reset view</button>
     <button class="iconbtn" id="collapse" aria-expanded="true" aria-controls="panelBody" title="Hide controls">Hide</button>
+  </div>
+  <div class="dlmenu" id="dlMenu" role="dialog" aria-labelledby="dlTitle" hidden>
+    <div class="dlhead"><b id="dlTitle">Downloads</b><button class="dlclose" id="dlClose" aria-label="Close downloads" title="Close (Esc)">×</button></div>
+    <p class="note" style="margin-top:0">Files for the controller. Upload them in WLED’s file editor (<code>/edit</code> on the controller).</p>
+    <div id="dlRows"></div>
+    <div class="btns"><button class="btn primary" id="dlAll">Download all (.zip)</button></div>
+    <p class="note" id="dlNote"></p>
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="false" data-tab="layout">Layout</button>
@@ -143,7 +169,6 @@ textarea.tall{height:240px}
     <button role="tab" aria-selected="false" data-tab="ledmap">LedMap</button>
     <button role="tab" aria-selected="true" data-tab="presets">Presets</button>
     <button role="tab" aria-selected="false" data-tab="view">View</button>
-    <button role="tab" aria-selected="false" data-tab="export">Export</button>
   </div>
   <div class="body" id="panelBody">
     <section class="pane" data-pane="layout" hidden>
@@ -196,11 +221,12 @@ textarea.tall{height:240px}
       <div class="group">
         <h2>Power</h2>
         <div class="totals"><div><b id="pwNow">0</b><span>A now</span></div><div><b id="pwPeak">0</b><span>A peak, this preset</span></div><div><b id="pwFull">0</b><span>A at full white</span></div></div>
-        <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th></tr></thead><tbody></tbody></table>
+        <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th><th class="num" data-tip="The max current to set for this output in WLED’s LED preferences, with the per-output limiter: the most that keeps it within its fuse once WLED has dimmed it. Recommended (below) uses these.">Max mA</th></tr></thead><tbody></tbody></table>
         <div class="btns"><button class="btn" id="pwReset">Reset peak</button></div>
-        <div class="row"><label for="ablMode" data-tip="WLED’s automatic brightness limiter (LED preferences). Total: WLED’s “Maximum current” for the whole controller; it keeps 120 mA for the ESP32 and dims every output by the same amount when the estimate is over the rest. Per output: each output gets its own limit (less a share of the 120 mA) and only the outputs over it are dimmed. Recommended: per output, with each output’s max current from the Export tab. Off here by default; the preview and these figures then show the LEDs undimmed.">Limiter</label><select id="ablMode"><option value="off">Off</option><option value="total">Total</option><option value="output">Per output</option><option value="recommended">Recommended</option></select><span></span></div>
+        <div class="row"><label for="ablMode" data-tip="WLED’s automatic brightness limiter (LED preferences). Total: WLED’s “Maximum current” for the whole controller; it keeps 120 mA for the ESP32 and dims every output by the same amount when the estimate is over the rest. Per output: each output gets its own limit (less a share of the 120 mA) and only the outputs over it are dimmed. Recommended: per output, with each output’s Max mA from the table above. Off here by default; the preview and these figures then show the LEDs undimmed.">Limiter</label><select id="ablMode"><option value="off">Off</option><option value="total">Total</option><option value="output">Per output</option><option value="recommended">Recommended</option></select><span></span></div>
         <div class="row"><label for="ablMa" data-tip="The limit in milliamps, as entered in WLED: the total, or each output’s. It starts at the power supply (or the Power-7’s 50 A if none is chosen) for Total, and at the fuse limit for Per output.">Limit</label><input type="number" id="ablMa" min="0" max="65000" step="100" disabled><span>mA</span></div>
         <p class="note" id="pwAbl"></p>
+        <p class="note" id="pwWled"></p>
         <p class="note" id="pwNote"></p>
       </div>
       <div class="group">
@@ -256,6 +282,8 @@ textarea.tall{height:240px}
         <p class="note" style="margin-top:0">Paste your presets.json (from http://&lt;controller&gt;/presets.json), one preset, or an API command. Changes run as you type.</p>
         <textarea id="psText" class="tall" spellcheck="false" autocomplete="off" aria-label="Presets JSON"></textarea>
         <div class="btns"><button class="btn" id="psFix">Update numbering</button><button class="btn" id="psSample">Replace with sample presets</button></div>
+        <div class="row"><label for="psSplit" data-tip="Adds a preset with the sculpture split into named segments and nothing chosen yet (solid white), to finish in WLED: pick each segment’s effect there and save. It goes in at the next free number, with its ledmap set, and “Update numbering” keeps its segments current.">New preset</label>
+          <select id="psSplit"><option value="strip">Each strip and hub</option><option value="section" selected>Each section and hub</option><option value="tubeshubs">All tubes, all hubs</option><option value="whole">One segment</option></select><button class="btn" id="psBlank">Add</button></div>
         <p class="note" id="psStatus" role="status"></p>
       </div>
     </section>
@@ -279,30 +307,6 @@ textarea.tall{height:240px}
       </div>
     </section>
 
-    <section class="pane" data-pane="export" hidden>
-      <div class="group">
-        <h2>WLED segments</h2>
-        <div class="row"><label for="exStyle">Split into</label>
-          <select id="exStyle"><option value="strip">Each strip and hub</option><option value="section" selected>Each section and hub</option><option value="tubeshubs">All tubes, all hubs</option><option value="whole">One segment</option></select><span></span></div>
-        <label class="check"><input type="checkbox" id="exColours"> Include colours from the preview</label>
-        <div class="row"><label for="exSlot">Preset</label><div class="pair"><input type="number" id="exSlot" min="1" max="250" value="1" aria-label="Preset slot number"><input type="text" id="exName" value="Sculpture segments" aria-label="Preset name"></div><span></span></div>
-        <div class="row"><label for="exFormat">Format</label>
-          <select id="exFormat"><option value="state">Preset API command</option><option value="presets">presets.json entry</option></select><span></span></div>
-        <div class="row"><label for="exHost">Controller</label><input type="text" id="exHost" placeholder="192.168.1.50 or wled.local" autocomplete="off"><span></span></div>
-        <textarea id="exSegOut" readonly spellcheck="false" aria-label="Generated segment JSON"></textarea>
-        <div class="btns">
-          <button class="btn primary" id="exSegCopy">Copy</button>
-          <button class="btn" id="exCapture" hidden>Capture colours again</button>
-          <button class="btn" id="exSend" hidden>Send to WLED and save preset</button>
-        </div>
-        <p class="note" id="exSegNote"></p>
-      </div>
-      <div class="group">
-        <h2>Outputs</h2>
-        <table id="exOutTable"><thead><tr><th>Output</th><th class="num">Start</th><th class="num">LEDs</th><th class="num" data-tip="WLED’s “LED current” for the output, in mA per LED: Custom, this value (255 is WLED’s WS2815 setting). It must match the estimate’s for the limiter to work from the same figures.">LED mA</th><th class="num" data-tip="WLED’s “Max current” for the output, in mA, with “Use per-output limiter” ticked: the highest that keeps the output within its fuse once the limiter has dimmed it.">Max mA</th><th class="num">Max fps</th></tr></thead><tbody></tbody></table>
-        <p class="note" id="exOutNote"></p>
-      </div>
-    </section>
   </div>
 </aside>
 
@@ -1871,9 +1875,9 @@ function sampleUpdate(stored, fresh, history) {
   return history.includes(fp) ? 'outdated' : 'edited';
 }
 
-/* ---------- controller files: the text of ledmap.json and ledmap1.json ----------
-   Pure functions, used by the page's LedMap tab and by tools/gen-controller-files.js (npm run gen), so both
-   produce the same files. */
+/* ---------- controller files: the text of ledmap.json and ledmap1.json, and a zip to download them in ----------
+   Pure functions, used by the page (LedMap tab, Downloads menu) and by tools/gen-controller-files.js (npm run gen), so
+   both produce the same files. */
 
 /**
  * A ledmap file as WLED reads it: "n" names maps 1 and up in WLED's UI (map 0's name is ignored), "map" lists the
@@ -1884,6 +1888,66 @@ function ledmapJson(map, name) {
   const lines = [];
   for (let i = 0; i < map.length; i += 24) lines.push('  ' + Array.prototype.slice.call(map, i, i + 24).join(','));
   return `{"n":${JSON.stringify(name)},"map":[\n${lines.join(',\n')}\n]}\n`;
+}
+
+/** CRC-32 (the one zip uses), for storeZip. @param {Uint8Array} bytes @returns {number} */
+function crc32(bytes) {
+  let c = ~0;
+  for (let i = 0; i < bytes.length; i++) {
+    c ^= bytes[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+  }
+  return ~c >>> 0;
+}
+
+/** UTF-8 bytes of a string (TextEncoder isn't in the type checker's ES-only lib). @param {string} s @returns {Uint8Array} */
+function utf8(s) {
+  const out = [];
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return Uint8Array.from(out);
+}
+
+/**
+ * A .zip of text files, stored without compression (the files are small, and this keeps the page free of a zip
+ * library). Names are ASCII; the UTF-8 flag is set anyway.
+ * @param {{ name: string, text: string }[]} files @param {Date} [date] the files' modification time
+ * @returns {Uint8Array}
+ */
+function storeZip(files, date = new Date()) {
+  const parts = [], central = [];
+  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
+  const day = ((Math.max(1980, date.getFullYear()) - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+  let offset = 0;
+  const header = (size, fill) => { const b = new Uint8Array(size), v = new DataView(b.buffer); fill(v); return b; };
+  for (const f of files) {
+    const name = utf8(f.name), data = utf8(f.text), crc = crc32(data);
+    const common = v => {   // the fields local and central headers share, from "version needed" on
+      v.setUint16(0, 20, true); v.setUint16(2, 0x0800, true); v.setUint16(4, 0, true);
+      v.setUint16(6, time, true); v.setUint16(8, day, true); v.setUint32(10, crc, true);
+      v.setUint32(14, data.length, true); v.setUint32(18, data.length, true); v.setUint16(22, name.length, true);
+    };
+    const local = header(30, v => { v.setUint32(0, 0x04034b50, true); common(new DataView(v.buffer, 4)); });
+    central.push(header(46, v => {
+      v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); common(new DataView(v.buffer, 6));
+      v.setUint32(42, offset, true);
+    }), name);
+    parts.push(local, name, data);
+    offset += local.length + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = header(22, v => {
+    v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true);
+    v.setUint32(12, cdSize, true); v.setUint32(16, offset, true);
+  });
+  const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let at = 0; for (const b of all) { out.set(b, at); at += b.length; }
+  return out;
 }
 /* ---------- sculpture config text: src/sculpture.json as the Layout tab's "Copy config" writes it ----------
    Pure. Two-space JSON with each small object (a section, a fin) and each list of numbers on one line, so the file stays readable and
@@ -2330,7 +2394,7 @@ function startApp() {
     applyView();
     renderTables();
     renderPowerTable();
-    renderExport();
+    renderFiles();
     installMaps();
     renderConfig();
     if (first) { resetView(); initPresets(); } else rerunActive();
@@ -2408,7 +2472,6 @@ function startApp() {
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
     document.querySelectorAll('.pane').forEach(p => { p.hidden = p.dataset.pane !== b.dataset.tab; });
-    if (b.dataset.tab === 'export') renderExport();
     if (b.dataset.tab === 'ledmap') renderMapTab();
     if (b.dataset.tab === 'presets') renderNow();
   });
@@ -2554,7 +2617,7 @@ function startApp() {
   const fmtA = a => a.toFixed(a < 10 ? 2 : 1);
   let pwFull = null, pwPeak = null, pwNext = 0;
   // WLED's brightness limiter as the page simulates it (src/power.js limiterBri): off unless chosen here; not saved.
-  // "Recommended" is the per-output limiter with each output's max current from the Export tab
+  // "Recommended" is the per-output limiter with each output's max current from the Power table's Max mA column
   const limiter = { mode: /** @type {'off' | 'total' | 'output'} */ ('off'), maxMa: /** @type {number | number[]} */ (0) };
   const recommendedCaps = () => recommendedLimits(M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), POWER).outputs.map(r => r.maxpwr);
   const limiterLabel = () => Array.isArray(limiter.maxMa) ? 'recommended per output' : `${limiter.mode === 'total' ? 'total' : 'per output'}, ${limiter.maxMa} mA`;
@@ -2572,7 +2635,7 @@ function startApp() {
     limiter.mode = rec ? 'output' : /** @type {any} */ (v);
     limiter.maxMa = rec ? recommendedCaps() : limiter.mode === 'off' ? 0 : limiterDefault(limiter.mode);
     $('ablMa').value = limiter.mode === 'off' || rec ? '' : String(limiter.maxMa);
-    $('ablMa').placeholder = rec ? 'per output (Export tab)' : ''; $('ablMa').disabled = limiter.mode === 'off' || rec;
+    $('ablMa').placeholder = rec ? 'per output (Max mA column)' : ''; $('ablMa').disabled = limiter.mode === 'off' || rec;
     limiterChanged();
   };
   $('ablMa').oninput = () => {
@@ -2589,15 +2652,20 @@ function startApp() {
   // the peak starts again from the next reading: on a new preset, a new brightness, or the Reset peak button
   function resetPowerPeak() { pwPeak = null; pwNext = 0; }
   $('pwReset').onclick = () => resetPowerPeak();
+  // the Dig-Octa's data GPIO for outputs 1-8, as read from QuinLED's v4 pinout guide (CLAUDE.md: possibly garbled;
+  // confirm against the board, ToDo "Waiting for the controller")
+  const OCTA_GPIO = [1, 2, 3, 4, 5, 12, 13, 14];
+
   // after each rebuild: the table's rows, the full-white figures and what they mean
   function renderPowerTable() {
     const outs = M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop }));
     pwFull = fullWhitePower(outs, POWER); resetPowerPeak(); clearPresetPower('The layout changed since the presets were measured.');
     if (Array.isArray(limiter.maxMa)) limiter.maxMa = recommendedCaps();   // new LED counts: new recommended caps
     const tb = document.querySelector('#pwTable tbody'); tb.innerHTML = '';
+    const rec = recommendedLimits(outs, POWER);
     pwFull.outputs.forEach((o, j) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td></td><td class="num">${o.leds}</td><td class="num"></td><td class="num"></td><td class="num${o.overFuse ? ' over' : ''}">${fmtA(o.amps)} A</td>`;
+      tr.innerHTML = `<td></td><td class="num">${o.leds}</td><td class="num"></td><td class="num"></td><td class="num${o.overFuse ? ' over' : ''}">${fmtA(o.amps)} A</td><td class="num">${rec.outputs[j].maxpwr}</td>`;
       tr.firstChild.textContent = `${j + 1}: ${o.name}`;
       tb.appendChild(tr);
     });
@@ -2630,6 +2698,12 @@ function startApp() {
     notes.push(POWER.supplyA === null ? `No power supply chosen yet, so these are checked against the board’s ${POWER.boardMaxA} A only.`
       : pwFull.overSupply ? `Full white is over the ${POWER.supplyA} A supply.` : `Supply: ${POWER.supplyA} A.`);
     $('pwNote').textContent = notes.join(' ');
+    // what to set in WLED's LED preferences for the Max mA column
+    const capped = rec.outputs.filter(r => r.dims);
+    $('pwWled').textContent = 'In WLED’s LED preferences: tick “Enable automatic brightness limiter” and “Use per-output limiter”, ' +
+      `then give each output its LED current (Custom, ${rec.ledma} mA) and its Max mA from the table. ` +
+      (capped.length ? `${capped.map(r => `The ${r.name} draws ${fmtA(r.fullWhite)} A at full white, so its max current is ${r.maxpwr} mA, not ${POWER.outputFuseA * 1000}: WLED’s limiter settles a little above its setting (each LED’s 1 mA standby isn’t dimmed), and this keeps it at ${fmtA(r.limited)} A.`).join(' ')} ` : '') +
+      `With these, full white draws ${fmtA(rec.limited)} A` + (rec.overBoard || rec.overSupply ? `, over ${rec.overSupply ? `the ${POWER.supplyA} A supply` : `the Power-7’s ${POWER.boardMaxA} A total`}: the per-output limiter can’t cap the total too, so lower some outputs’ max current.` : ` in all, within ${POWER.supplyA === null ? `the Power-7’s ${POWER.boardMaxA} A` : `the ${POWER.supplyA} A supply`}.`);
   }
   // from the render loop: the frame just drawn, four times a second, at the brightness WLED applies (linear; the
   // screen's brightness curve is only for drawing)
@@ -2815,7 +2889,7 @@ function startApp() {
     };
     M.outputs.forEach((o, k) => {
       const len = o.stop - o.start, fps = Math.floor(1e6 / (len * 30 + 300));
-      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `up to ${fps} fps`);
+      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `GPIO ${OCTA_GPIO[k]}, up to ${fps} fps`);
       o.segs.forEach(j => {
         const sg = M.segments[j];
         add('part ' + sg.kind, sg.kind === 'hub' ? sg.name : sg.name.replace(`${sg.secName} `, '').replace(/^strip/, 'Strip'), sg.start, sg.stop,
@@ -2823,13 +2897,13 @@ function startApp() {
       });
     });
     const unused = 8 - M.outputs.length;
-    $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. Frame rates assume WS2815 timing of about 30 µs per LED.`;
+    $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. ` +
+      'In WLED, each output is LED type WS281x, colour order GRB (WLED’s default: if red and green swap on the real strip, change it), and the data GPIO listed, ' +
+      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. The current settings are in the Power section below. ' +
+      'Frame rates assume WS2815 timing of about 30 µs per LED.';
   }
 
-  /* ---- export: segments, ledmap, outputs ---- */
-  const inClaude = !!(window.claude && typeof window.claude.use === 'function');
-  $('exSend').hidden = inClaude; // the hosted page can't reach your home network
-
+  /* ---- files for the controller: the LedMap tab and the Downloads menu ---- */
   const flash = (btn, msg) => {
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
     btn.textContent = msg; clearTimeout(btn._t);
@@ -2844,119 +2918,10 @@ function startApp() {
     }
   }
 
-  const hostBase = () => {
-    const h = $('exHost').value.trim();
-    if (!h) return null;
-    return (/^https?:\/\//i.test(h) ? h : 'http://' + h).replace(/\/+$/, '');
-  };
-  const hostLabel = () => $('exHost').value.trim() || '<controller>';
-
-  function segGroups() {
-    const style = $('exStyle').value;
-    if (style === 'whole') return [{ name: 'Sculpture', start: 0, stop: M.leds.n, grp: 1, rev: false }];
-    if (mapOn()) {
-      const bl = bodyMap().blocks, tubes = bl.filter(b => b.kind === 'tube'), hubs = bl.filter(b => b.kind === 'hub');
-      if (style === 'tubeshubs') return [
-        { name: 'All tubes', start: tubes[0].start, stop: tubes[tubes.length - 1].stop, grp: Math.min(...tubes.map(b => b.grp)), rev: false },
-        { name: 'All hubs', start: hubs[0].start, stop: hubs[hubs.length - 1].stop, grp: 1, rev: false }];
-      return bl.map(b => ({ name: b.name.replace(/ tube$/, ''), start: b.start, stop: b.stop, grp: b.grp, rev: false }));
-    }
-    if (style === 'strip') return M.segments.map(sg => ({ name: sg.name, start: sg.start, stop: sg.stop, grp: 1, rev: !!sg.rev }));
-    const out = []; let cur = null;
-    M.segments.forEach(sg => {
-      if (sg.kind === 'hub') { cur = null; out.push({ name: sg.name, start: sg.start, stop: sg.stop, grp: 1, rev: false }); return; }
-      if (cur && cur.sec === sg.sec) cur.stop = sg.stop;
-      else { cur = { name: sg.secName, sec: sg.sec, start: sg.start, stop: sg.stop, grp: 1, rev: false }; out.push(cur); }
-    });
-    if (style === 'tubeshubs') {
-      // without the map, tubes and hubs are each one unbroken block in wiring order
-      const t = out.filter(o => o.sec !== undefined), h = out.filter(o => o.sec === undefined);
-      return [{ name: 'All tubes', start: t[0].start, stop: t[t.length - 1].stop, grp: 1, rev: false }, { name: 'All hubs', start: h[0].start, stop: h[h.length - 1].stop, grp: 1, rev: false }];
-    }
-    return out;
-  }
-
   // ledmaps for the current model (src/ledmaps.js)
   function bodyMap() { return makeBodyMap(M); }
   function spiralMap() { return makeSpiralMap(M, parseInt($('spiralLeg').value, 10)); }
   const mapOn = () => $('mapOn').checked;
-  function buildLedmap() { return mapOn() ? bodyMap() : null; }
-
-  function snapshotColours() {
-    const tmp = new Float32Array(M.leds.n * 3);
-    for (let p = 0; p < M.leds.n; p++) {
-      const c = physical[p];
-      tmp[p * 3] = WLED.R(c) / 255; tmp[p * 3 + 1] = WLED.G(c) / 255; tmp[p * 3 + 2] = WLED.B(c) / 255;
-    }
-    return tmp;
-  }
-
-  function buildSegments(map) {
-    const groups = segGroups(), withCol = $('exColours').checked;
-    const snap = withCol ? snapshotColours() : null;
-    const seg = groups.map((g, id) => {
-      const o = { id, n: g.name, start: g.start, stop: g.stop, grp: g.grp, spc: 0, of: 0, on: true, bri: 255, rev: g.rev, mi: false, sel: id === 0 };
-      if (snap) {
-        let r = 0, gg = 0, b = 0;
-        for (let li = g.start; li < g.stop; li++) {
-          const i = map ? map[li] : li;
-          r += snap[i * 3]; gg += snap[i * 3 + 1]; b += snap[i * 3 + 2];
-        }
-        const c = g.stop - g.start || 1, to = v => Math.max(0, Math.min(255, Math.round(v / c * 255)));
-        o.col = [[to(r), to(gg), to(b)], [0, 0, 0], [0, 0, 0]];
-        o.fx = 0;
-      }
-      return o;
-    });
-    for (let id = seg.length; id < 32; id++) seg.push({ id, stop: 0 }); // clear any older segments
-    return seg;
-  }
-
-  const fmtSeg = seg => '[\n' + seg.map(o => '    ' + JSON.stringify(o)).join(',\n') + '\n  ]';
-  const slot = () => Math.max(1, Math.min(250, parseInt($('exSlot').value, 10) || 1));
-  const bri = () => Math.max(1, sim.getState().bri);
-
-  let lastState = null;
-  function renderExport() {
-    if (!M) return;
-    const map = buildLedmap();
-    const seg = buildSegments(map);
-    const name = $('exName').value.trim() || 'Sculpture segments';
-    lastState = { on: true, bri: bri(), seg };
-    if ($('exFormat').value === 'state') {
-      $('exSegOut').value = `{\n  "on": true,\n  "bri": ${bri()},\n  "seg": ${fmtSeg(seg)}\n}\n`;
-      $('exSegNote').textContent = 'In WLED, add a preset, untick “Use current state” and paste this into the API command box.';
-    } else {
-      $('exSegOut').value = `"${slot()}": {\n  "n": ${JSON.stringify(name)},\n  "on": true,\n  "bri": ${bri()},\n  "mainseg": 0,\n  "seg": ${fmtSeg(seg)}\n}\n`;
-      $('exSegNote').textContent = `Paste this entry into presets.json (get the current one from http://${hostLabel()}/presets.json), then upload it at http://${hostLabel()}/edit. Uploading replaces every preset, so keep your others in the file.`;
-    }
-    $('exCapture').hidden = !$('exColours').checked;
-
-    renderMapTab();
-
-    // outputs, as wired (see the Wiring tab)
-    const n = M.leds.n;
-    const tb = document.querySelector('#exOutTable tbody'); tb.innerHTML = '';
-    const rec = recommendedLimits(M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), POWER);
-    M.outputs.forEach((o, j) => {
-      const len = o.stop - o.start, fps = Math.floor(1e6 / (len * 30 + 300)), r = rec.outputs[j];
-      const tr = document.createElement('tr');
-      tr.innerHTML = `<td></td><td class="num">${o.start}</td><td class="num">${len}</td><td class="num">${r.ledma}</td><td class="num">${r.maxpwr}</td><td class="num">${fps}</td>`;
-      tr.firstChild.textContent = `${j + 1}: ${o.name}`;
-      tb.appendChild(tr);
-    });
-    const capped = rec.outputs.filter(r => r.dims);
-    $('exOutNote').textContent = 'These come from the Wiring tab. In WLED’s LED preferences, add one output per row with this start and length. ' +
-      `Tick “Enable automatic brightness limiter” and “Use per-output limiter”, then give each output its LED current (Custom, ${rec.ledma} mA) and max current. ` +
-      (capped.length ? `${capped.map(r => `The ${r.name} draws ${fmtA(r.fullWhite)} A at full white, so its max current is ${r.maxpwr} mA, not ${POWER.outputFuseA * 1000}: WLED’s limiter settles a little above its setting (each LED’s 1 mA standby isn’t dimmed), and this keeps it at ${fmtA(r.limited)} A.`).join(' ')} ` : '') +
-      `With these, full white draws ${fmtA(rec.limited)} A` + (rec.overBoard || rec.overSupply ? `, over ${rec.overSupply ? `the ${POWER.supplyA} A supply` : `the Power-7’s ${POWER.boardMaxA} A total`}: the per-output limiter can’t cap the total too, so lower some outputs’ max current.` : ` in all, within ${POWER.supplyA === null ? `the Power-7’s ${POWER.boardMaxA} A` : `the ${POWER.supplyA} A supply`}.`) +
-      ' Frame rates assume WS2815 timing of about 30 µs per LED.';
-  }
-
-  ['exStyle', 'exFormat', 'exColours', 'exSlot', 'exName', 'exHost'].forEach(id => {
-    $(id).addEventListener(id === 'exColours' || id === 'exStyle' || id === 'exFormat' ? 'change' : 'input', renderExport);
-  });
-
   let viewMap = 0;
   function renderMapTab() {
     if (!M) return;
@@ -3010,43 +2975,80 @@ function startApp() {
     $('mapFileTitle').textContent = file;
     $('exMapOut').value = ledmapJson(bm, spiral ? 'Spiral' : 'Body order');
     $('exMapNote').textContent = spiral
-      ? `Paste into a new file named ledmap1.json in WLED’s file editor (http://${hostLabel()}/edit). Presets with "ledmap": 1 load it. If you change the rings per strip, paste the new version over it.`
-      : `Paste into a new file named ledmap.json in WLED’s file editor (http://${hostLabel()}/edit), then reboot the controller. WLED loads it at startup and whenever a preset has "ledmap": 0.` +
+      ? `Paste into a new file named ledmap1.json in WLED’s file editor (/edit on the controller). Presets with "ledmap": 1 load it. If you change the rings per strip, paste the new version over it.`
+      : `Paste into a new file named ledmap.json in WLED’s file editor (/edit on the controller), then reboot the controller. WLED loads it at startup and whenever a preset has "ledmap": 0.` +
         (bm.skipped.length ? ` Not made into rings: ${bm.skipped.join(', ')}, because its strips have different lengths.` : '');
   }
   document.querySelectorAll('#mapPick button').forEach(b => { b.onclick = () => { viewMap = +b.dataset.m; state.identify = null; renderMapTab(); }; });
-  $('spiralLeg').oninput = () => { renderMapTab(); installMaps(); renderConfig(); saveLayout(); };
+  $('spiralLeg').oninput = () => { renderMapTab(); installMaps(); renderConfig(); saveLayout(); renderDownloads(); };
   function setMapOn(v) {
     $('mapOn').checked = v;
-    const stripOpt = $('exStyle').querySelector('option[value="strip"]');
-    stripOpt.disabled = v;
-    if (v && $('exStyle').value === 'strip') $('exStyle').value = 'section';
+    // with ledmap.json the strips of a tube are rings, so a preset can't split them (Presets tab, New preset)
+    $('psSplit').querySelector('option[value="strip"]').disabled = v;
+    if (v && $('psSplit').value === 'strip') $('psSplit').value = 'section';
     state.identify = null;
     document.querySelectorAll('#wireTable tbody tr, #mapTable tbody tr').forEach(r => r.setAttribute('aria-pressed', 'false'));
-    renderExport(); installMaps(); renderConfig();
+    renderFiles(); installMaps(); renderConfig();
   }
   $('mapOn').onchange = () => { setMapOn($('mapOn').checked); saveLayout(); };
-  $('exStyle').querySelector('option[value="strip"]').disabled = $('mapOn').checked;
-  $('exCapture').onclick = renderExport;
-  $('exSegCopy').onclick = e => copyFrom($('exSegOut'), e.currentTarget);
+  $('psSplit').querySelector('option[value="strip"]').disabled = $('mapOn').checked;
   $('exMapCopy').onclick = e => copyFrom($('exMapOut'), e.currentTarget);
-  $('exSend').onclick = async e => {
-    const btn = e.currentTarget, base = hostBase();
-    if (!base) { $('exSegNote').textContent = 'Enter the controller’s address first.'; $('exHost').focus(); return; }
-    renderExport();
-    const post = body => fetch(base + '/json/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .then(r => { if (!r.ok) throw new Error('the controller answered ' + r.status); return r; });
-    btn.disabled = true;
-    try {
-      await post(lastState);
-      await post({ psave: slot(), n: $('exName').value.trim() || 'Sculpture segments', ib: true, sb: true });
-      $('exSegNote').textContent = `Segments applied and saved as preset ${slot()} on ${hostLabel()}.`;
-      flash(btn, 'Sent');
-    } catch (err) {
-      $('exSegNote').textContent = `Couldn’t reach ${hostLabel()} (${err.message}). Check the address and that this computer is on the same network, or use the curl command.`;
-    } finally { btn.disabled = false; }
-  };
 
+  /* ---- Downloads menu: every file for the controller, one at a time or as one .zip ---- */
+  // each file: its text, or why it isn't offered now. ledmap text as npm run gen writes it (src/controller-files.js).
+  function controllerFiles() {
+    const ps = !presetList.length ? 'No presets loaded (Presets tab).'
+      : presetsSingle ? 'The Presets tab holds one preset, not a whole presets.json.'
+      : $('psStatus').classList.contains('err') ? 'The presets JSON has an error (Presets tab).' : null;
+    return [
+      { name: 'ledmap.json', what: 'Body order. Upload, then reboot the controller.',
+        why: mapOn() ? null : 'Not used: “ledmap.json installed” is off (LedMap tab).',
+        text: () => ledmapJson(bodyMap(), 'Body order') },
+      { name: 'ledmap1.json', what: 'Spiral, for presets with "ledmap": 1.', why: null,
+        text: () => ledmapJson(spiralMap(), 'Spiral') },
+      { name: 'presets.json', what: 'The Presets tab’s presets. Uploading it replaces every preset on the controller.', why: ps,
+        text: () => fmtPresets(presetsDoc) }
+    ];
+  }
+  function saveFile(name, data, type) {
+    const url = URL.createObjectURL(new Blob([data], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  // after a rebuild or a ledmap setting: the LedMap tab and the menu
+  function renderFiles() { renderMapTab(); renderDownloads(); }
+  // the menu, if it's open (also after the presets change)
+  function renderDownloads() {
+    if (!M || $('dlMenu').hidden) return;
+    const box = $('dlRows'); box.innerHTML = '';
+    const files = controllerFiles();
+    files.forEach(f => {
+      const row = document.createElement('div'); row.className = 'dlrow';
+      const b = document.createElement('b'), sm = document.createElement('small'), btn = document.createElement('button');
+      b.textContent = f.name; sm.textContent = f.why || f.what;
+      btn.className = 'btn'; btn.textContent = 'Download'; btn.disabled = !!f.why;
+      btn.onclick = () => saveFile(f.name, f.text(), 'application/json');
+      row.append(b, sm, btn); box.appendChild(row);
+    });
+    $('dlAll').disabled = !files.some(f => !f.why);
+    // the repo's wled-files/ are generated from src/sculpture.json, the config this page was built with
+    const changed = configDiffPaths(builtPart(), nowPart()).length > 0;
+    $('dlNote').textContent = changed
+      ? 'The ledmaps are from the layout changed in this browser, so they differ from the repo’s wled-files/. To keep the change, copy the config (Layout tab) into src/sculpture.json and rebuild.'
+      : 'The ledmaps match the repo’s wled-files/.';
+  }
+  $('dlAll').onclick = () => {
+    const files = controllerFiles().filter(f => !f.why).map(f => ({ name: f.name, text: f.text() }));
+    if (files.length) saveFile('draco-controller-files.zip', storeZip(files), 'application/zip');
+  };
+  const setMenu = open => {
+    $('dlMenu').hidden = !open; $('dlOpen').setAttribute('aria-expanded', String(open)); $('panel').classList.toggle('dl-open', open);
+    if (open) renderDownloads();
+  };
+  $('dlOpen').onclick = () => setMenu($('dlMenu').hidden);
+  $('dlClose').onclick = () => { setMenu(false); $('dlOpen').focus(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlMenu').hidden) setMenu(false); });
   /* ---- presets: paste, list, run ---- */
   const STORE_KEY = 'sculpture-preview-presets-v1';
   let presetList = [], activeId = null, playlist = null, showingId = null, extraNotes = [];
@@ -3171,13 +3173,13 @@ function startApp() {
   function loadText(text, keepActive) {
     const r = parsePresets(text);
     const st = $('psStatus');
-    if (r.error) { st.textContent = r.error; st.classList.add('err'); return; }
+    if (r.error) { st.textContent = r.error; st.classList.add('err'); renderDownloads(); return; }
     st.classList.remove('err');
     presetList = r.list; presetsDoc = r.obj; presetsSingle = !!r.single;
     clearPresetPower('The presets changed since they were measured.');
     const pls = presetList.filter(x => x.p.playlist).length;
     st.textContent = presetList.length ? `${presetList.length} preset${presetList.length === 1 ? '' : 's'} loaded${pls ? `, ${pls} of them playlist${pls === 1 ? '' : 's'}` : ''}. Tap one to run it.` : 'Paste presets to run them on the model.';
-    renderPresetButtons(); syncBriSave();
+    renderPresetButtons(); syncBriSave(); renderDownloads();
     const still = presetList.find(x => x.id === activeId);
     if (keepActive && still) runPreset(still.id);
     else if (presetList.length) {
@@ -3309,7 +3311,7 @@ function startApp() {
     const off = segs.filter(s => known[s.n] &&(known[s.n][0] !== s.start || known[s.n][1] !== s.stop));
     if (off.length) {
       const e = off[0], k = known[e.n];
-      notes.unshift(`This preset doesn’t match the current wiring and ledmap. ${e.n} runs ${e.start}–${e.stop} here but is ${k[0]}–${k[1]} now${off.length > 1 ? `, and ${off.length - 1} other segment${off.length > 2 ? 's are' : ' is'} off too` : ''}. Tap “Replace with sample presets” or re-export it from the Export tab.`);
+      notes.unshift(`This preset doesn’t match the current wiring and ledmap. ${e.n} runs ${e.start}–${e.stop} here but is ${k[0]}–${k[1]} now${off.length > 1 ? `, and ${off.length - 1} other segment${off.length > 2 ? 's are' : ' is'} off too` : ''}. Tap “Update numbering” to fix it, or “Replace with sample presets”.`);
     }
     if (approx.size) notes.push(`Not ported to the preview yet: ${[...approx].join(', ')}. Those segments show their colours or palette instead of the animation.`);
     // the engine (like WLED) cuts such segments short, so check the end the preset itself asked for
@@ -3375,6 +3377,42 @@ function startApp() {
     clearPresetPower('The presets changed since they were measured.');
     st.textContent = `Brightness ${b} (${Math.round(b / 2.55)}%) saved into “${item.n}” in the JSON below.`;
     syncBriSave();
+  };
+
+  /* ---- New preset: the sculpture split into named segments, to finish in WLED ---- */
+  // the segments for each split, with the names "Update numbering" knows (CLAUDE.md, "Names are a contract")
+  function splitGroups(style) {
+    if (style === 'whole') return [{ n: 'Sculpture', start: 0, stop: M.leds.n, grp: 1 }];
+    const g = sectionGroups();
+    if (style === 'tubeshubs') {
+      // tubes and hubs are each one unbroken block, with or without ledmap.json
+      const t = g.filter(x => !x.hub), h = g.filter(x => x.hub);
+      return [{ n: 'All tubes', start: t[0].start, stop: t[t.length - 1].stop, grp: Math.min(...t.map(x => x.grp || 1)) },
+        { n: 'All hubs', start: h[0].start, stop: h[h.length - 1].stop, grp: 1 }];
+    }
+    // each strip: only without ledmap.json (with it, a tube's strips are interleaved as rings)
+    if (style === 'strip' && !mapOn()) return M.segments.map(sg => ({ n: sg.name, start: sg.start, stop: sg.stop, grp: 1, rev: !!sg.rev }));
+    return g.map(x => ({ n: x.n, start: x.start, stop: x.stop, grp: x.grp || 1 }));
+  }
+  const SPLIT_NAMES = { strip: 'each strip and hub', section: 'each section and hub', tubeshubs: 'all tubes, all hubs', whole: 'one segment' };
+  $('psBlank').onclick = () => {
+    const st = $('psStatus');
+    if (st.classList.contains('err')) { st.textContent = 'Fix the JSON error first, then the new preset can be added to it.'; return; }
+    if (!presetsDoc || presetsSingle) { st.textContent = 'The box holds one preset, not a presets.json: replace it with the sample presets or paste your presets.json first.'; return; }
+    let id = 1; while (id <= 250 && presetsDoc[String(id)] !== undefined) id++;
+    if (id > 250) { st.textContent = 'Every preset number (1–250) is taken.'; return; }
+    const style = $('psSplit').value, groups = splitGroups(style);
+    const seg = groups.map((x, k) => ({ id: k, n: x.n, start: x.start, stop: x.stop, grp: x.grp, spc: 0, of: 0, on: true, bri: 255,
+      rev: !!x.rev, mi: false, sel: k === 0, fx: fxId('Solid'), col: [[255, 255, 255], [0, 0, 0], [0, 0, 0]], pal: 0 }));
+    for (let k = seg.length; k < 32; k++) seg.push({ id: k, stop: 0 });   // clears segments a preset before it left
+    const name = `New preset (${SPLIT_NAMES[style]})`;
+    presetsDoc[String(id)] = { n: name, ledmap: 0, on: true, bri: 128, seg };
+    const t = fmtPresets(presetsDoc);
+    $('psText').value = t;
+    try { localStorage.setItem(STORE_KEY, t); } catch (e) {}
+    loadText(t, false);
+    runPreset(id);
+    st.textContent = `Added “${name}” as preset ${id}. Upload presets.json (Downloads menu), then pick each segment’s effect in WLED and save.`;
   };
   /* ---- bring presets up to date with the current wiring and ledmap ---- */
   function currentParts() {
