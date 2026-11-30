@@ -5,7 +5,8 @@
 
   // the map files on the simulated controller: ledmap.json = Body order (if "ledmap.json installed" is ticked),
   // ledmap1.json = Spiral. The engine applies whichever one the running preset asked for.
-  function installMaps() { sim.setLedmap(0, mapOn() ? bodyMap() : null); sim.setLedmap(1, spiralMap(), 'Spiral'); }
+  // (also for the separate engine that measures each preset's power, so it runs with the same maps)
+  function installMaps(engine = sim) { engine.setLedmap(0, mapOn() ? bodyMap() : null); engine.setLedmap(1, spiralMap(), 'Spiral'); }
   // the ledmap number the running preset asked for; WLED's state reports 0 when that map file is missing
   let mapAsked = 0;
   function resetSim() { sim.reset(); mapAsked = 0; }
@@ -124,6 +125,7 @@
     if (r.error) { st.textContent = r.error; st.classList.add('err'); return; }
     st.classList.remove('err');
     presetList = r.list; presetsDoc = r.obj; presetsSingle = !!r.single;
+    clearPresetPower('The presets changed since they were measured.');
     const pls = presetList.filter(x => x.p.playlist).length;
     st.textContent = presetList.length ? `${presetList.length} preset${presetList.length === 1 ? '' : 's'} loaded${pls ? `, ${pls} of them playlist${pls === 1 ? '' : 's'}` : ''}. Tap one to run it.` : 'Paste presets to run them on the model.';
     renderPresetButtons();

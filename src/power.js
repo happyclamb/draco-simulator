@@ -64,6 +64,38 @@ function powerEstimate(px, outputs, bri, p) {
 }
 
 /**
+ * Peak and average current over a run of frames: steps an engine that's already set up (LED count, ledmaps, seed,
+ * preset applied) one WLED frame at a time, estimating every frame as WLED would.
+ * @param {{ tick(ms: number): void, render(out: Uint32Array): void }} sim
+ * @param {{ name: string, start: number, stop: number }[]} outputs
+ * @param {number} bri global brightness 0..255 as WLED applies it (0 when off); a preset doesn't change it mid-run
+ * @param {PowerConfig} p
+ * @param {{ seconds: number, frameMs: number }} run
+ * @returns {{ frames: number, peak: number, avg: number, peakWatts: number,
+ *   outputs: { name: string, peak: number, avg: number, overFuse: boolean }[], overBoard: boolean, overSupply: boolean }}
+ */
+function powerOverRun(sim, outputs, bri, p, run) {
+  const px = new Uint32Array(outputs.reduce((m, o) => Math.max(m, o.stop), 0));
+  const frames = Math.max(1, Math.round(run.seconds * 1000 / run.frameMs));
+  const peakOut = outputs.map(() => 0), sumOut = outputs.map(() => 0);
+  let peak = 0, sum = 0;
+  for (let f = 0; f < frames; f++) {
+    sim.tick(run.frameMs); sim.render(px);
+    let amps = 0;
+    outputs.forEach((o, j) => {
+      const a = outputMilliamps(px, o.start, o.stop, bri, p) / 1000;
+      amps += a; sumOut[j] += a; if (a > peakOut[j]) peakOut[j] = a;
+    });
+    sum += amps; if (amps > peak) peak = amps;
+  }
+  return {
+    frames, peak, avg: sum / frames, peakWatts: peak * p.volts,
+    outputs: outputs.map((o, j) => ({ name: o.name, peak: peakOut[j], avg: sumOut[j] / frames, overFuse: peakOut[j] > p.outputFuseA })),
+    overBoard: peak > p.boardMaxA, overSupply: p.supplyA !== null && peak > p.supplyA,
+  };
+}
+
+/**
  * The same at full white and full brightness: the most the strips can draw under this model.
  * @param {{ name: string, start: number, stop: number }[]} outputs @param {PowerConfig} p
  */

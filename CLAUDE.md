@@ -52,7 +52,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
    `configChanges` and `reapplyChanges` (used by the stale-paste check and by the Layout tab's saved layout).
 10. `reels.js`: `packReels`, the fewest reels holding every strip and hub ring in one piece (exhaustive search, with a
    largest-first fallback); shown as the Layout tab's "reels" total and the Wiring tab's "Reels and cuts" table (`reelPlan` in `app/ui.js`).
-11. `power.js`: `outputMilliamps`, `powerEstimate`, `fullWhitePower`, WLED's current estimate (`bus_manager.cpp`): colour
+11. `power.js`: `outputMilliamps`, `powerEstimate`, `fullWhitePower`, `powerOverRun` (peak and average over a seeded run,
+   for the Wiring tab's "Power per preset"), WLED's current estimate (`bus_manager.cpp`): colour
    gamma (`power.colourGamma`, 2.2), then the global brightness applied linearly, as WLED sends them to the LEDs; the
    screen's brightness curve (`outputScale`) is for drawing only,
    shown in the Wiring tab's Power section; settings in `sculpture.json`'s `power`.
@@ -96,7 +97,7 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
   Saved presets live in `localStorage` under `sculpture-preview-presets-v1`. Changing it loses
   everyone's saved presets.
 - **Engine interface.** The app files (everything but `wled-engine.js` and `wled-data.js`) use the engine only through `applyState`, `getState`, `tick`, `render`,
-  `outputScale`, `reset`, `resize`, `info` and `setLedmap` on `sim` (plus `WLED.Sim`, `WLED.R/G/B`).
+  `outputScale`, `reset`, `resize`, `info`, `setLedmap` and `seed` on `sim` (plus `WLED.Sim`, `WLED.R/G/B`).
   `tests/engine-api.test.js` fails if the app reaches past them. Add to the interface rather than around it.
 - **Test hook.** `WLED._t` exposes internal maths functions only for the reference tests. Keep it (or an equivalent).
 - **Render order convention.** Tests and lighting code rely on `renderOrder`: 2 = canvas (5 tubes, then 4 hub

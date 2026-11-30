@@ -437,6 +437,43 @@ The owner wanted the power figures calculated and shown now, ahead of the rest o
 - Which terminals feed what (and splitting the Tail), the brightness limiter simulation, a per-preset table of peak
   and average, voltage drop and wire gauge, recommended WLED settings in the export, and meter readings to calibrate.
 
+## 10, part 2. Power per preset (2026-11-30)
+
+**Done**
+- [x] `powerOverRun` in `src/power.js` (type-checked): steps an engine that's already set up one WLED frame (23 ms,
+      42 fps) at a time and keeps each output's and the total's peak and average, with the limits checked on the peak
+- [x] Wiring tab, "Power per preset": a "Measure every preset" button runs each preset for 30 s on a separate engine
+      (same LED count and ledmaps, seed 1, the page's brightness for a preset that sets none), one preset per step so
+      the page stays responsive. The table lists peak, average and the output with the highest peak, in red over the
+      fuse, the board or the supply; a playlist shows its presets' highest peak and their average weighted by `dur`.
+      The note names the presets over a limit
+- [x] The table is cleared, with a note, when the layout is rebuilt, the brightness changes or the preset list changes
+- [x] `seed` added to the engine interface the app may use (`tests/engine-api.test.js`, CLAUDE.md); `installMaps`
+      takes the engine to set up
+- [x] Today's figures (spec model): Full white 52.0 A (Tail 14.1 A), the only preset over a limit. Section colours
+      19.8 A, Drifting sections 14.4 A peak / 10.7 A average, Rainbow 10.3 A, Spiral 4.55 A, Fire 12.8 / 11.2 A, Aurora
+      4.90 / 3.81 A, Tour 14.4 / 7.90 A. The Tail tube is the busiest output in every preset
+
+**How it was checked**
+- Module test with a stand-in engine (full white on alternate frames): frame count, per-output and total peak and
+  average, limit flags. Page tests: one row per preset, Full white equal to the full-white figure, a changing preset
+  averaging below its peak, the Tour against its presets, a repeat run identical (seeded), a playlist whose highest
+  peak comes second, a preset without `"bri"` at the page's brightness, and the three clears.
+- Ten mutations, each asserted to apply, each caught: average over frames − 1, output peak not kept, fuse checked on
+  the average, playlist durations ignored, playlist peak from its first preset, no seed, page brightness ignored, and
+  each of the three clears removed.
+- In a browser (dist served locally): the same figures as the Node run, about a second for all eight presets.
+
+**Lessons**
+- The sample Tour happens to start with its busiest preset, so "peak = first preset" passed every test until one
+  used a playlist ordered the other way. Check that a test's data can tell the right answer from a plausible wrong one.
+- Opening `dist/draco-simulator.html` as a file in the preview pane gives an offline snapshot, without three.js from
+  the CDN, so the app doesn't start; serve `dist/` over http to try it.
+
+**Left open** (item 10 in `ToDo.md`)
+- The brightness limiter, so the table can also show the figures after WLED dims; recommended WLED settings in the
+  export; voltage drop and wire gauge; terminal mapping; the limiter test against WLED's code.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

@@ -24,8 +24,8 @@ their numbers.
 
 The strip's spec sheet gives 18 W/m at 60 LEDs/m, 12 V: 0.3 W, 25 mA per LED at full white (see Hardware facts in
 CLAUDE.md). With WLED's 1 mA standby per LED, today's estimated counts (2,000 LEDs with the Tail at 124", strips
-to 1" from each hub's plywood face, hubs 15/16/14/13") give 52.0 A at full white, the Tail output alone (543 LEDs) 14.1 A. Part 1 is done (see `Implemented.md`): the Wiring tab shows now, peak and full-white amps per
-output and in total.
+to 1" from each hub's plywood face, hubs 15/16/14/13") give 52.0 A at full white, the Tail output alone (543 LEDs) 14.1 A. Parts 1 and 2 are done (see `Implemented.md`): the Wiring tab shows now, peak and full-white amps
+per output and in total, and measures every preset's peak and average over a seeded 30 s run.
 
 The Power-7's limits (CLAUDE.md, Hardware facts) make two cases matter at full white: the Tail tube (about 14.4 A) is
 over one output's 10 A fuse maximum, and the whole sculpture (about 52.0 A) is over the board's 50 A total and the
@@ -48,8 +48,8 @@ board total.
       `engine-frames.json` and `page-frames.json` don't change
 - [x] Page: live amps per output and in total, the peak since the preset started, and full white, flagged against
       the fuse, the board and the supply, with a note saying what to do (part 1)
-- [ ] Peak and average for every preset over a fixed seeded run, listed together, with presets over a limit flagged
-      (today the peak is live, for the preset that's running)
+- [x] Peak and average for every preset over a fixed seeded run, listed together, with presets over a limit flagged
+      (part 2, Wiring tab "Power per preset")
 - [ ] Voltage drop along each output at the estimated peak current, with power injected at the hubs only (owner,
       2026-11-29): a 12V feed reaches every hub, and each tube is powered from the hub at one or both of its ends, with
       no injection partway along a tube.

@@ -75,7 +75,7 @@ table{width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric
 th{font-weight:600; color:var(--muted); text-align:left; padding:4px 6px; border-bottom:1px solid var(--line)}
 td{padding:4px 6px; border-bottom:1px solid var(--line)}
 td input[type=number]{padding:4px 6px; width:72px}
-td.num,th.num{text-align:right}
+td.num,th.num{text-align:right; white-space:nowrap}
 #wireTable tbody tr{cursor:pointer}
 #wireTable tbody tr:hover{background:color-mix(in srgb, var(--accent) 10%, transparent)}
 #wireTable tbody tr[aria-pressed="true"]{background:color-mix(in srgb, var(--accent) 22%, transparent)}
@@ -197,6 +197,12 @@ textarea.tall{height:240px}
         <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th></tr></thead><tbody></tbody></table>
         <div class="btns"><button class="btn" id="pwReset">Reset peak</button></div>
         <p class="note" id="pwNote"></p>
+      </div>
+      <div class="group">
+        <h2>Power per preset</h2>
+        <div class="btns"><button class="btn" id="ppRun" data-tip="Runs each preset for 30 seconds from the same seeded start, on a separate copy of the engine (the preview keeps running), and lists its peak and average current. A playlist shows the highest peak of its presets and their average weighted by how long each one plays.">Measure every preset</button></div>
+        <table id="ppTable" hidden><thead><tr><th>Preset</th><th class="num">Peak</th><th class="num">Average</th><th colspan="2">Highest output</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="ppNote"></p>
       </div>
       <div class="group">
         <h2>Reels and cuts</h2>
