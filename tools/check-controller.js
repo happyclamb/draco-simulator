@@ -8,7 +8,7 @@
 //   strip as a 2D matrix)
 // - cfg.json: LED outputs (hw.led.ins, read by WLED's cfg.cpp) start and length match the Wiring tab, in order;
 //   total LED count matches; no output skips LEDs ("skip" shifts every LED after it); the brightness limiter as the
-//   Power table recommends (Wiring tab, Max mA): per output (hw.led.maxpwr 0), each output's LED current (ledma) as the estimate uses, and its
+//   Power tab recommends (Max mA): per output (hw.led.maxpwr 0), each output's LED current (ledma) as the estimate uses, and its
 //   max current (maxpwr) set and no higher than recommended
 // - presets.json: every preset with segments sets "ledmap" (WLED keeps the last map loaded otherwise)
 const fs = require('fs');

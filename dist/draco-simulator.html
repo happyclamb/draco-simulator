@@ -64,8 +64,8 @@ body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--i
 .iconbtn{white-space:nowrap; appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); border-radius:10px;
   height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; cursor:pointer}
 .tabs{display:flex; gap:4px; margin:0 14px 8px; padding:4px; background:var(--field); border:1px solid var(--line); border-radius:12px}
-.tabs button{flex:1; min-width:0; white-space:nowrap; font-size:12.5px; appearance:none; border:0; background:transparent; color:var(--muted); font:inherit; font-weight:600;
-  padding:7px 0; border-radius:8px; cursor:pointer}
+.tabs button{flex:1 1 auto; min-width:0; white-space:nowrap; font-size:12.5px; appearance:none; border:0; background:transparent; color:var(--muted); font:inherit; font-weight:600;
+  padding:7px 4px; border-radius:8px; cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--accent); color:var(--accent-ink)}
 .body{overflow-y:auto; padding:4px 18px 18px; flex:1}
 .pane[hidden]{display:none}
@@ -142,6 +142,7 @@ textarea.tall{height:240px}
   #panel.dl-open .tabs,#panel.dl-open .body{display:none}
   #panel{left:8px; right:8px; width:auto; top:auto; bottom:calc(8px + env(safe-area-inset-bottom,0px)); max-height:52vh}
   #hint{display:none}
+  .tabs button{font-size:12px; padding:7px 2px}
 }
 </style>
 </head>
@@ -168,6 +169,7 @@ textarea.tall{height:240px}
     <button role="tab" aria-selected="false" data-tab="wiring">Wiring</button>
     <button role="tab" aria-selected="false" data-tab="ledmap">LedMap</button>
     <button role="tab" aria-selected="true" data-tab="presets">Presets</button>
+    <button role="tab" aria-selected="false" data-tab="power">Power</button>
     <button role="tab" aria-selected="false" data-tab="view">View</button>
   </div>
   <div class="body" id="panelBody">
@@ -219,23 +221,6 @@ textarea.tall{height:240px}
         <p class="note" id="wireNote"></p>
       </div>
       <div class="group">
-        <h2>Power</h2>
-        <div class="totals"><div><b id="pwNow">0</b><span>A now</span></div><div><b id="pwPeak">0</b><span>A peak, this preset</span></div><div><b id="pwFull">0</b><span>A at full white</span></div></div>
-        <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th><th class="num" data-tip="The max current to set for this output in WLED’s LED preferences, with the per-output limiter: the most that keeps it within its fuse once WLED has dimmed it. Recommended (below) uses these.">Max mA</th></tr></thead><tbody></tbody></table>
-        <div class="btns"><button class="btn" id="pwReset">Reset peak</button></div>
-        <div class="row"><label for="ablMode" data-tip="WLED’s automatic brightness limiter (LED preferences). Total: WLED’s “Maximum current” for the whole controller; it keeps 120 mA for the ESP32 and dims every output by the same amount when the estimate is over the rest. Per output: each output gets its own limit (less a share of the 120 mA) and only the outputs over it are dimmed. Recommended: per output, with each output’s Max mA from the table above. Off here by default; the preview and these figures then show the LEDs undimmed.">Limiter</label><select id="ablMode"><option value="off">Off</option><option value="total">Total</option><option value="output">Per output</option><option value="recommended">Recommended</option></select><span></span></div>
-        <div class="row"><label for="ablMa" data-tip="The limit in milliamps, as entered in WLED: the total, or each output’s. It starts at the power supply (or the Power-7’s 50 A if none is chosen) for Total, and at the fuse limit for Per output.">Limit</label><input type="number" id="ablMa" min="0" max="65000" step="100" disabled><span>mA</span></div>
-        <p class="note" id="pwAbl"></p>
-        <p class="note" id="pwWled"></p>
-        <p class="note" id="pwNote"></p>
-      </div>
-      <div class="group">
-        <h2>Power per preset</h2>
-        <div class="btns"><button class="btn" id="ppRun" data-tip="Runs each preset for 30 seconds from the same seeded start, on a separate copy of the engine (the preview keeps running), and lists its peak and average current. A playlist shows the highest peak of its presets and their average weighted by how long each one plays.">Measure every preset</button></div>
-        <table id="ppTable" hidden><thead><tr><th>Preset</th><th class="num">Peak</th><th class="num">Average</th><th colspan="2">Highest output</th></tr></thead><tbody></tbody></table>
-        <p class="note" id="ppNote"></p>
-      </div>
-      <div class="group">
         <h2>Reels and cuts</h2>
         <table id="reelTable"><thead><tr><th>Reel</th><th>Cut</th><th class="num">LEDs</th><th class="num">Length</th></tr></thead><tbody></tbody></table>
         <p class="note" id="reelNote"></p>
@@ -268,7 +253,7 @@ textarea.tall{height:240px}
         <div class="now"><b id="nowName">Nothing running</b><span id="nowSub"></span></div>
         <div class="presets" id="presetList"></div>
         <div class="row"><label for="bright">Brightness</label><input type="range" id="bright" min="1" max="255" step="1" value="128"><output for="bright"></output></div>
-        <div class="btns"><button class="btn" id="briSave" disabled data-tip="Writes this brightness into the running preset’s &quot;bri&quot;, like re-saving the preset in WLED. The slider alone only changes what’s lit now: the next time the preset runs, here or on the controller, it starts at the brightness it saved. The Wiring tab’s Power per preset uses the saved brightness.">Save brightness to preset</button></div>
+        <div class="btns"><button class="btn" id="briSave" disabled data-tip="Writes this brightness into the running preset’s &quot;bri&quot;, like re-saving the preset in WLED. The slider alone only changes what’s lit now: the next time the preset runs, here or on the controller, it starts at the brightness it saved. The Power tab’s Power per preset uses the saved brightness.">Save brightness to preset</button></div>
         <div class="row"><label for="fxSpeed">Speed</label><input type="range" id="fxSpeed" min="0" max="255" step="1" value="128"><output for="fxSpeed"></output></div>
         <p class="note" id="fxSpeedNote" hidden></p>
       </div>
@@ -285,6 +270,26 @@ textarea.tall{height:240px}
         <div class="row"><label for="psSplit" data-tip="Adds a preset with the sculpture split into named segments and nothing chosen yet (solid white), to finish in WLED: pick each segment’s effect there and save. It goes in at the next free number, with its ledmap set, and “Update numbering” keeps its segments current.">New preset</label>
           <select id="psSplit"><option value="strip">Each strip and hub</option><option value="section" selected>Each section and hub</option><option value="tubeshubs">All tubes, all hubs</option><option value="whole">One segment</option></select><button class="btn" id="psBlank">Add</button></div>
         <p class="note" id="psStatus" role="status"></p>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="power" hidden>
+      <div class="group">
+        <h2>Current draw</h2>
+        <div class="totals"><div><b id="pwNow">0</b><span>A now</span></div><div><b id="pwPeak">0</b><span>A peak, this preset</span></div><div><b id="pwFull">0</b><span>A at full white</span></div></div>
+        <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th><th class="num" data-tip="The max current to set for this output in WLED’s LED preferences, with the per-output limiter: the most that keeps it within its fuse once WLED has dimmed it. Recommended (below) uses these.">Max mA</th></tr></thead><tbody></tbody></table>
+        <div class="btns"><button class="btn" id="pwReset">Reset peak</button></div>
+        <div class="row"><label for="ablMode" data-tip="WLED’s automatic brightness limiter (LED preferences). Total: WLED’s “Maximum current” for the whole controller; it keeps 120 mA for the ESP32 and dims every output by the same amount when the estimate is over the rest. Per output: each output gets its own limit (less a share of the 120 mA) and only the outputs over it are dimmed. Recommended: per output, with each output’s Max mA from the table above. Off here by default; the preview and these figures then show the LEDs undimmed.">Limiter</label><select id="ablMode"><option value="off">Off</option><option value="total">Total</option><option value="output">Per output</option><option value="recommended">Recommended</option></select><span></span></div>
+        <div class="row"><label for="ablMa" data-tip="The limit in milliamps, as entered in WLED: the total, or each output’s. It starts at the power supply (or the Power-7’s 50 A if none is chosen) for Total, and at the fuse limit for Per output.">Limit</label><input type="number" id="ablMa" min="0" max="65000" step="100" disabled><span>mA</span></div>
+        <p class="note" id="pwAbl"></p>
+        <p class="note" id="pwWled"></p>
+        <p class="note" id="pwNote"></p>
+      </div>
+      <div class="group">
+        <h2>Power per preset</h2>
+        <div class="btns"><button class="btn" id="ppRun" data-tip="Runs each preset for 30 seconds from the same seeded start, on a separate copy of the engine (the preview keeps running), and lists its peak and average current. A playlist shows the highest peak of its presets and their average weighted by how long each one plays.">Measure every preset</button></div>
+        <table id="ppTable" hidden><thead><tr><th>Preset</th><th class="num">Peak</th><th class="num">Average</th><th colspan="2">Highest output</th></tr></thead><tbody></tbody></table>
+        <p class="note" id="ppNote"></p>
       </div>
     </section>
 
@@ -2455,7 +2460,7 @@ function startApp() {
   bindRange('simSpeed', 'simSpeed', v => v.toFixed(2) + '×');
   const briOut = document.querySelector('output[for="bright"]');
   const showBri = () => { const b = sim.getState().bri; $('bright').value = b; briOut.textContent = Math.round(b / 2.55) + '%'; };
-  // a new brightness starts a new peak in the Wiring tab: the peak is for this preset at this brightness
+  // a new brightness starts a new peak on the Power tab: the peak is for this preset at this brightness
   $('bright').oninput = () => { sim.applyState({ bri: parseInt($('bright').value, 10) }); showBri(); resetPowerPeak(); clearPresetPower('The brightness changed since the presets were measured.'); syncBriSave(); };
   $('internals').onchange = e => { state.internals = e.target.checked; applyView(); };
   $('poles').onchange = e => { state.poles = e.target.checked; applyView(); };
@@ -2899,7 +2904,7 @@ function startApp() {
     const unused = 8 - M.outputs.length;
     $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. ` +
       'In WLED, each output is LED type WS281x, colour order GRB (WLED’s default: if red and green swap on the real strip, change it), and the data GPIO listed, ' +
-      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. The current settings are in the Power section below. ' +
+      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. Each output’s LED current and max current are on the Power tab. ' +
       'Frame rates assume WS2815 timing of about 30 µs per LED.';
   }
 
@@ -3117,7 +3122,7 @@ function startApp() {
     const hues = [[110, 60, 255], [0, 190, 255], [255, 40, 70], [80, 255, 120], [255, 110, 230]];
     return {
       '0': {},
-      // every LED at full white and full brightness: the most the sculpture draws (see the Wiring tab's Power section).
+      // every LED at full white and full brightness: the most the sculpture draws (see the Power tab).
       // Not in the Tour.
       '1': { n: 'Full white', ledmap: 0, on: true, bri: 255, seg: whole({ fx: fxId('Solid'), col: [[255, 255, 255], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
       '2': { n: 'Section colours', ledmap: 0, on: true, bri: 190, seg: per(x => x.hub ? { fx: fxId('Solid'), col: [[255, 90, 20], [0, 0, 0], [0, 0, 0]], pal: 0 } : { fx: fxId('Solid'), col: [hues[x.sec % 5], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
@@ -3220,7 +3225,7 @@ function startApp() {
   }
 
   function runPreset(id, fromPlaylist = false) {
-    resetPowerPeak();   // the Wiring tab's peak is per preset
+    resetPowerPeak();   // the Power tab's peak is per preset
     const item = presetList.find(x => x.id === id || String(x.id) === String(id));
     if (!item) return;
     if (!fromPlaylist) { playlist = null; extraNotes = []; }

@@ -8,7 +8,7 @@ Items that can be done now come first, in the order to do them. Work that's wait
 is under **Blocked** at the end, grouped by what it's waiting for. Finished items move to `Implemented.md`, keeping
 their numbers.
 
-## 1–12. Done — see `Implemented.md`
+## 1–13. Done — see `Implemented.md`
 
 1. Make engine output reproducible
 2. Talk to the engine only through WLED's JSON API
@@ -22,22 +22,7 @@ their numbers.
 10. Power consumption estimate (parts 1–4: figures, per preset, the brightness limiter, recommended WLED settings)
 11. Remove the usermod header
 12. Downloads menu, and remove the Export tab
-
-## 13. Power tab, after Presets
-
-The Wiring tab has grown into two jobs: how the sculpture is connected (outputs and parts, reels and cuts) and what it
-draws (Power, the limiter, Power per preset), and the power part now makes up most of it. Power measures the presets
-running on the LEDs as wired and mapped, so it comes last of the working tabs. Tabs after items 12 and 13:
-Layout · Wiring · LedMap · Presets · Power · View.
-
-- [ ] New Power tab between Presets and View, holding the Power section (amps now, peak, full white, per output), the
-      limiter and Power per preset; Reels and cuts stays on Wiring. Element ids stay as they are
-- [ ] The Max mA column and the WLED note item 12 put in the Power section come along with it
-- [ ] Wording: page notes, comments and docs that say "the Wiring tab's Power section" or similar (`src/app/ui.js`,
-      `src/power.js`, `src/app/presets.js`, README, CLAUDE.md)
-- [ ] Tests: the power tests find their controls on the Power tab; the LED and max current tests (`tests/power.test.js`) find them
-      there; a check that Wiring no longer holds the power sections; prove each by breaking
-      the code. In a browser at desktop and phone width
+13. Power tab, after Presets
 
 ## 14. Push and pull files to and from the controller
 

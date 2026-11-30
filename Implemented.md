@@ -627,6 +627,29 @@ of Export to the tab it belongs to.
 - On a phone the panel is half the screen: a menu above the tabs either pushed its last button out of reach or was
   squeezed to nothing, so there it replaces the tabs while open.
 
+## 13. Power tab, after Presets (2026-11-30)
+
+The Wiring tab did two jobs, how the sculpture is connected and what it draws, and power had grown to most of it.
+Power measures the presets running on the LEDs as wired and mapped, so its tab comes after Presets. Tabs now:
+Layout · Wiring · LedMap · Presets · Power · View.
+
+**Done**
+- [x] Power tab between Presets and View: "Current draw" (amps now, peak, full white, per output, the Max mA column,
+      the limiter and its WLED note) and "Power per preset". Wiring keeps the outputs and Reels and cuts. Element ids
+      unchanged, so the app code and the power tests needed no change beyond wording
+- [x] Wording: the Wiring note points to the Power tab for the LED and max current; the "Save brightness to preset"
+      tip, comments in `ui.js`, `presets.js` and the tools, README (a Power row in the tab table), CLAUDE.md and
+      `controller/README.md`
+- [x] Tab bar: each tab sizes to its label (it was equal widths), with a little less padding on a phone, so six fit
+
+**How it was checked**
+- Page test: the tab order; the Power tab holds the current draw, limiter and Power per preset, and Wiring none of
+  them; the Wiring note points to the Power tab; the live figures update while the Power tab is hidden. Four
+  mutations caught (no tab button, the groups not in a Power pane, the old note, the old heading).
+- In a browser at desktop and phone width. With equal-width tabs, "LedMap" and "Presets" were clipped on a phone;
+  fixed as above, and nothing is clipped now.
+- 131 tests pass.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

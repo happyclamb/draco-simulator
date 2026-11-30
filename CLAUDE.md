@@ -54,14 +54,14 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 10. `reels.js`: `packReels`, the fewest reels holding every strip and hub ring in one piece (exhaustive search, with a
    largest-first fallback); shown as the Layout tab's "reels" total and the Wiring tab's "Reels and cuts" table (`reelPlan` in `app/ui.js`).
 11. `power.js`: `outputMilliamps`, `powerEstimate`, `fullWhitePower`, `powerOverRun` (peak and average over a seeded run,
-   for the Wiring tab's "Power per preset"), `limiterBri` (WLED's brightness limiter, ABL), `recommendedLimits` (the
-   LED current and max current per output that the Wiring tab's Power table lists and `check-controller` checks), WLED's current estimate
+   for the Power tab's "Power per preset"), `limiterBri` (WLED's brightness limiter, ABL), `recommendedLimits` (the
+   LED current and max current per output that the Power tab lists and `check-controller` checks), WLED's current estimate
    (`bus_manager.cpp`): colour gamma (`power.colourGamma`, 2.2), then the global brightness applied linearly with
    WLED's video-mode `color_fade` (which ORs in the lowest bit; it doesn't add 1), as WLED sends them to the LEDs; the
    screen's brightness curve (`outputScale`) is for drawing only,
-   shown in the Wiring tab's Power section; settings in `sculpture.json`'s `power`. The limiter is in this bus-layer
+   shown on the Power tab; settings in `sculpture.json`'s `power`. The limiter is in this bus-layer
    model, not the engine: it dims each output after the frame is rendered, as WLED's bus manager does, and the render
-   loop (`main.js`) dims the drawing to match. It's off unless chosen in the Wiring tab, and not saved.
+   loop (`main.js`) dims the drawing to match. It's off unless chosen on the Power tab, and not saved.
 12. `app/*.js`: the app, as sections of one function `startApp()` that the build wraps around them, so they share
    its scope: `scene.js` (three.js setup, rebuild, view), `ui.js`, `export.js` (LedMap tab, Downloads menu),
    `presets.js` (presets, playlists, "Now running"), `speed.js`, `numbering.js` ("Update numbering", first load),
@@ -183,7 +183,7 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 
 - Keep `npm test` green after every step. Before changing engine behaviour, add a characterisation test that
   records current output for a few presets so unintended changes show up.
-- Work through ToDo.md's doable items in order: the Power tab (item 13) is next, then push and pull (14). The controller hasn't been bought yet, so push and pull can only be
+- Work through ToDo.md's doable items in order: push and pull (item 14) is next. The controller hasn't been bought yet, so push and pull can only be
   tried against a stand-in.
   Items under "Blocked" wait for something outside the repo (the controller, real measurements, a WLED upgrade);
   when one is unblocked, move it back up as a numbered item. When a step can't be finished for a reason

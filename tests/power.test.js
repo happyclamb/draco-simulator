@@ -100,7 +100,7 @@ test('recommended WLED settings: the highest max current that keeps each output 
   assert.strictEqual(P.recommendedLimits(outs, cfg({ model: 'ws2815' })).ledma, 255, 'WLED\'s WS2815 setting is 255');
 });
 
-// ---- the Wiring tab's Power section ----
+// ---- the Power tab: current draw ----
 const { loadPage } = require('./harness');
 const { outputs, readConfig } = require('../tools/gen-controller-files');
 const OUTS = outputs().map(o => ({ name: o.name, start: o.start, stop: o.start + o.len }));
@@ -166,7 +166,7 @@ test('or the Tail keeps its length and its strips stop short of the tip: the sug
   if (tubeAmps(cfg, 'Tail') > POWER.outputFuseA) assert.match(loadPage().$('pwNote').textContent, new RegExp(`stop its strips ${gap}" from the tail tip`));
 });
 
-test('the Full white preset draws what the Wiring tab says full white draws', () => {
+test('the Full white preset draws what the Power tab says full white draws', () => {
   const p = loadPage();
   p.runPreset('Full white'); p.frames(20);
   assert.strictEqual(p.$('pwNow').textContent, p.$('pwFull').textContent);
@@ -198,7 +198,7 @@ test('the peak is for this preset at this brightness, and Reset peak starts it a
   assert.strictEqual(p.$('pwPeak').textContent, p.$('pwNow').textContent, 'Reset peak starts again from the next reading');
 });
 
-// ---- the Wiring tab's "Power per preset" ----
+// ---- the Power tab's "Power per preset" ----
 const tick = () => new Promise(r => setTimeout(r, 5));
 async function measure(p) {
   p.$('ppRun').click();

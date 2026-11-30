@@ -1,5 +1,5 @@
-// The Download menu (src/app/export.js), the zip it writes (storeZip in src/controller-files.js), the Wiring tab's WLED
-// settings, and the Presets tab's "New preset", which together replaced the Export tab.
+// The Downloads menu (src/app/export.js), the zip it writes (storeZip in src/controller-files.js), the Wiring and Power
+// tabs' WLED settings, and the Presets tab's "New preset", which together replaced the Export tab.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
