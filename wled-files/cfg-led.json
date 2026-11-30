@@ -1,0 +1,16 @@
+{
+  "hw": { "led": {
+    "total": 2000,
+    "maxpwr": 0,
+    "ins": [
+      {"start": 0, "len": 246, "pin": [1], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 10000},
+      {"start": 246, "len": 345, "pin": [2], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 10000},
+      {"start": 591, "len": 324, "pin": [3], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 10000},
+      {"start": 915, "len": 216, "pin": [4], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 10000},
+      {"start": 1131, "len": 543, "pin": [5], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 9871},
+      {"start": 1674, "len": 182, "pin": [12], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 10000},
+      {"start": 1856, "len": 144, "pin": [13], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 10000}
+    ]
+  } },
+  "def": { "ps": 8 }
+}

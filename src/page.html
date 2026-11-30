@@ -220,6 +220,12 @@ textarea.tall{height:240px}
         <p class="note" id="wireNote"></p>
       </div>
       <div class="group">
+        <h2>LED settings for WLED</h2>
+        <p class="note" id="cfgLedNote" style="margin-top:0"></p>
+        <textarea id="cfgLedOut" readonly spellcheck="false" aria-label="LED settings as cfg.json holds them"></textarea>
+        <div class="btns"><button class="btn" id="cfgLedCopy">Copy</button></div>
+      </div>
+      <div class="group">
         <h2>Reels and cuts</h2>
         <table id="reelTable"><thead><tr><th>Reel</th><th>Cut</th><th class="num">LEDs</th><th class="num">Length</th></tr></thead><tbody></tbody></table>
         <p class="note" id="reelNote"></p>

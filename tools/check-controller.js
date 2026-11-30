@@ -9,16 +9,19 @@
 // - cfg.json: LED outputs (hw.led.ins, read by WLED's cfg.cpp) start and length match the Wiring tab, in order;
 //   total LED count matches; no output skips LEDs ("skip" shifts every LED after it); the brightness limiter as the
 //   Power tab recommends (Max mA): per output (hw.led.maxpwr 0), each output's LED current (ledma) as the estimate uses, and its
-//   max current (maxpwr) set and no higher than recommended
+//   max current (maxpwr) set and no higher than recommended; each output's data pin, LED type and colour order, and
+//   the boot preset (def.ps, once chosen), as src/sculpture.json's controller section says
 // - presets.json: every preset with segments sets "ledmap" (WLED keeps the last map loaded otherwise)
 const fs = require('fs');
 const path = require('path');
-const { generate, outputs, ledSettings } = require('./gen-controller-files');
+const { generate, outputs, ledSettings, readConfig } = require('./gen-controller-files');
+const { LED_TYPES, COLOUR_ORDERS } = require('./sculpture-check');
 
 const DEFAULT_DIR = path.join(__dirname, '..', 'controller');
 
-/** @returns {{ checked: string[], problems: string[] }} */
-function checkController(dir = DEFAULT_DIR) {
+/** ctl: the controller section to check against (src/sculpture.json's; tests pass edited copies)
+ * @returns {{ checked: string[], problems: string[] }} */
+function checkController(dir = DEFAULT_DIR, ctl = readConfig().controller) {
   const checked = [], problems = [];
   const read = f => { const p = path.join(dir, f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
   const parse = (f, text) => { try { return JSON.parse(text); } catch (e) { problems.push(`${f}: not valid JSON (${e.message})`); return null; } };
@@ -55,14 +58,30 @@ function checkController(dir = DEFAULT_DIR) {
       // the brightness limiter (WLED's cfg.cpp: hw.led.maxpwr is the total, 0 for the per-output limiter; each output's
       // ledma and maxpwr)
       const rec = ledSettings();
-      if (led.maxpwr) problems.push(`cfg.json: hw.led.maxpwr is ${led.maxpwr} mA, WLED's total limiter, which can't keep each output within its fuse; tick "Use per-output limiter" and set each output's max current (Export tab)`);
+      if (led.maxpwr) problems.push(`cfg.json: hw.led.maxpwr is ${led.maxpwr} mA, WLED's total limiter, which can't keep each output within its fuse; tick "Use per-output limiter" and set each output's max current (Power tab, Max mA)`);
       want.forEach((o, j) => {
         const b = ins[j], r = rec.outputs[j]; if (!b) return;
         if (b.ledma !== r.ledma) problems.push(`cfg.json: output ${j + 1} (${o.name}) LED current is ${b.ledma === undefined ? 'not set' : b.ledma + ' mA'}, the estimate uses ${r.ledma} mA`);
         if (!b.maxpwr) problems.push(`cfg.json: output ${j + 1} (${o.name}) has no max current, so the limiter doesn't cover it; set ${r.maxpwr} mA`);
         else if (b.maxpwr > r.maxpwr) problems.push(`cfg.json: output ${j + 1} (${o.name}) max current is ${b.maxpwr} mA, over the ${r.maxpwr} mA that keeps it within its fuse`);
       });
+      // the controller section (src/sculpture.json): data pin, LED type and colour order per output, as WLED's cfg.cpp
+      // reads them (type defaults to 22, order to 0; order's upper nibble is a white-channel swap)
+      want.forEach((o, j) => {
+        const b = ins[j]; if (!b) return;
+        const pin = Array.isArray(b.pin) ? b.pin[0] : undefined, type = b.type === undefined ? 22 : b.type, order = (b.order | 0) & 0x0F;
+        if (pin !== ctl.gpio[j]) problems.push(`cfg.json: output ${j + 1} (${o.name}) uses GPIO ${pin === undefined ? '(none)' : pin}, src/sculpture.json says ${ctl.gpio[j]}` +
+          (ctl.gpioConfirmed ? '' : ' (not yet checked on the board: if the board is right, correct controller.gpio and set gpioConfirmed)'));
+        if (type !== LED_TYPES[ctl.ledType]) problems.push(`cfg.json: output ${j + 1} (${o.name}) is LED type ${type}, src/sculpture.json says ${ctl.ledType} (${LED_TYPES[ctl.ledType]})`);
+        if (order !== COLOUR_ORDERS[ctl.colourOrder]) {
+          const name = Object.keys(COLOUR_ORDERS).find(k => COLOUR_ORDERS[k] === order) || `order ${order}`;
+          problems.push(`cfg.json: output ${j + 1} (${o.name}) colour order is ${name}, src/sculpture.json says ${ctl.colourOrder}`);
+        }
+      });
     }
+    // the boot preset, once chosen
+    const ps = cfg && cfg.def ? cfg.def.ps : undefined;
+    if (cfg && ctl.bootPreset !== null && ps !== ctl.bootPreset) problems.push(`cfg.json: the boot preset is ${ps === undefined || ps === 0 ? 'not set' : ps}, src/sculpture.json says ${ctl.bootPreset}`);
   }
 
   const presetsText = read('presets.json');

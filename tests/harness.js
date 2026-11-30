@@ -18,7 +18,7 @@ function loadEngine() {
 // Load the full page. Returns the DOM plus helpers to advance time and read the model.
 // seed: replaces the page's Math.random with a seeded generator, so the engine (seeded from it) and the
 // rest of the page are reproducible.
-function loadPage({ storage, seed } = {}) {
+function loadPage({ storage, seed, controller } = {}) {
   const { JSDOM } = require('jsdom');
   const T = require('three');
   const src = html().replace(/<script src=[^>]+><\/script>/g, '');
@@ -43,7 +43,13 @@ function loadPage({ storage, seed } = {}) {
     let a = seed | 0;   // mulberry32, as in the engine
     w.Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
-  w.eval(appScript());
+  // controller: values laid over the config's controller section (e.g. a boot preset), as if src/sculpture.json said so
+  let script = appScript();
+  if (controller) {
+    const at = script.indexOf('\n};\n', script.indexOf('const SCULPTURE = ')) + 4;
+    script = script.slice(0, at) + `Object.assign(SCULPTURE.controller, ${JSON.stringify(controller)});\n` + script.slice(at);
+  }
+  w.eval(script);
 
   let clock = 1000;
   const frames = (n, ms = 16.7) => { for (let i = 0; i < n; i++) { clock += ms; const cb = raf; raf = null; if (cb) cb(clock); } };

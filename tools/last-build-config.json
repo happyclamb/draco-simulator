@@ -45,5 +45,13 @@
     "outputFuseA": 10,
     "boardMaxA": 50,
     "supplyA": null
+  },
+  "controller": {
+    "_about": "The LED controller's settings that the files rely on (cfg.json's hw.led and def; npm run gen writes them as wled-files/cfg-led.json). gpio: the data pin for each board output, LED1 first (QuinLED Dig-Octa v4 pinout guide); gpioConfirmed: false until checked on the board itself (push keeps the board's own pins until then). ledType: WLED's LED type (WS281x). colourOrder: GRB, RGB, BRG, RBG, BGR or GBR (the WS2815B datasheet gives GRB). bootPreset: the preset that runs at power-on, null to leave the board's own.",
+    "gpio": [1, 2, 3, 4, 5, 12, 13, 14],
+    "gpioConfirmed": false,
+    "ledType": "WS281x",
+    "colourOrder": "GRB",
+    "bootPreset": 8
   }
 }

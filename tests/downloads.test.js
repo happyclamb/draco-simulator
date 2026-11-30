@@ -106,6 +106,45 @@ test('the Wiring tab gives each output\'s data GPIO, and the note the LED type a
   assert.match(p.$('wireNote').textContent, /not yet checked/);
 });
 
+test('the Wiring tab shows the LED settings as cfg.json holds them, the same as wled-files/cfg-led.json', () => {
+  const p = loadPage(), gen = generate();
+  assert.strictEqual(p.$('cfgLedOut').value, gen['cfg-led.json']);
+  const led = JSON.parse(gen['cfg-led.json']), ins = led.hw.led.ins;
+  const outs = [...p.doc.querySelectorAll('#wireTable tbody tr.out')].map(r => [+r.children[1].textContent, +r.children[2].textContent]);
+  assert.deepStrictEqual(ins.map(b => [b.start, b.len]), outs, 'each output\'s start and length, as the Wiring table');
+  assert.strictEqual(led.hw.led.total, outs.reduce((a, o) => a + o[1], 0));
+  assert.deepStrictEqual(ins.map(b => b.pin[0]), [1, 2, 3, 4, 5, 12, 13], 'one pin each: WLED drops an output without one');
+  assert.ok(ins.every(b => b.type === 22 && b.order === 0 && b.rev === false && b.skip === 0));
+  assert.strictEqual(led.hw.led.maxpwr, 0, 'the per-output limiter');
+  assert.deepStrictEqual(led.def, { ps: 8 }, 'the boot preset: the Tour');
+  assert.deepStrictEqual(Object.keys(led.hw.led), ['total', 'maxpwr', 'ins'], 'only what the repo owns: never matrix (2D), never the network');
+  for (const k of ['drv', 'freq', 'rgbwm', 'ref', 'text']) assert.ok(ins.every(b => !(k in b)), `${k} is the board's`);
+  assert.match(p.$('cfgLedNote').textContent, /pins aren’t checked on the board yet/);
+  assert.match(p.$('cfgLedNote').textContent, /Boot preset: 8/);
+  // with none chosen: no def at all, so the board keeps its own
+  const q = loadPage({ controller: { bootPreset: null } });
+  assert.deepStrictEqual(Object.keys(JSON.parse(q.$('cfgLedOut').value)), ['hw']);
+  assert.match(q.$('cfgLedNote').textContent, /No boot preset chosen/);
+  assert.ok(!q.presetButtons().some(b => /at power-on/.test(b.textContent)));
+});
+
+test('a chosen boot preset goes into the LED settings and is marked on the Presets tab', () => {
+  const p = loadPage({ controller: { bootPreset: 7, gpioConfirmed: true } });
+  const led = JSON.parse(p.$('cfgLedOut').value);
+  assert.deepStrictEqual(led.def, { ps: 7 });
+  assert.match(p.$('cfgLedNote').textContent, /Boot preset: 7/);
+  assert.doesNotMatch(p.$('cfgLedNote').textContent, /pins aren’t checked/);
+  assert.doesNotMatch(p.$('wireNote').textContent, /not yet checked on the board/);
+  const marked = p.presetButtons().filter(b => /at power-on/.test(b.textContent)).map(b => b.firstChild.textContent);
+  assert.deepStrictEqual(marked, ['Aurora colourwaves']);
+});
+
+test('the controller section and controller-files.js use the same WLED codes', () => {
+  const { LED_TYPES, COLOUR_ORDERS } = require('../tools/sculpture-check');
+  const c = new Function(fs.readFileSync(path.join(SRC, 'controller-files.js'), 'utf8') + '\nreturn { WLED_LED_TYPES, WLED_COLOUR_ORDERS };')();
+  assert.deepStrictEqual(c.WLED_LED_TYPES, LED_TYPES); assert.deepStrictEqual(c.WLED_COLOUR_ORDERS, COLOUR_ORDERS);
+});
+
 test('the Export tab is gone', () => {
   const p = loadPage();
   assert.ok(!p.doc.querySelector('[data-tab="export"]') && !p.doc.querySelector('[data-pane="export"]'));

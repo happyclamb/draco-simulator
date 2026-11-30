@@ -52,6 +52,29 @@ test('the config check names each kind of mistake', () => {
   assert.match(p, /layout\.hubGap is 0, must be 1 to 12/);
 });
 
+test('the config check names each kind of mistake in the controller section', () => {
+  const p = c => checkSculpture(c).join('\n');
+  let c = copy();
+  Object.assign(c.controller, { gpio: [1, 2, 3, 4, 5, 12, 13], gpioConfirmed: 'yes', ledType: 'WS2815', colourOrder: 'GRBW', bootPreset: 0, pins: [] });
+  const all = p(c);
+  assert.match(all, /controller\.gpio must list the 8 board outputs' data pins/);
+  assert.match(all, /controller\.gpioConfirmed must be true or false/);
+  assert.match(all, /controller\.ledType must be WS281x \(got "WS2815"\)/);
+  assert.match(all, /controller\.colourOrder must be one of GRB, RGB, BRG, RBG, BGR, GBR \(got "GRBW"\)/);
+  assert.match(all, /controller\.bootPreset is 0, must be 1 to 250/);
+  assert.match(all, /controller\.pins isn't a known setting/);
+  c = copy(); c.controller.gpio = [1, 2, 3, 4, 5, 12, 13, 13];
+  assert.match(p(c), /controller\.gpio uses GPIO 13 more than once/);
+  c = copy(); c.controller.gpio = [1, 2, 3, 4, 5, 12, 40, 14];
+  assert.match(p(c), /controller\.gpio\[6\] \(LED7\) is 40, not an ESP32 GPIO/);
+  c = copy(); c.controller.bootPreset = 2.5;
+  assert.match(p(c), /controller\.bootPreset must be a whole number/);
+  c = copy(); delete c.controller;
+  assert.match(p(c), /controller must be an object/);
+  c = copy(); c.controller.bootPreset = 8;
+  assert.deepStrictEqual(checkSculpture(c), [], 'a chosen boot preset is fine');
+});
+
 test('a config with problems stops the build with every problem listed', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'draco-config-'));
   try {

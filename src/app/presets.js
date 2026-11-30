@@ -56,6 +56,11 @@
     "Fire tubes, flame-tip hubs": ["f01fb4f1", "597431fd", "86aa7ca3", "19462d87"],
     "Aurora colourwaves": ["ef449ca7", "091cc89b"]
   };
+  // the same for the sample playlists, which have no segments to fingerprint: every earlier built-in version, as the
+  // JSON text of its "playlist". Append-only, like SAMPLE_HISTORY.
+  const PLAYLIST_HISTORY = {
+    Tour: ['{"ps":[3,4,5,6,7],"dur":[150,120,150,120,150],"transition":7,"repeat":0,"end":0}']
+  };
 
   function samplePresets() {
     const g = sectionGroups(), N = M.leds.n;
@@ -115,7 +120,7 @@
         return { n: 'Fire tubes, flame-tip hubs', ledmap: 0, on: true, bri: 200, seg: [...segs, ...clear(segs.length)] };
       })(),
       '7': { n: 'Aurora colourwaves', ledmap: 0, on: true, bri: 190, seg: per(x => ({ fx: fxId('Colorwaves'), sx: 70, ix: 128, pal: palId('Aurora') })) },
-      '8': { n: 'Tour', playlist: { ps: [3, 4, 5, 6, 7], dur: [150, 120, 150, 120, 150], transition: 7, repeat: 0, end: 0 } }
+      '8': { n: 'Tour', playlist: { ps: [3, 4, 5, 6, 7], dur: [1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } }
     };
   }
 
@@ -150,7 +155,9 @@
       b.setAttribute('aria-pressed', String(x.id === activeId));
       b.textContent = x.n;
       const sm = document.createElement('small');
-      sm.textContent = (x.id === 'pasted' ? 'Pasted' : `Preset ${x.id}`) + (x.p.playlist ? ', playlist' : '');
+      // the boot preset (sculpture.json's controller.bootPreset) runs at power-on
+      sm.textContent = (x.id === 'pasted' ? 'Pasted' : `Preset ${x.id}`) + (x.p.playlist ? ', playlist' : '') +
+        (CTL.bootPreset !== null && String(x.id) === String(CTL.bootPreset) ? ', at power-on' : '');
       b.appendChild(sm);
       b.onclick = () => runPreset(x.id);
       box.appendChild(b);

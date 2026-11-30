@@ -1,4 +1,4 @@
-/* ---------- controller files: the text of ledmap.json and ledmap1.json, and a zip to download them in ----------
+/* ---------- controller files: the text of ledmap.json, ledmap1.json and cfg-led.json, and a zip to download them in ----------
    Pure functions, used by the page (LedMap tab, Downloads menu) and by tools/gen-controller-files.js (npm run gen), so
    both produce the same files. */
 
@@ -11,6 +11,37 @@ function ledmapJson(map, name) {
   const lines = [];
   for (let i = 0; i < map.length; i += 24) lines.push('  ' + Array.prototype.slice.call(map, i, i + 24).join(','));
   return `{"n":${JSON.stringify(name)},"map":[\n${lines.join(',\n')}\n]}\n`;
+}
+
+// WLED's codes for the names in sculpture.json's controller section (WLED const.h: TYPE_WS2812_RGB, COL_ORDER_*)
+const WLED_LED_TYPES = { WS281x: 22 };
+const WLED_COLOUR_ORDERS = { GRB: 0, RGB: 1, BRG: 2, RBG: 3, BGR: 4, GBR: 5 };
+
+/**
+ * The LED settings the controller's files rely on, as cfg.json holds them: only the fields the repo owns, for a POST to
+ * WLED's /json/cfg. WLED rebuilds every output from hw.led.ins, so push lays these over the board's own outputs (the
+ * fields not here, like drv and freq, keep the board's values). hw.led.maxpwr 0 is WLED's per-output limiter; each
+ * output's ledma and maxpwr come from recommendedLimits (src/power.js). def.ps (the boot preset) only once chosen.
+ * Never hw.led.matrix: it would turn on 2D.
+ * @param {{ start: number, stop: number }[]} outputs @param {{ outputs: { ledma: number, maxpwr: number }[] }} limits
+ * @param {{ gpio: number[], ledType: string, colourOrder: string, bootPreset: number | null }} ctl
+ * @returns {string}
+ */
+function cfgLedJson(outputs, limits, ctl) {
+  const total = outputs.reduce((a, o) => a + o.stop - o.start, 0);
+  const ins = outputs.map((o, j) => JSON.stringify({ start: o.start, len: o.stop - o.start, pin: [ctl.gpio[j]],
+    type: WLED_LED_TYPES[ctl.ledType], order: WLED_COLOUR_ORDERS[ctl.colourOrder], rev: false, skip: 0,
+    ledma: limits.outputs[j].ledma, maxpwr: limits.outputs[j].maxpwr }).replace(/,"/g, ', "').replace(/":/g, '": '));
+  return `{
+  "hw": { "led": {
+    "total": ${total},
+    "maxpwr": 0,
+    "ins": [
+      ${ins.join(',\n      ')}
+    ]
+  } }` +
+    (ctl.bootPreset === null ? '' : `,
+  "def": { "ps": ${ctl.bootPreset} }`) + '\n}\n';
 }
 
 /** CRC-32 (the one zip uses), for storeZip. @param {Uint8Array} bytes @returns {number} */

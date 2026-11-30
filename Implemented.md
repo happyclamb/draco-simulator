@@ -650,6 +650,61 @@ Layout · Wiring · LedMap · Presets · Power · View.
   fixed as above, and nothing is clipped now.
 - 131 tests pass.
 
+## 14. LED settings as data, and the fragment push will send (2026-11-30)
+
+The ledmaps and presets only work if the controller's LED settings match the build. Those were typed into WLED by
+hand, and the board facts were a constant in the app. Now they're data, and `npm run gen` writes the part of
+`cfg.json` that holds them, for item 16's push.
+
+**Found first** (WLED 16.0.1's code, and QuinLED's and Worldsemi's documents; also in CLAUDE.md and item 16):
+- A POST to `/json/cfg` changes only what's sent and saves; `hw.led.ins` rebuilds every output (no reboot) and
+  reloads `ledmap.json`; `def.ps` is the boot preset. An output sent without a `pin` is dropped, and every output
+  field left out goes back to its default, so push has to lay the repo's fields over the board's own outputs. Never
+  send `hw.led.matrix` (2D). Each config post clears ESP-NOW linked remotes
+- Dig-Octa v4 data pins: GPIO 1–5, 12, 13, 14 (QuinLED's pinout guide, read from its HTML). WS2815B: GRB (datasheet)
+
+**Done**
+- [x] `src/sculpture.json`: a `controller` section (`gpio` for the 8 outputs, `gpioConfirmed` false, `ledType`
+      "WS281x", `colourOrder` "GRB", `bootPreset` 8, the Tour), checked by the config check (8 pins, ESP32 range, each
+      once; known type and order; boot preset 1–250 or null). Replaces `OCTA_GPIO` in `src/app/ui.js`
+- [x] `cfgLedJson` in `src/controller-files.js` and `wled-files/cfg-led.json` (`npm run gen`): `hw.led.total`, the
+      per-output limiter (`maxpwr` 0), and per output its start, length, pin, type (22), order (0), `rev` false,
+      `skip` 0, `ledma` and `maxpwr` (`recommendedLimits`); `def.ps` only once a boot preset is chosen. Only the fields
+      the repo owns: no `matrix`, no `drv`/`freq`/`rgbwm`/`ref`/`text`, nothing from the network settings
+- [x] Wiring tab: "LED settings for WLED", that text with a Copy button and a note (enter it in WLED's LED
+      preferences or let push set it; pins not yet checked; boot preset or none). The Wiring note's LED type, colour
+      order and "not yet checked" come from the section. The Presets tab marks the boot preset "at power-on"
+- [x] `check-controller`: each output's pin, LED type (missing = 22, as WLED reads it) and colour order (the low
+      nibble; the high one is a white swap), and the boot preset once chosen; `checkController(dir, ctl)` takes a
+      controller section for tests
+- [x] `tests/harness.js`: `loadPage({ controller })` lays values over the config's controller section
+- [x] Docs: README, CLAUDE.md, `controller/README.md`
+
+**How it was checked**
+- Tests: the config check's controller mistakes; the Wiring text equals `wled-files/cfg-led.json`, matches the
+  Wiring table, has a pin on every output and only the owned fields; a chosen boot preset reaches the text, the note
+  and the Presets tab; the WLED code tables agree between `sculpture-check.js` and `controller-files.js`;
+  `check-controller` reports a wrong pin, type and colour order, ignores the white-swap nibble and a missing type,
+  and checks the boot preset only once one is chosen. 136 tests pass.
+- 26 mutations, each asserted to apply, each caught (eight in the fragment, gen, seven in the config check, six in
+  `check-controller`, four on the page).
+- In a browser: the Wiring tab's new section.
+
+**Boot preset and the Tour** (owner's choice, same day): the board starts on the Tour (`controller.bootPreset` 8),
+and the Tour now plays its five presets (3–7: Drifting sections, Rainbow down the chain, Spiral, Fire tubes, Aurora
+colourwaves) for 2 minutes each (`dur` 1200: WLED counts tenths of a second), instead of 12–15 s. The sample fixture
+was re-recorded (one line, the Tour). "Update numbering" used to skip playlists, so a browser's saved copy of the old
+Tour would have kept the old timing: it now replaces a sample playlist that matches an earlier built-in version
+(`PLAYLIST_HISTORY` in `src/app/presets.js`) and keeps an edited one. Tests: an old Tour is refreshed on load, an
+edited one and a playlist with another name are kept, the Tour's timing, and the boot preset in `cfg-led.json` and
+`check-controller` (four mutations caught). The Tour's Power per preset average now weights its presets equally;
+the weighting itself is still tested with unequal durations. 137 tests pass.
+
+**Left open**
+- The pins and colour order on the real board and strip (Blocked, "Waiting for the controller").
+- Adding the section changed the config's fingerprint, so a layout saved in a browser by an earlier build is offered
+  (Restore) rather than restored.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

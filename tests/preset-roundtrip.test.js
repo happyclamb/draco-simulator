@@ -128,3 +128,14 @@ test('a retired sample in its old slot is replaced by the sample that took over 
   assert.strictEqual(got.n, 'Spiral');
   assert.deepStrictEqual(got, samples()['5'], 'the current Spiral sample');
 });
+
+test('a saved copy of an earlier Tour gets the current one; an edited Tour is kept', () => {
+  const old = { ps: [3, 4, 5, 6, 7], dur: [150, 120, 150, 120, 150], transition: 7, repeat: 0, end: 0 };   // before 2 min each
+  let doc = samples(); doc['8'].playlist = old;
+  assert.deepStrictEqual(stored(pageWith(doc))['8'], samples()['8'], 'the earlier built-in Tour is refreshed on load');
+  doc = samples(); doc['8'].playlist = Object.assign({}, old, { dur: [600, 600, 600, 600, 600] });   // the owner's own timing
+  assert.deepStrictEqual(stored(pageWith(doc))['8'].playlist.dur, [600, 600, 600, 600, 600], 'an edited Tour is the owner\'s');
+  doc = samples(); doc['9'] = { n: 'My tour', playlist: old };
+  assert.deepStrictEqual(stored(pageWith(doc))['9'].playlist, old, 'a playlist with another name is never touched');
+  assert.deepStrictEqual(samples()['8'].playlist.dur, [1200, 1200, 1200, 1200, 1200], 'the Tour: 2 minutes per preset');
+});
