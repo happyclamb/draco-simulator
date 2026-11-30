@@ -14,7 +14,7 @@
   const briOut = document.querySelector('output[for="bright"]');
   const showBri = () => { const b = sim.getState().bri; $('bright').value = b; briOut.textContent = Math.round(b / 2.55) + '%'; };
   // a new brightness starts a new peak in the Wiring tab: the peak is for this preset at this brightness
-  $('bright').oninput = () => { sim.applyState({ bri: parseInt($('bright').value, 10) }); showBri(); resetPowerPeak(); clearPresetPower('The brightness changed since the presets were measured.'); };
+  $('bright').oninput = () => { sim.applyState({ bri: parseInt($('bright').value, 10) }); showBri(); resetPowerPeak(); clearPresetPower('The brightness changed since the presets were measured.'); syncBriSave(); };
   $('internals').onchange = e => { state.internals = e.target.checked; applyView(); };
   $('poles').onchange = e => { state.poles = e.target.checked; applyView(); };
   $('guys').onchange = e => { state.guys = e.target.checked; applyView(); };
@@ -175,6 +175,39 @@
   const POWER = withoutNotes(SCULPTURE.power);
   const fmtA = a => a.toFixed(a < 10 ? 2 : 1);
   let pwFull = null, pwPeak = null, pwNext = 0;
+  // WLED's brightness limiter as the page simulates it (src/power.js limiterBri): off unless chosen here; not saved.
+  // "Recommended" is the per-output limiter with each output's max current from the Export tab
+  const limiter = { mode: /** @type {'off' | 'total' | 'output'} */ ('off'), maxMa: /** @type {number | number[]} */ (0) };
+  const recommendedCaps = () => recommendedLimits(M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), POWER).outputs.map(r => r.maxpwr);
+  const limiterLabel = () => Array.isArray(limiter.maxMa) ? 'recommended per output' : `${limiter.mode === 'total' ? 'total' : 'per output'}, ${limiter.maxMa} mA`;
+  const limiterDefault = mode => Math.min(65000, Math.round((mode === 'total' ? (POWER.supplyA === null ? POWER.boardMaxA : POWER.supplyA) : POWER.outputFuseA) * 1000));
+  // why a limited figure can still be over: WLED scales its whole estimate, which includes each LED's standby current
+  // that dimming doesn't reduce, so the LEDs settle a little above the limit
+  const LIMIT_OVERSHOOT = 'WLED’s limiter scales an estimate that includes each LED’s 1 mA standby, which dimming doesn’t reduce, ' +
+    'so it settles a little above its limit: set the limit lower.';
+  function limiterChanged() {
+    resetPowerPeak(); clearPresetPower('The limiter changed since the presets were measured.');
+    if (limiter.mode === 'off') $('pwAbl').textContent = '';
+  }
+  $('ablMode').onchange = () => {
+    const v = $('ablMode').value, rec = v === 'recommended';
+    limiter.mode = rec ? 'output' : /** @type {any} */ (v);
+    limiter.maxMa = rec ? recommendedCaps() : limiter.mode === 'off' ? 0 : limiterDefault(limiter.mode);
+    $('ablMa').value = limiter.mode === 'off' || rec ? '' : String(limiter.maxMa);
+    $('ablMa').placeholder = rec ? 'per output (Export tab)' : ''; $('ablMa').disabled = limiter.mode === 'off' || rec;
+    limiterChanged();
+  };
+  $('ablMa').oninput = () => {
+    const v = parseInt($('ablMa').value, 10);
+    if (v >= 0 && v <= 65000) { limiter.maxMa = v; limiterChanged(); }
+  };
+  // the limiter's dimming for each output this frame (255: none), for drawing; null when it's off
+  function limiterDimming(px) {
+    if (limiter.mode === 'off') return null;
+    const bri = sim.getState(), b = bri.on ? bri.bri : 0;
+    const ma = M.outputs.map(o => outputMilliamps(px, o.start, o.stop, b, POWER));
+    return limiterBri(ma, M.outputs.map(o => o.stop - o.start), limiter.mode, limiter.maxMa).bri;
+  }
   // the peak starts again from the next reading: on a new preset, a new brightness, or the Reset peak button
   function resetPowerPeak() { pwPeak = null; pwNext = 0; }
   $('pwReset').onclick = () => resetPowerPeak();
@@ -182,6 +215,7 @@
   function renderPowerTable() {
     const outs = M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop }));
     pwFull = fullWhitePower(outs, POWER); resetPowerPeak(); clearPresetPower('The layout changed since the presets were measured.');
+    if (Array.isArray(limiter.maxMa)) limiter.maxMa = recommendedCaps();   // new LED counts: new recommended caps
     const tb = document.querySelector('#pwTable tbody'); tb.innerHTML = '';
     pwFull.outputs.forEach((o, j) => {
       const tr = document.createElement('tr');
@@ -225,7 +259,15 @@
     if (!pwFull || now < pwNext) return;
     pwNext = now + 250;
     const st = sim.getState();
-    const est = powerEstimate(px, M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), st.on ? st.bri : 0, POWER);
+    const est = powerEstimate(px, M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), st.on ? st.bri : 0, POWER, limiter);
+    if (limiter.mode !== 'off') {
+      const dimmed = est.outputs.filter(o => o.limiterBri < 255);
+      $('pwAbl').textContent = !dimmed.length ? 'Limiter: not dimming anything now.'
+        : limiter.mode === 'total' ? `Limiter: every output dimmed to ${Math.round(dimmed[0].limiterBri / 255 * 100)}% now.`
+        : `Limiter now: ${dimmed.map(o => `${o.name} dimmed to ${Math.round(o.limiterBri / 255 * 100)}%`).join(', ')}.`;
+      const still = est.outputs.filter(o => o.overFuse && o.limiterBri < 255).map(o => o.name);
+      if (still.length || (est.overBoard && dimmed.length)) $('pwAbl').textContent += ` Still over after dimming: ${still.concat(est.overBoard ? ['the board total'] : []).join(', ')}. ${LIMIT_OVERSHOOT}`;
+    }
     if (!pwPeak) pwPeak = { amps: 0, outputs: est.outputs.map(() => 0) };
     pwPeak.amps = Math.max(pwPeak.amps, est.amps);
     const rows = document.querySelectorAll('#pwTable tbody tr');
@@ -259,7 +301,7 @@
     for (let x = item; x && !seen.has(x) && chain.length < 4; x = x.p.ps !== undefined ? presetList.find(y => String(y.id) === String(x.p.ps) && !y.p.playlist) : null) { seen.add(x); chain.unshift(x); }
     chain.forEach(x => sim.applyState(x.p));
     const st = sim.getState();
-    return powerOverRun(sim, outs, st.on ? st.bri : 0, POWER, PRESET_RUN);
+    return powerOverRun(sim, outs, st.on ? st.bri : 0, POWER, PRESET_RUN, limiter);
   }
   // a playlist: the highest peak of its presets, and their averages weighted by how long each plays (WLED's "dur",
   // tenths of a second, 100 when missing)
@@ -297,9 +339,11 @@
     const names = list => list.map(x => `“${x.item.n}”`).join(', ');
     const limit = POWER.supplyA === null ? `the Power-7’s ${POWER.boardMaxA} A total` : `the ${POWER.supplyA} A supply or the Power-7’s ${POWER.boardMaxA} A total`;
     const notes = [`Each preset ran for ${PRESET_RUN.seconds} s from the same seeded start, at the brightness it sets ` +
-      `(or the page’s, ${pageBri}, if it sets none).`];
+      `(or the page’s, ${pageBri}, if it sets none)` + (limiter.mode === 'off' ? ', with the limiter off.'
+        : `, with the limiter on (${limiterLabel()}): figures after it dims.`)];
     notes.push(overFuse.length ? `Over the ${POWER.outputFuseA} A fuse limit on an output: ${names(overFuse)}.` : `No preset goes over the ${POWER.outputFuseA} A fuse limit on any output.`);
-    notes.push(overTotal.length ? `Over ${limit}: ${names(overTotal)}; WLED’s brightness limiter would dim ${overTotal.length === 1 ? 'it' : 'them'}.` : `None goes over ${limit}.`);
+    notes.push(overTotal.length ? `Over ${limit}: ${names(overTotal)}` + (limiter.mode === 'off' ? `; WLED’s brightness limiter would dim ${overTotal.length === 1 ? 'it' : 'them'}.` : '.') : `None goes over ${limit}.`);
+    if (limiter.mode !== 'off' && (overFuse.length || overTotal.length)) notes.push(LIMIT_OVERSHOOT);
     if (measured.some(x => x.item.p.playlist)) notes.push('A playlist shows the highest peak of its presets and their average weighted by how long each one plays.');
     $('ppNote').textContent = notes.join(' ');
   }

@@ -98,6 +98,7 @@ td.over,.totals b.over{color:var(--err); font-weight:700}
 #reelTable tr.offcut td{color:var(--muted); border-bottom:2px solid var(--line)}
 textarea{width:100%; height:130px; margin-top:10px; font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color:var(--ink); background:var(--field); border:1px solid var(--line); border-radius:9px; padding:8px; resize:vertical; white-space:pre; overflow:auto}
+.btn:disabled{opacity:.45; cursor:default}
 .btns{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
 .btn{appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-weight:600; border-radius:9px; padding:7px 12px; cursor:pointer}
 .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent}
@@ -196,6 +197,9 @@ textarea.tall{height:240px}
         <div class="totals"><div><b id="pwNow">0</b><span>A now</span></div><div><b id="pwPeak">0</b><span>A peak, this preset</span></div><div><b id="pwFull">0</b><span>A at full white</span></div></div>
         <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th></tr></thead><tbody></tbody></table>
         <div class="btns"><button class="btn" id="pwReset">Reset peak</button></div>
+        <div class="row"><label for="ablMode" data-tip="WLED’s automatic brightness limiter (LED preferences). Total: WLED’s “Maximum current” for the whole controller; it keeps 120 mA for the ESP32 and dims every output by the same amount when the estimate is over the rest. Per output: each output gets its own limit (less a share of the 120 mA) and only the outputs over it are dimmed. Recommended: per output, with each output’s max current from the Export tab. Off here by default; the preview and these figures then show the LEDs undimmed.">Limiter</label><select id="ablMode"><option value="off">Off</option><option value="total">Total</option><option value="output">Per output</option><option value="recommended">Recommended</option></select><span></span></div>
+        <div class="row"><label for="ablMa" data-tip="The limit in milliamps, as entered in WLED: the total, or each output’s. It starts at the power supply (or the Power-7’s 50 A if none is chosen) for Total, and at the fuse limit for Per output.">Limit</label><input type="number" id="ablMa" min="0" max="65000" step="100" disabled><span>mA</span></div>
+        <p class="note" id="pwAbl"></p>
         <p class="note" id="pwNote"></p>
       </div>
       <div class="group">
@@ -237,6 +241,7 @@ textarea.tall{height:240px}
         <div class="now"><b id="nowName">Nothing running</b><span id="nowSub"></span></div>
         <div class="presets" id="presetList"></div>
         <div class="row"><label for="bright">Brightness</label><input type="range" id="bright" min="1" max="255" step="1" value="128"><output for="bright"></output></div>
+        <div class="btns"><button class="btn" id="briSave" disabled data-tip="Writes this brightness into the running preset’s &quot;bri&quot;, like re-saving the preset in WLED. The slider alone only changes what’s lit now: the next time the preset runs, here or on the controller, it starts at the brightness it saved. The Wiring tab’s Power per preset uses the saved brightness.">Save brightness to preset</button></div>
         <div class="row"><label for="fxSpeed">Speed</label><input type="range" id="fxSpeed" min="0" max="255" step="1" value="128"><output for="fxSpeed"></output></div>
         <p class="note" id="fxSpeedNote" hidden></p>
       </div>
@@ -293,7 +298,7 @@ textarea.tall{height:240px}
       </div>
       <div class="group">
         <h2>Outputs</h2>
-        <table id="exOutTable"><thead><tr><th>Output</th><th class="num">Start</th><th class="num">LEDs</th><th class="num">Max fps</th></tr></thead><tbody></tbody></table>
+        <table id="exOutTable"><thead><tr><th>Output</th><th class="num">Start</th><th class="num">LEDs</th><th class="num" data-tip="WLED’s “LED current” for the output, in mA per LED: Custom, this value (255 is WLED’s WS2815 setting). It must match the estimate’s for the limiter to work from the same figures.">LED mA</th><th class="num" data-tip="WLED’s “Max current” for the output, in mA, with “Use per-output limiter” ticked: the highest that keeps the output within its fuse once the limiter has dimmed it.">Max mA</th><th class="num">Max fps</th></tr></thead><tbody></tbody></table>
         <p class="note" id="exOutNote"></p>
       </div>
       <div class="group">

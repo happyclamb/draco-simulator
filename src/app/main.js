@@ -15,6 +15,9 @@
       simOut[p * 3] = WLED.R(c) / 255; simOut[p * 3 + 1] = WLED.G(c) / 255; simOut[p * 3 + 2] = WLED.B(c) / 255;
     }
     for (let i = 0; i < led.length; i++) led[i] = simOut[i] * k;
+    // WLED's brightness limiter, if it's on: each output dimmed as the controller would
+    const abl = limiterDimming(physical);
+    if (abl) M.outputs.forEach((o, j) => { if (abl[j] < 255) for (let i = o.start * 3; i < o.stop * 3; i++) led[i] *= abl[j] / 255; });
     if (state.identify) {
       const idf = state.identify, pulse = 0.7 + 0.3 * Math.sin(phase * 4);
       for (let i = 0; i < n; i++) {

@@ -128,7 +128,7 @@
     clearPresetPower('The presets changed since they were measured.');
     const pls = presetList.filter(x => x.p.playlist).length;
     st.textContent = presetList.length ? `${presetList.length} preset${presetList.length === 1 ? '' : 's'} loaded${pls ? `, ${pls} of them playlist${pls === 1 ? '' : 's'}` : ''}. Tap one to run it.` : 'Paste presets to run them on the model.';
-    renderPresetButtons();
+    renderPresetButtons(); syncBriSave();
     const still = presetList.find(x => x.id === activeId);
     if (keepActive && still) runPreset(still.id);
     else if (presetList.length) {
@@ -185,7 +185,7 @@
     showingId = item.id;
     state.identify = null;
     document.querySelectorAll('#wireTable tbody tr, #mapTable tbody tr').forEach(r => r.setAttribute('aria-pressed', 'false'));
-    showBri(); syncSpeed(); renderPresetButtons(); renderNow();
+    showBri(); syncSpeed(); syncBriSave(); renderPresetButtons(); renderNow();
   }
   function rerunActive() {
     if (activeId === null) return;

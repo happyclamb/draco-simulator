@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { SRC } = require('./harness');
 
-const P = new Function(fs.readFileSync(path.join(SRC, 'power.js'), 'utf8') + '\nreturn { outputMilliamps, powerEstimate, fullWhitePower, longestTube, freeEndGap, powerOverRun };')();
+const P = new Function(fs.readFileSync(path.join(SRC, 'power.js'), 'utf8') + '\nreturn { outputMilliamps, powerEstimate, fullWhitePower, longestTube, freeEndGap, powerOverRun, limiterBri, recommendedLimits };')();
 const cfg = (over = {}) => Object.assign({ volts: 12, model: 'spec', mAPerLed: 25, standbyMa: 1, colourGamma: 2.2, outputFuseA: 10, boardMaxA: 50, supplyA: null }, over);
 const frame = (n, c) => new Uint32Array(n).fill(c);
 
@@ -18,9 +18,11 @@ test('WLED\'s normal model: channel sum × mA per LED ÷ 765, plus standby, in w
 });
 
 test('brightness is applied linearly after colour gamma, as WLED does (color_fade, video mode)', () => {
-  // 255 at brightness 128: (255 * 128 + 127) >> 8 = 32767 >> 8 = 127, +1 because it's above a quarter of the brightest
-  // channel = 128
-  assert.strictEqual(P.outputMilliamps(frame(10, 0xFFFFFF), 0, 10, 128, cfg()), Math.floor(10 * 3 * 128 * 25 / 765) + 10);
+  // 255 at brightness 128: (255 * 128 + 127) >> 8 = 32767 >> 8 = 127, then | 1 because it's above a quarter of the
+  // brightest channel: still 127 (WLED's color_fade ORs the bit in; it doesn't add 1)
+  assert.strictEqual(P.outputMilliamps(frame(10, 0xFFFFFF), 0, 10, 128, cfg()), Math.floor(10 * 3 * 127 * 25 / 765) + 10);
+  // 255 at brightness 129: 32894 >> 8 = 128, | 1 = 129
+  assert.strictEqual(P.outputMilliamps(frame(10, 0xFFFFFF), 0, 10, 129, cfg()), Math.floor(10 * 3 * 129 * 25 / 765) + 10);
   assert.strictEqual(P.outputMilliamps(frame(10, 0xFFFFFF), 0, 10, 0, cfg()), 10, 'brightness 0: standby only');
   // 128 gamma-corrected at 2.2: round((128 / 255) ^ 2.2 * 255) = 56
   assert.strictEqual(P.outputMilliamps(frame(1, 0x808080), 0, 1, 255, cfg()), Math.floor(3 * 56 * 25 / 765) + 1, 'mid grey after gamma');
@@ -58,6 +60,44 @@ test('over a run: every frame counted, peak and average per output and in total,
   assert.strictEqual(+r.peak.toFixed(3), 8); assert.strictEqual(+r.avg.toFixed(3), 4.25);
   assert.deepStrictEqual([r.overBoard, r.overSupply], [true, false]);
   assert.strictEqual(+r.peakWatts.toFixed(1), 96);
+});
+
+test('the limiter (WLED\'s ABL): total dims every output alike, per output only those over; figures re-estimated after', () => {
+  // two outputs at full white: 300 LEDs = 7800 mA, 200 LEDs = 5200 mA
+  const outs = [{ name: 'A', start: 0, stop: 300 }, { name: 'B', start: 300, stop: 500 }], px = frame(500, 0xFFFFFF);
+  assert.deepStrictEqual(P.limiterBri([7800, 5200], [300, 200], 'off', 0), { bri: [255, 255], usedMa: 0 });
+  // total 10000 mA: 120 kept for the ESP32, 9880 * 255 / 13000 + 1 = 194, for both; WLED then reports its limit
+  assert.deepStrictEqual(P.limiterBri([7800, 5200], [300, 200], 'total', 10000), { bri: [194, 194], usedMa: 9880 });
+  // per output 6000 mA: 60 each for the ESP32, so A is limited to 5940: 5940 * 255 / 7800 + 1 = 195; B is under
+  assert.deepStrictEqual(P.limiterBri([7800, 5200], [300, 200], 'output', 6000), { bri: [195, 255], usedMa: 5940 + 5200 });
+  const r = P.powerEstimate(px, outs, 255, cfg(), { mode: 'output', maxMa: 6000 });
+  assert.deepStrictEqual(r.outputs.map(o => o.limiterBri), [195, 255]);
+  // A's LEDs at 195 of 255: each channel (255 * 195 + 127) >> 8 = 194, | 1 = 195, so 300 * 3 * 195 * 25 / 765 + 300
+  assert.strictEqual(r.outputs[0].amps, (Math.floor(300 * 3 * 195 * 25 / 765) + 300) / 1000);
+  assert.strictEqual(r.outputs[1].amps, 5.2, 'B undimmed');
+  assert.ok(r.outputs[0].amps > 5.94, 'the dimmed output settles above its limit: the standby current isn\'t dimmed');
+  assert.deepStrictEqual(P.powerEstimate(px, outs, 255, cfg(), { mode: 'off', maxMa: 0 }), P.powerEstimate(px, outs, 255, cfg()), 'off: as without');
+});
+
+test('recommended WLED settings: the highest max current that keeps each output within its fuse once dimmed', () => {
+  // A (500 LEDs, 13 A at full white) is over a 10 A fuse; B (200 LEDs, 5.2 A) isn't
+  const outs = [{ name: 'A', start: 0, stop: 500 }, { name: 'B', start: 500, stop: 700 }], p = cfg();
+  const r = P.recommendedLimits(outs, p), white = frame(700, 0xFFFFFF);
+  assert.strictEqual(r.ledma, 25); assert.deepStrictEqual(r.outputs.map(o => o.ledma), [25, 25]);
+  assert.deepStrictEqual([r.outputs[1].maxpwr, r.outputs[1].dims], [10000, false], 'B keeps the fuse figure: it never reaches it');
+  const a = r.outputs[0]; assert.ok(a.dims && a.maxpwr < 10000, `A is capped below the fuse (${a.maxpwr} mA)`);
+  // what WLED would do with A's cap, and with one mA more
+  const after = cap => {
+    const ma = outs.map(o => P.outputMilliamps(white, o.start, o.stop, 255, p));
+    const b = P.limiterBri(ma, [500, 200], 'output', [cap, 10000]).bri[0];
+    return P.outputMilliamps(white, 0, 500, 255, p, b);
+  };
+  assert.ok(after(a.maxpwr) <= 10000, `at ${a.maxpwr} mA, A draws ${after(a.maxpwr)} mA`);
+  assert.ok(after(a.maxpwr + 1) > 10000, `one more mA and it's over (${after(a.maxpwr + 1)} mA): this is the highest that fits`);
+  assert.ok(after(10000) > 10000, 'the fuse figure itself would leave it over (the overshoot)');
+  assert.strictEqual(a.limited, after(a.maxpwr) / 1000);
+  assert.strictEqual(+r.limited.toFixed(3), +(a.limited + 5.2).toFixed(3));
+  assert.strictEqual(P.recommendedLimits(outs, cfg({ model: 'ws2815' })).ledma, 255, 'WLED\'s WS2815 setting is 255');
 });
 
 // ---- the Wiring tab's Power section ----
@@ -218,4 +258,130 @@ test('a playlist takes its highest peak from any of its presets; a preset withou
   const half = row(10).peak / row(1).peak;
   assert.ok(half > 0.48 && half < 0.55, `without "bri", white runs at the page's 128 (${(half * 100).toFixed(0)}% of full)`);
   assert.match(p.$('ppNote').textContent, /or the page’s, 128, if it sets none/);
+});
+
+// ---- the limiter on the page ----
+const setLimiter = (p, mode, ma) => {
+  p.$('ablMode').value = mode; p.fire(p.$('ablMode'), 'change');
+  if (ma !== undefined) { p.$('ablMa').value = String(ma); p.fire(p.$('ablMa'), 'input'); }
+};
+const outputColours = (p, o) => Array.from(p.ledColours().slice(o.start * 3, o.stop * 3));
+
+test('the limiter is off by default and starts from the config\'s limits', () => {
+  const p = loadPage();
+  assert.strictEqual(p.$('ablMode').value, 'off'); assert.ok(p.$('ablMa').disabled);
+  setLimiter(p, 'total'); assert.strictEqual(p.$('ablMa').value, String((POWER.supplyA === null ? POWER.boardMaxA : POWER.supplyA) * 1000));
+  setLimiter(p, 'output'); assert.strictEqual(p.$('ablMa').value, String(POWER.outputFuseA * 1000));
+  assert.ok(!p.$('ablMa').disabled);
+});
+
+test('per output, the limiter dims only the outputs over their limit, on the model and in the figures', () => {
+  const p = loadPage();
+  p.runPreset('Full white'); p.frames(20);
+  const tail = OUTS.find(o => o.name === 'Tail tube'), head = OUTS.find(o => o.name === 'Head tube');
+  const tailBefore = outputColours(p, tail), headBefore = outputColours(p, head), before = amps(p.$('pwNow'));
+  setLimiter(p, 'output'); p.frames(20);
+  const tailCell = rows(p)[OUTS.indexOf(tail)][2];
+  // the Tail (about 14 A at full white) is dimmed by WLED's rule; the Head (under 10 A) isn't
+  const ma = OUTS.map(o => P.outputMilliamps(frame(OUTS[OUTS.length - 1].stop, 0xFFFFFF), o.start, o.stop, 255, POWER));
+  const want = P.limiterBri(ma, OUTS.map(o => o.stop - o.start), 'output', POWER.outputFuseA * 1000).bri[OUTS.indexOf(tail)];
+  assert.ok(want < 255);
+  const ratio = outputColours(p, tail)[0] / tailBefore[0];
+  assert.ok(Math.abs(ratio - want / 255) < 0.005, `the Tail is drawn at ${(ratio * 100).toFixed(1)}%, WLED dims it to ${(want / 255 * 100).toFixed(1)}%`);
+  assert.deepStrictEqual(outputColours(p, head), headBefore, 'the Head is drawn as before');
+  assert.ok(amps(tailCell) < 10.5 && amps(p.$('pwNow')) < before, `figures after dimming (Tail ${tailCell.textContent})`);
+  assert.match(p.$('pwAbl').textContent, new RegExp(`Tail tube dimmed to ${Math.round(want / 255 * 100)}%`));
+  assert.match(p.$('pwAbl').textContent, /Still over after dimming: Tail tube\. .*standby/, 'it says why the Tail is still a little over');
+  setLimiter(p, 'off'); p.frames(20);
+  assert.deepStrictEqual(outputColours(p, tail), tailBefore, 'off again: drawn as before'); assert.strictEqual(p.$('pwAbl').textContent, '');
+});
+
+test('total, the limiter dims every output alike; per-preset figures follow it and a change clears them', async () => {
+  const p = loadPage();
+  p.runPreset('Full white'); p.frames(20);
+  const head = OUTS.find(o => o.name === 'Head tube'), headBefore = outputColours(p, head)[0];
+  setLimiter(p, 'total', 40000); p.frames(20);
+  // 52 A at full white, 39880 mA left after the ESP32: 39880 * 255 / estimate + 1
+  const ma = OUTS.map(o => P.outputMilliamps(frame(OUTS[OUTS.length - 1].stop, 0xFFFFFF), o.start, o.stop, 255, POWER));
+  const want = P.limiterBri(ma, OUTS.map(o => o.stop - o.start), 'total', 40000).bri[0];
+  assert.ok(Math.abs(outputColours(p, head)[0] / headBefore - want / 255) < 0.005, 'the Head is dimmed too');
+  assert.match(p.$('pwAbl').textContent, new RegExp(`every output dimmed to ${Math.round(want / 255 * 100)}%`));
+  assert.ok(amps(p.$('pwNow')) < 41, `about 40 A now (${p.$('pwNow').textContent})`);
+  const limited = await measure(p);
+  assert.ok(limited[0].peak < 41, `Full white measured after the limiter (${limited[0].peak} A)`);
+  assert.match(p.$('ppNote').textContent, /limiter on \(total, 40000 mA\)/);
+  setLimiter(p, 'total', 30000);
+  assert.ok(p.$('ppTable').hidden); assert.match(p.$('ppNote').textContent, /limiter changed/);
+});
+
+// ---- recommended settings on the page ----
+const { ledSettings } = require('../tools/gen-controller-files');
+
+test('the Export tab lists the recommended LED current and max current for each output', () => {
+  const p = loadPage(), rec = ledSettings();
+  const cells = [...p.doc.querySelectorAll('#exOutTable tbody tr')].map(r => [...r.children].map(c => c.textContent));
+  assert.deepStrictEqual(cells.map(c => [c[3], c[4]]), rec.outputs.map(o => [String(o.ledma), String(o.maxpwr)]));
+  const tail = rec.outputs.find(o => o.name === 'Tail tube');
+  assert.ok(tail.dims && tail.maxpwr < 10000, 'the Tail is the one capped below its fuse');
+  const note = p.$('exOutNote').textContent;
+  assert.match(note, /Use per-output limiter/);
+  assert.ok(note.includes(`its max current is ${tail.maxpwr} mA`), note);
+  assert.match(note, new RegExp(`full white draws ${rec.limited.toFixed(1)} A in all, within`));
+});
+
+test('the Recommended limiter keeps every output within its fuse at full white', () => {
+  const p = loadPage();
+  p.runPreset('Full white'); p.frames(20);
+  setLimiter(p, 'recommended'); p.frames(20);
+  assert.ok(p.$('ablMa').disabled);
+  rows(p).forEach(cells => assert.ok(!cells[2].classList.contains('over') && amps(cells[2]) <= POWER.outputFuseA, `${cells[0].textContent}: ${cells[2].textContent}`));
+  assert.match(p.$('pwAbl').textContent, /Tail tube dimmed to/); assert.doesNotMatch(p.$('pwAbl').textContent, /Still over/);
+});
+
+test('"Save brightness to preset" writes the slider into the running preset, and the per-preset figures follow it', async () => {
+  const p = loadPage(), btn = p.$('briSave'), bright = p.$('bright');
+  p.runPreset('Full white');
+  assert.ok(btn.disabled, 'nothing to save: the slider shows the preset\'s own brightness');
+  assert.strictEqual(btn.textContent, 'Save 100% to “Full white”');
+  const full = (await measure(p)).find(r => r.name === '1: Full white');
+
+  bright.value = '25'; p.fire(bright, 'input');
+  assert.ok(!btn.disabled); assert.strictEqual(btn.textContent, 'Save 10% to “Full white”');
+  await measure(p);   // still at the preset's saved brightness
+  btn.click();
+  assert.ok(p.$('ppTable').hidden, 'saving clears the measured figures'); assert.match(p.$('ppNote').textContent, /presets changed/);
+  assert.ok(btn.disabled, 'saved: nothing left to save');
+  const saved = JSON.parse(p.$('psText').value);
+  assert.strictEqual(saved['1'].bri, 25, 'in the JSON box');
+  assert.strictEqual(JSON.parse(p.w.localStorage.getItem('sculpture-preview-presets-v1'))['1'].bri, 25, 'and in the browser\'s storage');
+  assert.strictEqual(saved['2'].bri, 190, 'other presets keep theirs');
+  assert.match(p.$('psStatus').textContent, /Brightness 25 \(10%\) saved into “Full white”/);
+
+  const dim = (await measure(p)).find(r => r.name === '1: Full white');
+  assert.ok(dim.peak > 0 && dim.peak < full.peak * 0.15, `measured at the saved brightness: ${dim.peak} A, was ${full.peak} A`);
+
+  // the slider alone, as in WLED, changes only what's lit now: running the preset again restores what it saved
+  bright.value = '200'; p.fire(bright, 'input');
+  p.runPreset('Section colours'); p.runPreset('Full white');
+  assert.strictEqual(bright.value, '25');
+
+  // a JSON error in the box: nothing is saved, and the preset keeps its brightness
+  bright.value = '60'; p.fire(bright, 'input');
+  p.$('psText').value = '{ not json'; p.fire(p.$('psText'), 'input');
+  await new Promise(r => setTimeout(r, 450));
+  btn.click();
+  assert.match(p.$('psStatus').textContent, /Fix the JSON error first, then the brightness can be saved/);
+  p.runPreset('Section colours'); p.runPreset('Full white');
+  assert.strictEqual(bright.value, '25', 'the refused save didn\'t change the preset');
+});
+
+test('"Save brightness to preset" saves into a playlist\'s current preset, and is off with no preset running', () => {
+  const presets = { '0': {}, '1': { n: 'Only', on: true, ledmap: 0, seg: [{ id: 0, start: 0, stop: 10, fx: 0 }] },
+    '2': { n: 'List', playlist: { ps: [1], dur: [100] } } };
+  const p = loadPage({ storage: { 'sculpture-preview-presets-v1': JSON.stringify(presets) } });
+  p.runPreset('List');
+  assert.ok(!p.$('briSave').disabled, 'a preset with no "bri" can have one saved');
+  assert.match(p.$('briSave').textContent, /to “Only”$/, 'the playlist\'s step, not the playlist');
+  const q = loadPage({ storage: { 'sculpture-preview-presets-v1': '{}' } });
+  assert.ok(q.$('briSave').disabled); assert.strictEqual(q.$('briSave').textContent, 'Save brightness to preset');
 });

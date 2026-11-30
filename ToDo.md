@@ -8,7 +8,7 @@ Items that can be done now come first, in the order to do them. Work that's wait
 is under **Blocked** at the end, grouped by what it's waiting for. Finished items move to `Implemented.md`, keeping
 their numbers.
 
-## 1–9. Done — see `Implemented.md`
+## 1–10. Done — see `Implemented.md`
 
 1. Make engine output reproducible
 2. Talk to the engine only through WLED's JSON API
@@ -19,47 +19,7 @@ their numbers.
 7. Sample presets look effects up by name
 8. Presets survive a round trip between the page and the controller
 9. The layout config survives a round trip between the page and the repo
-
-## 10. Power consumption estimate
-
-The strip's spec sheet gives 18 W/m at 60 LEDs/m, 12 V: 0.3 W, 25 mA per LED at full white (see Hardware facts in
-CLAUDE.md). With WLED's 1 mA standby per LED, today's estimated counts (2,000 LEDs with the Tail at 124", strips
-to 1" from each hub's plywood face, hubs 15/16/14/13") give 52.0 A at full white, the Tail output alone (543 LEDs) 14.1 A. Parts 1 and 2 are done (see `Implemented.md`): the Wiring tab shows now, peak and full-white amps
-per output and in total, and measures every preset's peak and average over a seeded 30 s run.
-
-The Power-7's limits (CLAUDE.md, Hardware facts) make two cases matter at full white: the Tail tube (about 14.4 A) is
-over one output's 10 A fuse maximum, and the whole sculpture (about 52.0 A) is over the board's 50 A total and the
-suggested 50 A supply. Each output stays on one Power-7 terminal (owner, 2026-11-29): the Tail won't be split; it
-will likely be shortened to get under the limit, and the Wiring tab's power note now says how short (88" or less
-today, from 124"), or how far its strips could stop from the tip instead (37"). WLED's brightness limiter covers the
-board total.
-
-- [x] Read WLED's power code first (`bus_manager.cpp`, now in `npm run fetch-wled`): estimate and limiter (part 1)
-- [x] Power settings in `src/sculpture.json` (volts, model, mA per LED, standby, fuse limit, board total, supply),
-      checked like the rest (part 1)
-- [x] Each output on one terminal; for an output over the fuse limit, the power note gives the longest its tube can
-      be (`longestTube` in `src/power.js`, tested by rebuilding the model at that length)
-- [ ] Still to add: which Power-7 terminal feeds which output (once the board's in hand), wire gauge and run lengths
-- [x] Current per frame for each Octa output and in total, using WLED's model (part 1). Decided to compute it from
-      the engine's physical output in `src/power.js`, like WLED's bus layer does after the ledmap, so the engine
-      interface didn't need to change
-- [ ] Simulate WLED's brightness limiter so the preview dims as the controller will (`applyABL` in
-      `bus_manager.cpp`: per output, or a total cap minus 120 mA for the ESP32); off by default, so
-      `engine-frames.json` and `page-frames.json` don't change
-- [x] Page: live amps per output and in total, the peak since the preset started, and full white, flagged against
-      the fuse, the board and the supply, with a note saying what to do (part 1)
-- [x] Peak and average for every preset over a fixed seeded run, listed together, with presets over a limit flagged
-      (part 2, Wiring tab "Power per preset")
-- [ ] Voltage drop along each output at the estimated peak current, with power injected at the hubs only (owner,
-      2026-11-29): a 12V feed reaches every hub, and each tube is powered from the hub at one or both of its ends, with
-      no injection partway along a tube.
-      Wire gauge isn't decided: suggest a gauge per run instead of assuming one. The Tail tube (552 LEDs, fed only from
-      Hub 4) is the first case to check
-- [ ] Export: recommended WLED LED settings per output (mA per LED and a current cap); `check-controller` compares
-      them with `cfg.json`'s `ledma` and `maxpwr`
-- [x] Tests: full white on a known count gives the expected amps (part 1, `tests/power.test.js`)
-- [ ] Tests: the limiter matches WLED's code for a few cases (compiled from WLED's source like
-      `tests/wled-reference.test.js`, if practical); each proven by breaking it
+10. Power consumption estimate (parts 1–4: figures, per preset, the brightness limiter, recommended WLED settings)
 
 ## 11. Push and pull files to and from the controller
 
@@ -104,8 +64,8 @@ The controller hasn't been bought yet (2026-11-29).
 - [ ] The fuse fitted on each Power-7 terminal: ATO blade, 10 A at most (QuinLED). The as-shipped value isn't
       published; record what's fitted, and which terminal feeds which tube or hub (the Power-7 ports guide on
       quinled.info shows the terminals)
-- [ ] Wire gauge: not decided (2026-11-29); item 10 suggests one per run. Run lengths from the supply to the Octa and
-      to each hub's injection point are still needed
+- [ ] Wire gauge: not decided (2026-11-29). Run lengths from the supply to the Octa and to each hub's injection point
+      are still needed
 
 ## Waiting for real measurements from the build
 

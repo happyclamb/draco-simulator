@@ -41,7 +41,7 @@ test('ledmap files are what WLED expects: only "n" and "map", every LED exactly 
 // ---- checking files downloaded from the real controller (tools/check-controller.js) ----
 const os = require('os');
 const { checkController, DEFAULT_DIR } = require('../tools/check-controller');
-const { outputs } = require('../tools/gen-controller-files');
+const { outputs, ledSettings } = require('../tools/gen-controller-files');
 
 // a controller folder that matches: the generated ledmaps, a cfg.json with the Wiring tab's outputs, a preset
 const tmpDirs = [];
@@ -51,8 +51,9 @@ function goodController() {
   tmpDirs.push(dir);
   fs.writeFileSync(path.join(dir, 'ledmap.json'), files['ledmap.json']);
   fs.writeFileSync(path.join(dir, 'ledmap1.json'), files['ledmap1.json']);
-  const ins = outputs().map(o => ({ start: o.start, len: o.len, pin: [16], order: 0, rev: false, skip: 0, type: 22 }));
-  fs.writeFileSync(path.join(dir, 'cfg.json'), JSON.stringify({ hw: { led: { total: ins.reduce((a, b) => a + b.len, 0), ins } } }));
+  const rec = ledSettings().outputs;
+  const ins = outputs().map((o, j) => ({ start: o.start, len: o.len, pin: [16], order: 0, rev: false, skip: 0, type: 22, ledma: rec[j].ledma, maxpwr: rec[j].maxpwr }));
+  fs.writeFileSync(path.join(dir, 'cfg.json'), JSON.stringify({ hw: { led: { total: ins.reduce((a, b) => a + b.len, 0), maxpwr: 0, ins } } }));
   fs.writeFileSync(path.join(dir, 'presets.json'), JSON.stringify({ 0: {}, 1: { n: 'A', ledmap: 0, seg: [{ id: 0 }] } }));
   return dir;
 }
@@ -77,6 +78,23 @@ test('controller check reports each kind of mismatch', () => {
   assert.match(p, /cfg\.json: output 7 skips 1 LED/);
   assert.match(p, /cfg\.json: hw\.led\.total is 5/);
   assert.match(p, /presets\.json: preset 2 \(No map\) doesn't set "ledmap"/);
+});
+
+test('controller check reports brightness limiter settings that differ from the Export tab\'s', () => {
+  const dir = goodController(), rec = ledSettings().outputs, tail = rec.findIndex(o => o.name === 'Tail tube');
+  edit(dir, 'cfg.json', d => {
+    d.hw.led.maxpwr = 50000;                                  // the total limiter
+    d.hw.led.ins[0].ledma = 55;                               // WLED's default, not the strip's 25
+    d.hw.led.ins[1].maxpwr = 0;                               // limiter off for it
+    d.hw.led.ins[tail].maxpwr = rec[tail].maxpwr + 1;        // one over the cap that fits the fuse
+    d.hw.led.ins[2].maxpwr = rec[2].maxpwr - 500;             // lower is fine
+  });
+  const p = checkController(dir).problems;
+  assert.strictEqual(p.length, 4, p.join('\n'));
+  assert.match(p[0], /hw\.led\.maxpwr is 50000 mA, WLED's total limiter/);
+  assert.match(p[1], /output 1 \(Head tube\) LED current is 55 mA, the estimate uses 25 mA/);
+  assert.match(p[2], /output 2 \(Body 1 tube\) has no max current/);
+  assert.ok(p[3].includes(`output ${tail + 1} (Tail tube) max current is ${rec[tail].maxpwr + 1} mA, over the ${rec[tail].maxpwr} mA`), p[3]);
 });
 
 test('files downloaded into controller/ match what this repo generates', { skip: !fs.existsSync(DEFAULT_DIR) && 'no controller/ folder yet' }, () => {
