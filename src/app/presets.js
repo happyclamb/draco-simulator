@@ -59,7 +59,8 @@
   // the same for the sample playlists, which have no segments to fingerprint: every earlier built-in version, as the
   // JSON text of its "playlist". Append-only, like SAMPLE_HISTORY.
   const PLAYLIST_HISTORY = {
-    Tour: ['{"ps":[3,4,5,6,7],"dur":[150,120,150,120,150],"transition":7,"repeat":0,"end":0}']
+    Tour: ['{"ps":[3,4,5,6,7],"dur":[150,120,150,120,150],"transition":7,"repeat":0,"end":0}',
+      '{"ps":[3,4,5,6,7],"dur":[1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}']
   };
 
   function samplePresets() {
@@ -120,7 +121,7 @@
         return { n: 'Fire tubes, flame-tip hubs', ledmap: 0, on: true, bri: 200, seg: [...segs, ...clear(segs.length)] };
       })(),
       '7': { n: 'Aurora colourwaves', ledmap: 0, on: true, bri: 190, seg: per(x => ({ fx: fxId('Colorwaves'), sx: 70, ix: 128, pal: palId('Aurora') })) },
-      '8': { n: 'Tour', playlist: { ps: [3, 4, 5, 6, 7], dur: [1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } }
+      '8': { n: 'Tour', playlist: { ps: [4, 5, 6, 7, 3], dur: [1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } }
     };
   }
 
@@ -142,10 +143,12 @@
     }
   }
 
-  // the preset that runs when presets load: number 4 (Rainbow down the chain in the samples) if it's there and isn't a
-  // playlist, else the first that isn't a playlist
+  // the preset that runs when presets load: the controller's boot preset (sculpture.json's controller.bootPreset, the
+  // Tour), as the controller starts; without one, number 4 (Rainbow down the chain in the samples) if it's there and
+  // isn't a playlist, else the first that isn't a playlist
   const DEFAULT_PRESET = 4;
-  const defaultPreset = () => presetList.find(x => x.id === DEFAULT_PRESET && !x.p.playlist) || presetList.find(x => !x.p.playlist) || presetList[0];
+  const defaultPreset = () => (CTL.bootPreset !== null && presetList.find(x => String(x.id) === String(CTL.bootPreset))) ||
+    presetList.find(x => x.id === DEFAULT_PRESET && !x.p.playlist) || presetList.find(x => !x.p.playlist) || presetList[0];
 
   function renderPresetButtons() {
     const box = $('presetList'); box.innerHTML = '';
@@ -267,7 +270,7 @@
     const off = segs.filter(s => known[s.n] &&(known[s.n][0] !== s.start || known[s.n][1] !== s.stop));
     if (off.length) {
       const e = off[0], k = known[e.n];
-      notes.unshift(`This preset doesn’t match the current wiring and ledmap. ${e.n} runs ${e.start}–${e.stop} here but is ${k[0]}–${k[1]} now${off.length > 1 ? `, and ${off.length - 1} other segment${off.length > 2 ? 's are' : ' is'} off too` : ''}. Tap “Update numbering” to fix it, or “Replace with sample presets”.`);
+      notes.unshift(`This preset doesn’t match the current wiring and ledmap. ${e.n} runs ${e.start}–${e.stop} here but is ${k[0]}–${k[1]} now${off.length > 1 ? `, and ${off.length - 1} other segment${off.length > 2 ? 's are' : ' is'} off too` : ''}. Its segments are renumbered automatically when their names match a part of the sculpture; fix the others in the box, or Revert.`);
     }
     if (approx.size) notes.push(`Not ported to the preview yet: ${[...approx].join(', ')}. Those segments show their colours or palette instead of the animation.`);
     // the engine (like WLED) cuts such segments short, so check the end the preset itself asked for

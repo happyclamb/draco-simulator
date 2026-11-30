@@ -221,7 +221,7 @@ test('every preset is measured over the same seeded run: full white matches, a p
   assert.strictEqual(full.top, `${worst.name}, ${worst.amps.toFixed(1)} A`); assert.ok(full.topOver, 'its busiest output is over the fuse');
   const drift = rows.find(r => r.name === '3: Drifting sections');
   assert.ok(drift.avg < drift.peak * 0.9, `a changing preset averages below its peak (${drift.avg} of ${drift.peak} A)`);
-  // the Tour (slots 3-7, 2 minutes each): its presets' highest peak, their duration-weighted average (equal weights
+  // the Tour (slots 4-7 then 3, 2 minutes each): its presets' highest peak, their duration-weighted average (equal weights
   // here; the weighting itself is checked with unequal ones below)
   const tour = rows.find(r => r.name === '8: Tour (playlist)'), parts = [3, 4, 5, 6, 7].map(n => rows.find(r => r.name.startsWith(n + ':')));
   assert.strictEqual(tour.peak, Math.max(...parts.map(r => r.peak)));
@@ -242,7 +242,7 @@ test('the per-preset table is cleared when the brightness, the layout or the pre
   await new Promise(r => setTimeout(r, 300)); p.frames(2);   // the Layout tab rebuilds after a short delay
   assert.ok(p.$('ppTable').hidden); assert.match(p.$('ppNote').textContent, /layout changed/);
   await measure(p);
-  p.$('psSample').click();
+  p.$('psRevert').click();
   assert.ok(p.$('ppTable').hidden); assert.match(p.$('ppNote').textContent, /presets changed/);
 });
 

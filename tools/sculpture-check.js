@@ -1,6 +1,6 @@
 // The pure part of tools/sculpture-config.js: checks a parsed src/sculpture.json and returns its problems. No file or
 // Node access, so it's type-checked (tsconfig.json) and testable on edited copies.
-// segment names are a contract: "Update numbering" repairs presets by them (see CLAUDE.md)
+// segment names are a contract: the automatic renumbering (fixNumbering) repairs presets by them (see CLAUDE.md)
 const SECTION_NAMES = ['Head', 'Body 1', 'Body 2', 'Body 3', 'Tail'];
 // WLED's codes for the controller section's names (WLED const.h: TYPE_WS2812_RGB, COL_ORDER_*); controller-files.js
 // uses the same tables (a test checks they agree)

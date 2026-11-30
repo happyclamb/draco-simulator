@@ -1,5 +1,5 @@
 // The Downloads menu (src/app/export.js), the zip it writes (storeZip in src/controller-files.js), the Wiring and Power
-// tabs' WLED settings, and the Presets tab's "New preset", which together replaced the Export tab.
+// tabs' WLED settings, which together replaced the Export tab.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -121,10 +121,17 @@ test('the Wiring tab shows the LED settings as cfg.json holds them, the same as 
   for (const k of ['drv', 'freq', 'rgbwm', 'ref', 'text']) assert.ok(ins.every(b => !(k in b)), `${k} is the board's`);
   assert.match(p.$('cfgLedNote').textContent, /pins aren’t checked on the board yet/);
   assert.match(p.$('cfgLedNote').textContent, /Boot preset: 8/);
+  // it reads as what push will set, not a file: the values to type are in the tables; the JSON is folded away, no Copy
+  assert.strictEqual(p.$('cfgLedNote').previousElementSibling.textContent, 'What push will set');
+  assert.match(p.$('cfgLedNote').textContent, /To set these by hand in WLED’s LED Preferences: each output’s start, length and GPIO from the table above, LED type WS281x, colour order GRB, and from the Power tab/);
+  assert.match(p.$('cfgLedNote').textContent, /“Apply preset 8 at boot”/);
+  assert.ok(p.$('cfgLedOut').closest('details') && !p.$('cfgLedMore').open, 'the cfg.json form is folded away');
+  assert.strictEqual(p.$('cfgLedCopy'), null);
   // with none chosen: no def at all, so the board keeps its own
   const q = loadPage({ controller: { bootPreset: null } });
   assert.deepStrictEqual(Object.keys(JSON.parse(q.$('cfgLedOut').value)), ['hw']);
   assert.match(q.$('cfgLedNote').textContent, /No boot preset chosen/);
+  assert.doesNotMatch(q.$('cfgLedNote').textContent, /at boot/);
   assert.ok(!q.presetButtons().some(b => /at power-on/.test(b.textContent)));
 });
 
@@ -149,56 +156,4 @@ test('the Export tab is gone', () => {
   const p = loadPage();
   assert.ok(!p.doc.querySelector('[data-tab="export"]') && !p.doc.querySelector('[data-pane="export"]'));
   for (const id of ['exSend', 'exSegOut', 'exHost', 'exOutTable']) assert.strictEqual(p.$(id), null, id);
-});
-
-// ---- Presets tab: New preset ----
-const doc = p => JSON.parse(p.$('psText').value);
-function addBlank(p, style) { p.$('psSplit').value = style; p.$('psBlank').click(); }
-
-test('"New preset" adds the sculpture split into named segments at the next free number, with its ledmap set', () => {
-  const p = loadPage();
-  const free = () => { let id = 1; while (doc(p)[id]) id++; return id; };
-  const want = {
-    section: ['Head', 'Body 1', 'Body 2', 'Body 3', 'Tail', 'Hub 1', 'Hub 2', 'Hub 3', 'Hub 4'],
-    tubeshubs: ['All tubes', 'All hubs'],
-    whole: ['Sculpture']
-  };
-  for (const style of Object.keys(want)) {
-    const id = free();
-    addBlank(p, style);
-    const pr = doc(p)[id], segs = pr.seg.filter(s => s.stop);
-    assert.strictEqual(pr.ledmap, 0, `${style}: ledmap set`);
-    assert.deepStrictEqual(segs.map(s => s.n), want[style], style);
-    assert.strictEqual(pr.seg.length, 32, `${style}: clears the rest`);
-    assert.strictEqual(p.$('nowName').textContent, pr.n, `${style}: it runs`);
-    assert.match(p.$('psStatus').textContent, new RegExp(`as preset ${id}\\.`));
-    // the ranges are the current ones: every segment of the running preset matches its known part
-    assert.doesNotMatch(p.$('nowNote').textContent, /doesn’t match the current wiring/);
-  }
-  assert.strictEqual(doc(p)[1].n, 'Full white', 'slot 1 is left alone');
-  const all = doc(p)[free() - 1].seg[0];
-  assert.deepStrictEqual([all.start, all.stop], [0, p.$('headCount').textContent.match(/[\d,]+/)[0].replace(',', '') * 1]);
-});
-
-test('"Each strip" splits the tubes into strips only without ledmap.json', () => {
-  const p = loadPage();
-  assert.ok(p.$('psSplit').querySelector('option[value="strip"]').disabled, 'with ledmap.json a tube\'s strips are rings');
-  p.$('mapOn').checked = false; p.fire(p.$('mapOn'), 'change');
-  assert.ok(!p.$('psSplit').querySelector('option[value="strip"]').disabled);
-  const before = Object.keys(doc(p)).length;
-  addBlank(p, 'strip');
-  const pr = doc(p)[before], segs = pr.seg.filter(s => s.stop);
-  assert.ok(segs.length > 9, `${segs.length} segments`);
-  assert.ok(segs.some(s => s.rev) && segs.some(s => !s.rev), 'strips keep the direction they run');
-});
-
-test('"New preset" refuses a presets box with an error or a single preset in it', async () => {
-  const p = loadPage();
-  p.$('psText').value = '{ not json'; p.fire(p.$('psText'), 'input');
-  await new Promise(r => setTimeout(r, 450));
-  addBlank(p, 'section');
-  assert.match(p.$('psStatus').textContent, /Fix the JSON error first/);
-  const q = loadPage({ storage: { 'sculpture-preview-presets-v1': JSON.stringify({ n: 'One', on: true, seg: [{ id: 0, start: 0, stop: 10 }] }) } });
-  addBlank(q, 'section');
-  assert.match(q.$('psStatus').textContent, /holds one preset/);
 });

@@ -18,7 +18,7 @@ function loadEngine() {
 // Load the full page. Returns the DOM plus helpers to advance time and read the model.
 // seed: replaces the page's Math.random with a seeded generator, so the engine (seeded from it) and the
 // rest of the page are reproducible.
-function loadPage({ storage, seed, controller } = {}) {
+function loadPage({ storage, seed, controller, repoPresets = '' } = {}) {
   const { JSDOM } = require('jsdom');
   const T = require('three');
   const src = html().replace(/<script src=[^>]+><\/script>/g, '');
@@ -45,6 +45,10 @@ function loadPage({ storage, seed, controller } = {}) {
   }
   // controller: values laid over the config's controller section (e.g. a boot preset), as if src/sculpture.json said so
   let script = appScript();
+  // repoPresets: the text the page has as the repo's presets/presets.json. '' by default, so page tests start from the
+  // sample presets whatever the repo's file holds (tests/repo-presets.test.js covers the real file)
+  const at = script.indexOf('const REPO_PRESETS = ');
+  script = script.slice(0, at) + `const REPO_PRESETS = ${JSON.stringify(repoPresets)};` + script.slice(script.indexOf('\n', at));
   if (controller) {
     const at = script.indexOf('\n};\n', script.indexOf('const SCULPTURE = ')) + 4;
     script = script.slice(0, at) + `Object.assign(SCULPTURE.controller, ${JSON.stringify(controller)});\n` + script.slice(at);

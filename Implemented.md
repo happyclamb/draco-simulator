@@ -705,6 +705,87 @@ the weighting itself is still tested with unequal durations. 137 tests pass.
 - Adding the section changed the config's fingerprint, so a layout saved in a browser by an earlier build is offered
   (Restore) rather than restored.
 
+## 15. Presets in the repo (2026-11-30)
+
+For the repo to be the source of truth for the controller, the presets had to live in it, not only in a browser.
+
+**Done**
+- [x] `presets/presets.json` reseeded from the current samples (owner's choice): the old file was the first
+      prototype's (old slots, old LED numbering, the old fast Tour). `presets/README.md` says how changes get in:
+      edit in the page (or paste the controller's presets there), save the Downloads menu's `presets.json` over it,
+      rebuild
+- [x] The build checks it (`checkRepoPresets` in `tools/build.js`: the page can parse it, and it's a whole
+      presets.json) and puts it in the page as `REPO_PRESETS`
+- [x] A first visit starts from it (falling back to the samples if there's none). A browser with its own presets
+      keeps them; when the repo's copy has changed since the browser took or turned it down, the Presets tab offers
+      it ("Use the repo's" / "Keep mine"), naming the presets that differ. Compared after "Update numbering", with
+      `samePreset`, so old numbering and WLED's re-save quirks don't count. Which repo copy was taken is kept under
+      a new key, `sculpture-preview-presets-repo-v1`; the presets key is unchanged. "Use the repo's presets" button
+- [x] `samePreset` in `src/preset-json.js`: the same fingerprint and the same numbering
+- [x] `check-controller` compares the controller's presets with the repo's, slot by slot: only on the controller (a
+      push would remove it), missing from it, or different
+- [x] Tests run without the repo's presets (`loadPage` sets `REPO_PRESETS` to '' unless given `repoPresets`), so
+      editing the file doesn't break unrelated tests. The engine-frames test re-records the presets in its own
+      fixture, no longer `presets/presets.json`
+- [x] Docs: `presets/README.md`, README, CLAUDE.md (where the owner's presets live; the new storage key),
+      `controller/README.md`
+
+**How it was checked**
+- New `tests/repo-presets.test.js`: the build carries the file; a first visit starts from it and remembers the copy;
+  the build refuses an unreadable file or a single preset; no repo presets falls back to the samples; a browser's own
+  presets are kept, the same ones taken quietly, a different repo copy offered with the differing names, "Keep mine"
+  not asked again until the repo changes, "Use the repo's" loading and saving it; old numbering isn't a change;
+  `samePreset` against a WLED re-save, a moved segment and a changed setting; `check-controller`'s comparison.
+  145 tests pass.
+- 15 mutations, each asserted to apply, each caught.
+- In a browser: a fresh visit starts from the repo's presets; a browser with Spiral changed is offered the repo's
+  ("1 differs … (Spiral)"), and "Use the repo's" loads and saves them. The engine-frames fixture re-records unchanged.
+
+**Afterwards, same day (owner's request): one preset button.** New presets come in only by pasting into the JSON
+box, so the Presets tab's buttons became one, "Revert" (to the repo's presets, or the samples if the repo has none;
+it asks first when the box differs, and says what it reverted to). Gone: "Update numbering" (the renumbering now
+also runs by itself after a layout or ledmap change while the page is open, not only on load; the spiral setting
+doesn't move any segment, so it doesn't need it), "Use the
+repo's presets" (Revert does it), "Replace with sample presets", and item 12's "New preset" with its split choice.
+The stale-numbering note now says segments are renumbered automatically when their names match a part. Tests:
+Revert asks only when changes would be lost and keeps the box if told no; the tab has only that button; a longer
+Head moves Body 1's start in the presets by itself; the round-trip history test relies on that renumbering instead of
+"Replace with sample presets". Six mutations caught. One intended change in `page-frames.json`: "Rainbow down the
+chain, no ledmap.json" was recorded with the preset still numbered for the ledmap; it's now renumbered for the
+wiring order when ledmap.json is turned off, so that case was re-recorded (the only one that changed).
+
+**Afterwards: the Downloads menu compares the presets too.** Its note said only whether the ledmaps match the repo's
+`wled-files/`; it now also says whether the presets it would save match `presets/presets.json` (naming the ones that
+differ, with "save them there first if they're the ones to keep"), or that the repo has none yet, and says nothing
+about presets it can't offer (a JSON error, an empty box). Same comparison as the repo-presets offer. Test and three
+mutations caught; a fourth showed a redundant guard, now removed.
+
+**Afterwards: the Wiring tab's LED settings no longer look like a file.** "LED settings for WLED" showed the
+`cfg.json` text with a Copy button, though there's nowhere in WLED to paste it (LED Preferences is a form). Now it's
+"What push will set": a note saying where each value to type by hand is (start, length and GPIO in the outputs
+table, LED type and colour order, the Power tab's limiter and currents, "Apply preset 8 at boot"), and the
+`cfg.json` text folded under "Show as cfg.json" for reference, with no Copy button. Tests updated; three mutations
+caught.
+
+**Afterwards: the page starts on the Tour.** The owner left the page open expecting the Tour to move on; it never
+did, because the page opened on its own default, preset 4 (Rainbow), not the controller's boot preset. The page now
+starts on `controller.bootPreset` (the Tour), as the board does, and falls back to preset 4 only without one. Tests:
+the page opens on the Tour, still on step 1 at 119 s and on step 2 just after 2 minutes; without a boot preset, the
+old rule (one mutation caught). The page-frames recordings now start with no boot preset, as recorded: running the
+Tour first uses up the engine's seeded random numbers differently (as WLED's single random generator would), which
+changed Spiral and Aurora's frames without anything being wrong.
+
+Then (owner's request) the Tour starts at preset 4: `ps` is 4, 5, 6, 7, 3 (Rainbow down the chain, Spiral, Fire,
+Aurora, then Drifting sections), still 2 minutes each. The previous Tour went into `PLAYLIST_HISTORY`, so saved copies
+of it are refreshed; the sample fixture and `presets/presets.json` (still the samples) were re-recorded, one line each.
+Tests: the page opens on Rainbow and is on Spiral after 2 minutes; the previous Tour is refreshed (dropping it from the
+history fails that test).
+
+**Lessons**
+- The offer first said "1 differ"; the browser check caught it.
+- Building the repo's presets into every page test would have made the owner's preset edits break unrelated tests:
+  tests opt in to them instead.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

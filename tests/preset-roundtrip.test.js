@@ -70,7 +70,8 @@ test('every current sample is in the sample history (add new fingerprints when a
   const hist = JSON.parse(code.match(/const SAMPLE_HISTORY = (\{[\s\S]*?\});/)[1]);
   for (const mapOn of [true, false]) {
     const p = loadPage();
-    if (!mapOn) { p.$('mapOn').checked = false; p.fire(p.$('mapOn'), 'change'); p.$('psSample').click(); }
+    // the samples renumber themselves to the new ledmap setting (as after any layout change)
+    if (!mapOn) { p.$('mapOn').checked = false; p.fire(p.$('mapOn'), 'change'); }
     for (const s of Object.values(stored(p)).filter(s => s && s.n && s.seg)) {
       const fp = presetFingerprint(s);
       assert.ok((hist[s.n] || []).includes(fp), `"${s.n}" (ledmap.json ${mapOn ? 'installed' : 'not installed'}) isn't in SAMPLE_HISTORY: add "${fp}"`);
@@ -133,9 +134,12 @@ test('a saved copy of an earlier Tour gets the current one; an edited Tour is ke
   const old = { ps: [3, 4, 5, 6, 7], dur: [150, 120, 150, 120, 150], transition: 7, repeat: 0, end: 0 };   // before 2 min each
   let doc = samples(); doc['8'].playlist = old;
   assert.deepStrictEqual(stored(pageWith(doc))['8'], samples()['8'], 'the earlier built-in Tour is refreshed on load');
+  doc = samples(); doc['8'].playlist = Object.assign({}, old, { dur: [1200, 1200, 1200, 1200, 1200] });   // before it started at 4
+  assert.deepStrictEqual(stored(pageWith(doc))['8'], samples()['8'], 'and so is the next one');
   doc = samples(); doc['8'].playlist = Object.assign({}, old, { dur: [600, 600, 600, 600, 600] });   // the owner's own timing
   assert.deepStrictEqual(stored(pageWith(doc))['8'].playlist.dur, [600, 600, 600, 600, 600], 'an edited Tour is the owner\'s');
   doc = samples(); doc['9'] = { n: 'My tour', playlist: old };
   assert.deepStrictEqual(stored(pageWith(doc))['9'].playlist, old, 'a playlist with another name is never touched');
   assert.deepStrictEqual(samples()['8'].playlist.dur, [1200, 1200, 1200, 1200, 1200], 'the Tour: 2 minutes per preset');
+  assert.deepStrictEqual(samples()['8'].playlist.ps, [4, 5, 6, 7, 3], 'starting at Rainbow down the chain');
 });

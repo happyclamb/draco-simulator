@@ -47,6 +47,7 @@ body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--i
 .head,.tabs{flex-shrink:0}
 /* the menu shrinks and scrolls inside the panel (on a phone the panel is half the screen) */
 /* tinted with the accent and raised, so it reads as a popup over the tabs rather than part of them */
+details.more summary{cursor:pointer; color:var(--muted); font-size:13px; margin:8px 0}
 .dlmenu{flex:0 1 auto; min-height:0; overflow:auto; margin:0 14px 8px; padding:8px 12px 10px;
   background:color-mix(in srgb, var(--accent) 16%, var(--panel)); border:1px solid var(--accent); border-radius:12px;
   box-shadow:0 6px 20px rgba(0,0,0,.3)}
@@ -209,7 +210,7 @@ textarea.tall{height:240px}
         <h2>Keep this layout</h2>
         <textarea id="cfgOut" readonly spellcheck="false" aria-label="This layout as sculpture.json"></textarea>
         <div class="btns"><button class="btn primary" id="cfgCopy">Copy config</button></div>
-        <p class="note">This layout and the LedMap tab’s settings as <code>src/sculpture.json</code>. Paste it over that file and run <code>npm run build</code>, so the page’s defaults and the files for the controller (<code>wled-files/</code>) follow. Measured LED counts (<code>stripLeds</code>, <code>hubLeds</code>) are set in the file only.</p>
+        <p class="note">This layout and the LedMap tab’s settings as <code>src/sculpture.json</code>. Paste it over that file and run <code>npm run build</code>, so the page’s defaults and the files for the controller (<code>wled-files/</code>) follow. Measured LED counts (<code>stripLeds</code>, <code>hubLeds</code>), the hub outline, the power settings and the <code>controller</code> section are set in the file only; the copy carries them over as they are.</p>
       </div>
     </section>
 
@@ -220,10 +221,11 @@ textarea.tall{height:240px}
         <p class="note" id="wireNote"></p>
       </div>
       <div class="group">
-        <h2>LED settings for WLED</h2>
+        <h2>What push will set</h2>
         <p class="note" id="cfgLedNote" style="margin-top:0"></p>
-        <textarea id="cfgLedOut" readonly spellcheck="false" aria-label="LED settings as cfg.json holds them"></textarea>
-        <div class="btns"><button class="btn" id="cfgLedCopy">Copy</button></div>
+        <details class="more" id="cfgLedMore"><summary>Show as cfg.json</summary>
+          <textarea id="cfgLedOut" readonly spellcheck="false" aria-label="The LED settings as WLED’s cfg.json holds them, for reference"></textarea>
+        </details>
       </div>
       <div class="group">
         <h2>Reels and cuts</h2>
@@ -271,9 +273,9 @@ textarea.tall{height:240px}
         <h2>Presets JSON</h2>
         <p class="note" style="margin-top:0">Paste your presets.json (from http://&lt;controller&gt;/presets.json), one preset, or an API command. Changes run as you type.</p>
         <textarea id="psText" class="tall" spellcheck="false" autocomplete="off" aria-label="Presets JSON"></textarea>
-        <div class="btns"><button class="btn" id="psFix">Update numbering</button><button class="btn" id="psSample">Replace with sample presets</button></div>
-        <div class="row"><label for="psSplit" data-tip="Adds a preset with the sculpture split into named segments and nothing chosen yet (solid white), to finish in WLED: pick each segment’s effect there and save. It goes in at the next free number, with its ledmap set, and “Update numbering” keeps its segments current.">New preset</label>
-          <select id="psSplit"><option value="strip">Each strip and hub</option><option value="section" selected>Each section and hub</option><option value="tubeshubs">All tubes, all hubs</option><option value="whole">One segment</option></select><button class="btn" id="psBlank">Add</button></div>
+        <p class="note" id="psRepoOffer" hidden></p>
+        <div class="btns" id="psRepoOfferBtns" hidden><button class="btn primary" id="psRepoUse">Use the repo’s</button><button class="btn" id="psRepoKeep">Keep mine</button></div>
+        <div class="btns"><button class="btn" id="psRevert" data-tip="Puts the box back to the repo’s presets (presets/presets.json), the ones the controller runs, or the built-in samples if the repo has none. Asks first if that would throw away changes made here.">Revert</button></div>
         <p class="note" id="psStatus" role="status"></p>
       </div>
     </section>

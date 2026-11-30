@@ -28,17 +28,30 @@ const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const config = () => '/* ---------- sculpture config (src/sculpture.json) ---------- */\nconst SCULPTURE = ' +
   JSON.stringify(require('./sculpture-config').readConfig(), null, 1) + ';\n';   // checked, see sculpture-config.js
 
+// presets/presets.json, the presets the controller runs: a constant the page starts from on a first visit
+// (src/app/numbering.js). Checked like the config: the build stops on one the page couldn't read.
+const PRESETS = path.join(ROOT, 'presets', 'presets.json');
+function checkRepoPresets(text) {
+  const { parsePresets } = new Function(read('preset-json.js') + '\nreturn { parsePresets };')();
+  const r = parsePresets(text);
+  if (r.error) throw new Error(`presets/presets.json: ${r.error}`);
+  if (r.single || !r.list.length) throw new Error('presets/presets.json must be a whole presets.json (numbered presets), as the Downloads menu saves it');
+  return text;
+}
+const repoPresets = () => (fs.existsSync(PRESETS) ? checkRepoPresets(fs.readFileSync(PRESETS, 'utf8')) : '');
+const presetsConst = () => '/* ---------- the repo\'s presets (presets/presets.json) ---------- */\nconst REPO_PRESETS = ' + JSON.stringify(repoPresets()) + ';\n';
+
 function build() {
   const page = read('page.html');
   if (!page.includes(PLACEHOLDER)) throw new Error(`src/page.html has no "${PLACEHOLDER.trim()}" line`);
-  const js = config() + SCRIPTS.map(read).join('') +
+  const js = config() + presetsConst() + SCRIPTS.map(read).join('') +
     '/* ---------- app ---------- */\nfunction startApp() {\n' + APP.map(f => read(path.join('app', f))).join('') + '}\n\n' +
     read(START);
   if (!page.startsWith('<!doctype html>\n')) throw new Error('src/page.html must start with <!doctype html>');
   return page.replace('<!doctype html>\n', '<!doctype html>\n' + BANNER).replace(PLACEHOLDER, js);
 }
 
-module.exports = { build, OUT, BASELINE, SRC, SCRIPTS, APP, START };
+module.exports = { build, OUT, BASELINE, SRC, SCRIPTS, APP, START, PRESETS, checkRepoPresets };
 
 if (require.main === module) {
   let html;

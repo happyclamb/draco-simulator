@@ -32,7 +32,9 @@ This compares what's here with what the repo generates (`npm run gen` writes `wl
   no output skips LEDs; the brightness limiter is per output, and each output's LED current and max current are as
   the Power tab recommends (a lower max current is fine); each output's data pin, LED type and colour order, and the
   boot preset once one is chosen, as `src/sculpture.json`'s `controller` section says
-- `presets.json`: every preset with segments sets `"ledmap"`
+- `presets.json`: every preset with segments sets `"ledmap"`; and the same presets as the repo's
+  `presets/presets.json`, slot by slot (only on the controller, missing from it, or different; WLED's re-save quirks
+  don't count)
 
 Missing files are skipped. `npm test` runs the same check when this folder exists.
 
