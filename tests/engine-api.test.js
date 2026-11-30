@@ -95,7 +95,7 @@ test('the app reaches the engine only through its interface', () => {
   assert.ok(files.includes(path.join('app', 'presets.js')), 'found the app files');
   const app = files.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   assert.doesNotMatch(app, /\b(WPAL_|WFX_)/, 'app reads the WLED data block directly');
-  const allowed = new Set(['applyState', 'getState', 'tick', 'render', 'outputScale', 'reset', 'resize', 'info', 'setLedmap']);
+  const allowed = new Set(['applyState', 'getState', 'tick', 'render', 'outputScale', 'reset', 'resize', 'info', 'setLedmap', 'seed']);
   const used = [...app.matchAll(/\bsim\.([A-Za-z_]\w*)/g)].map(m => m[1]);
   assert.deepStrictEqual([...new Set(used.filter(u => !allowed.has(u)))], [], 'app uses engine internals');
   const fromWled = [...app.matchAll(/\bWLED\.([A-Za-z_]\w*)/g)].map(m => m[1]);

@@ -20,7 +20,7 @@ Tabs in order, the page opens on Presets:
 | Tab | What it does |
 |---|---|
 | Layout | Totals (LEDs, feet of strip, outputs, reels to order); strip density, strips per tube, strip radius, where the strips stop (at hubs, nose, tail tip), controller hub, zig-zag; hub radius and ring inset per hub; section lengths (inches). Hover a label for what it means. "Copy config" gives it as `src/sculpture.json` |
-| Wiring | Octa outputs with start/length for WLED's LED preferences; tap to light a part. Power: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total. Reels and cuts: what to cut from each reel, with lengths and offcuts |
+| Wiring | Octa outputs with start/length for WLED's LED preferences; tap to light a part. Power: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total. Power per preset: every preset's peak and average over a seeded 30 s run. Reels and cuts: what to cut from each reel, with lengths and offcuts |
 | LedMap | `ledmap.json` (0: Body order) and `ledmap1.json` (1: Spiral) |
 | Presets | Paste `presets.json` (or one preset), run presets and playlists, adjust speed; "Update numbering" fixes presets built for older wiring |
 | View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own |
@@ -42,6 +42,19 @@ The source is in `src/`. `npm run build` inlines it into `dist/draco-simulator.h
 6. **`ledmaps.js`, `preset-json.js`, `controller-files.js`, `sculpture-json.js`** — ledmap generators, presets.json,
    the controller files' text, and the config's text (pure functions).
 7. **`app/`** — three.js scene, UI, presets, export (sections of one function; the build joins them).
+
+## Scripts
+
+Run each with `npm run <name>`; arguments for the script go after `--`. Node 26 (`.nvmrc`), after `npm install`.
+
+| Script | What it does | When to run it |
+|---|---|---|
+| `build` | Checks `src/sculpture.json`, inlines `src/` into `dist/draco-simulator.html`, saves the config it accepted as `tools/last-build-config.json`, then does what `gen` does | After any change in `src/`. Commit `dist/` and `wled-files/` with it, or the build test fails |
+| `gen` | Writes only the controller files into `wled-files/`: `ledmap.json`, `ledmap1.json` and `sculpture_leds.h` | When you only need the controller files (`build` already does this) |
+| `check-controller` | Compares the files downloaded from the controller into `controller/` (`cfg.json`, `presets.json`, the ledmaps) with what the repo generates, and lists every mismatch. Files that aren't there are skipped. Another folder: `npm run check-controller -- <dir>` | After downloading the controller's files (see `controller/README.md`) |
+| `test` | Runs every test in `tests/` with Node's test runner (listed below) | After every change; pull requests must pass it |
+| `fetch-wled` | Downloads the WLED source files the engine port follows into `tools/wled-src/` (not committed). Takes a tag: `npm run fetch-wled -- v16.0.1` (the default). Needs `curl` and a connection | Before checking the port against WLED, or moving to a newer WLED |
+| `extract-data` | Reads palettes, effect names and default palettes from the fetched WLED sources. `-- --check` compares them with `src/wled-data.js`; `-- --write` replaces that file (then run `build`); no argument prints them | After `fetch-wled`, to confirm `src/wled-data.js` matches WLED or to update it |
 
 ## Tests
 
@@ -65,7 +78,7 @@ npm test
   outdated ones refreshed, and presets in WLED's own format paste in intact.
 - `tests/sculpture-config.test.js` — the config is valid, the check catches each kind of mistake, measured counts
   take effect, and "Copy config" round-trips.
-- `tests/power.test.js` — the power estimate follows WLED's model, and the Wiring tab shows and flags it.
+- `tests/power.test.js` — the power estimate follows WLED's model, and the Wiring tab shows and flags it, live and per preset.
 - `tests/build.test.js` — `dist/draco-simulator.html` is what `src/` builds. `tests/types.test.js` — the engine and pure modules type-check.
 
 ## Files for the controller
@@ -79,7 +92,7 @@ own files go in `controller/`; `npm run check-controller` compares them with wha
 
 ```sh
 npm run fetch-wled -- v16.0.1        # or a newer tag; sources go to tools/wled-src (not committed)
-python3 tools/extract-wled-data.py --check   # or --write to update src/wled-data.js, then npm run build
+npm run extract-data -- --check     # or --write to update src/wled-data.js, then npm run build
 ```
 
 Then diff `FX.cpp` between tags for the effects listed in `WLED.SUPPORTED` and re-port any that changed.

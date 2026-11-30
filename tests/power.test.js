@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { SRC } = require('./harness');
 
-const P = new Function(fs.readFileSync(path.join(SRC, 'power.js'), 'utf8') + '\nreturn { outputMilliamps, powerEstimate, fullWhitePower, longestTube, freeEndGap };')();
+const P = new Function(fs.readFileSync(path.join(SRC, 'power.js'), 'utf8') + '\nreturn { outputMilliamps, powerEstimate, fullWhitePower, longestTube, freeEndGap, powerOverRun };')();
 const cfg = (over = {}) => Object.assign({ volts: 12, model: 'spec', mAPerLed: 25, standbyMa: 1, colourGamma: 2.2, outputFuseA: 10, boardMaxA: 50, supplyA: null }, over);
 const frame = (n, c) => new Uint32Array(n).fill(c);
 
@@ -44,6 +44,20 @@ test('amps per output and in total, checked against the fuse, the board and the 
   assert.deepStrictEqual([r.outputs.some(o => o.overFuse), r.overBoard, r.overSupply], [false, false, false]);
   const tight = P.fullWhitePower(outs, cfg({ outputFuseA: 6, boardMaxA: 12, supplyA: 10 }));
   assert.deepStrictEqual([tight.outputs.map(o => o.overFuse), tight.overBoard, tight.overSupply], [[true, false], true, true]);
+});
+
+test('over a run: every frame counted, peak and average per output and in total, limits checked on the peak', () => {
+  // a stand-in engine: output A is full white on every other frame, B is always dark
+  let f = 0;
+  const sim = { tick(ms) { assert.strictEqual(ms, 23); f++; }, render(out) { out.fill(0); if (f % 2) out.fill(0xFFFFFF, 0, 300); } };
+  const outs = [{ name: 'A', start: 0, stop: 300 }, { name: 'B', start: 300, stop: 500 }];
+  const r = P.powerOverRun(sim, outs, 255, cfg({ outputFuseA: 6, boardMaxA: 7 }), { seconds: 2.3, frameMs: 23 });
+  assert.strictEqual(r.frames, 100); assert.strictEqual(f, 100, 'one engine frame per step');
+  assert.deepStrictEqual(r.outputs.map(o => [o.name, o.peak, +o.avg.toFixed(3), o.overFuse]), [['A', 7.8, 4.05, true], ['B', 0.2, 0.2, false]],
+    'A: 7.8 A on half the frames and 0.3 A standby on the rest; B: standby only');
+  assert.strictEqual(+r.peak.toFixed(3), 8); assert.strictEqual(+r.avg.toFixed(3), 4.25);
+  assert.deepStrictEqual([r.overBoard, r.overSupply], [true, false]);
+  assert.strictEqual(+r.peakWatts.toFixed(1), 96);
 });
 
 // ---- the Wiring tab's Power section ----
@@ -142,4 +156,66 @@ test('the peak is for this preset at this brightness, and Reset peak starts it a
   assert.ok(amps(p.$('pwPeak')) > amps(p.$('pwNow')), 'found a moment below the peak');
   p.$('pwReset').click(); p.frames(1);
   assert.strictEqual(p.$('pwPeak').textContent, p.$('pwNow').textContent, 'Reset peak starts again from the next reading');
+});
+
+// ---- the Wiring tab's "Power per preset" ----
+const tick = () => new Promise(r => setTimeout(r, 5));
+async function measure(p) {
+  p.$('ppRun').click();
+  for (let i = 0; i < 2000 && (p.$('ppTable').hidden || p.$('ppRun').disabled); i++) await tick();
+  assert.ok(!p.$('ppTable').hidden, 'the table appeared');
+  return [...p.doc.querySelectorAll('#ppTable tbody tr')].map(r => {
+    const c = [...r.children];
+    return { name: c[0].textContent, peak: amps(c[1]), avg: amps(c[2]), peakOver: c[1].classList.contains('over'), top: `${c[3].textContent}, ${c[4].textContent}`, topOver: c[4].classList.contains('over') };
+  });
+}
+
+test('every preset is measured over the same seeded run: full white matches, a playlist combines its presets', async () => {
+  const p = loadPage();
+  const rows = await measure(p);
+  assert.strictEqual(rows.length, p.presetButtons().length, 'one row per preset');
+  const full = rows.find(r => r.name === '1: Full white'), want = P.fullWhitePower(OUTS, POWER);
+  assert.strictEqual(full.peak, +want.amps.toFixed(1)); assert.strictEqual(full.avg, full.peak, 'a solid colour draws the same every frame');
+  assert.ok(full.peakOver, 'full white is over the board total');
+  const worst = want.outputs.reduce((a, o) => (o.amps > a.amps ? o : a));
+  assert.strictEqual(full.top, `${worst.name}, ${worst.amps.toFixed(1)} A`); assert.ok(full.topOver, 'its busiest output is over the fuse');
+  const drift = rows.find(r => r.name === '3: Drifting sections');
+  assert.ok(drift.avg < drift.peak * 0.9, `a changing preset averages below its peak (${drift.avg} of ${drift.peak} A)`);
+  // the Tour (slots 3-7, durations 150/120/150/120/150): its presets' highest peak, their duration-weighted average
+  const tour = rows.find(r => r.name === '8: Tour (playlist)'), parts = [3, 4, 5, 6, 7].map(n => rows.find(r => r.name.startsWith(n + ':')));
+  assert.strictEqual(tour.peak, Math.max(...parts.map(r => r.peak)));
+  const d = [150, 120, 150, 120, 150], weighted = parts.reduce((a, r, i) => a + r.avg * d[i], 0) / 690;
+  // from the figures as shown (rounded to 0.1 A above 10 A), so allow for that rounding
+  assert.ok(Math.abs(tour.avg - weighted) < 0.05, `weighted average ${weighted.toFixed(2)} A, shown ${tour.avg} A`);
+  assert.match(p.$('ppNote').textContent, /Over the 10 A fuse limit on an output: “Full white”\./);
+  assert.deepStrictEqual(await measure(p), rows, 'measuring again gives the same figures (seeded)');
+});
+
+test('the per-preset table is cleared when the brightness, the layout or the presets change', async () => {
+  const p = loadPage();
+  await measure(p);
+  p.$('bright').value = '100'; p.fire(p.$('bright'), 'input');
+  assert.ok(p.$('ppTable').hidden); assert.match(p.$('ppNote').textContent, /brightness changed/);
+  await measure(p);
+  p.$('zigzag').checked = false; p.fire(p.$('zigzag'), 'change');
+  await new Promise(r => setTimeout(r, 300)); p.frames(2);   // the Layout tab rebuilds after a short delay
+  assert.ok(p.$('ppTable').hidden); assert.match(p.$('ppNote').textContent, /layout changed/);
+  await measure(p);
+  p.$('psSample').click();
+  assert.ok(p.$('ppTable').hidden); assert.match(p.$('ppNote').textContent, /presets changed/);
+});
+
+test('a playlist takes its highest peak from any of its presets; a preset without "bri" runs at the page\'s brightness', async () => {
+  const doc = JSON.parse(loadPage().$('psText').value);
+  doc['9'] = { n: 'Quiet then white', playlist: { ps: [7, 1], dur: [300, 100], repeat: 0, end: 0 } };
+  const { bri, ...noBri } = doc['1']; doc['10'] = Object.assign(noBri, { n: 'White at page brightness' });
+  const p = loadPage({ storage: { 'sculpture-preview-presets-v1': JSON.stringify(doc) } });
+  p.$('bright').value = '128'; p.fire(p.$('bright'), 'input');
+  const rows = await measure(p), row = n => rows.find(r => r.name.startsWith(n + ':'));
+  assert.strictEqual(row(9).peak, row(1).peak, 'the playlist peaks at its second preset');
+  assert.ok(Math.abs(row(9).avg - (row(7).avg * 300 + row(1).avg * 100) / 400) < 0.05, 'weighted by duration');
+  assert.strictEqual(row(1).peak, +P.fullWhitePower(OUTS, POWER).amps.toFixed(1), 'Full white sets its own brightness (255)');
+  const half = row(10).peak / row(1).peak;
+  assert.ok(half > 0.48 && half < 0.55, `without "bri", white runs at the page's 128 (${(half * 100).toFixed(0)}% of full)`);
+  assert.match(p.$('ppNote').textContent, /or the page’s, 128, if it sets none/);
 });

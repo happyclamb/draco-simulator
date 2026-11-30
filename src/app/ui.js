@@ -14,7 +14,7 @@
   const briOut = document.querySelector('output[for="bright"]');
   const showBri = () => { const b = sim.getState().bri; $('bright').value = b; briOut.textContent = Math.round(b / 2.55) + '%'; };
   // a new brightness starts a new peak in the Wiring tab: the peak is for this preset at this brightness
-  $('bright').oninput = () => { sim.applyState({ bri: parseInt($('bright').value, 10) }); showBri(); resetPowerPeak(); };
+  $('bright').oninput = () => { sim.applyState({ bri: parseInt($('bright').value, 10) }); showBri(); resetPowerPeak(); clearPresetPower('The brightness changed since the presets were measured.'); };
   $('internals').onchange = e => { state.internals = e.target.checked; applyView(); };
   $('poles').onchange = e => { state.poles = e.target.checked; applyView(); };
   $('guys').onchange = e => { state.guys = e.target.checked; applyView(); };
@@ -181,7 +181,7 @@
   // after each rebuild: the table's rows, the full-white figures and what they mean
   function renderPowerTable() {
     const outs = M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop }));
-    pwFull = fullWhitePower(outs, POWER); resetPowerPeak();
+    pwFull = fullWhitePower(outs, POWER); resetPowerPeak(); clearPresetPower('The layout changed since the presets were measured.');
     const tb = document.querySelector('#pwTable tbody'); tb.innerHTML = '';
     pwFull.outputs.forEach((o, j) => {
       const tr = document.createElement('tr');
@@ -239,6 +239,91 @@
     $('pwPeak').textContent = fmtA(pwPeak.amps);
     $('pwPeak').classList.toggle('over', pwPeak.amps > POWER.boardMaxA || (POWER.supplyA !== null && pwPeak.amps > POWER.supplyA));
   }
+
+  // ---- power per preset: each preset run for 30 s from the same seeded start on a separate engine, so the figures
+  // are reproducible and the preview keeps running. Measured on request (a button): about a second per preset ----
+  const PRESET_RUN = { seconds: 30, frameMs: 23, seed: 1 };   // 23 ms: one frame at WLED's default 42 fps
+  let ppJob = 0;   // a newer measurement or a layout change abandons one in progress
+  // the table no longer matches: after a rebuild (new LED counts), a new brightness, or a changed preset list
+  function clearPresetPower(why) {
+    ppJob++;
+    if ($('ppTable').hidden && !$('ppNote').textContent) return;
+    $('ppTable').hidden = true; $('ppNote').textContent = why ? `${why} Measure again to update.` : '';
+  }
+  // one preset on a fresh engine: the same LED count, ledmaps and brightness as the preview, then the preset
+  function measurePreset(item, outs, pageBri) {
+    const sim = new WLED.Sim();
+    sim.resize(M.leds.n); sim.seed(PRESET_RUN.seed); installMaps(sim);
+    sim.applyState({ on: true, bri: pageBri });   // a preset without "bri" keeps the page's
+    const chain = [], seen = new Set();
+    for (let x = item; x && !seen.has(x) && chain.length < 4; x = x.p.ps !== undefined ? presetList.find(y => String(y.id) === String(x.p.ps) && !y.p.playlist) : null) { seen.add(x); chain.unshift(x); }
+    chain.forEach(x => sim.applyState(x.p));
+    const st = sim.getState();
+    return powerOverRun(sim, outs, st.on ? st.bri : 0, POWER, PRESET_RUN);
+  }
+  // a playlist: the highest peak of its presets, and their averages weighted by how long each plays (WLED's "dur",
+  // tenths of a second, 100 when missing)
+  function playlistPower(item, byId) {
+    const pl = item.p.playlist, ps = (Array.isArray(pl.ps) ? pl.ps : [pl.ps]).filter(v => v !== undefined && v !== null);
+    const parts = ps.map((id, i) => ({ r: byId.get(String(id)), d: Array.isArray(pl.dur) ? pl.dur[Math.min(i, pl.dur.length - 1)] : pl.dur }))
+      .filter(x => x.r).map(x => ({ r: x.r, d: x.d === undefined ? 100 : Math.max(1, x.d) }));
+    if (!parts.length) return null;
+    const time = parts.reduce((a, x) => a + x.d, 0);
+    const outputs = parts[0].r.outputs.map((o, j) => {
+      const peak = Math.max(...parts.map(x => x.r.outputs[j].peak));
+      return { name: o.name, peak, avg: parts.reduce((a, x) => a + x.r.outputs[j].avg * x.d, 0) / time, overFuse: peak > POWER.outputFuseA };
+    });
+    const peak = Math.max(...parts.map(x => x.r.peak));
+    return { peak, avg: parts.reduce((a, x) => a + x.r.avg * x.d, 0) / time, outputs, playlist: true,
+      overBoard: parts.some(x => x.r.overBoard), overSupply: parts.some(x => x.r.overSupply) };
+  }
+  function renderPresetPower(rows, pageBri) {
+    const tb = document.querySelector('#ppTable tbody'); tb.innerHTML = '';
+    rows.forEach(({ item, r }) => {
+      const tr = document.createElement('tr');
+      if (!r) { tr.innerHTML = '<td></td><td class="num">–</td><td class="num">–</td><td colspan="2">no presets to play</td>'; }
+      else {
+        const top = r.outputs.reduce((a, o) => (o.peak > a.peak ? o : a));
+        tr.innerHTML = `<td></td><td class="num${r.overBoard || r.overSupply ? ' over' : ''}">${fmtA(r.peak)} A</td>` +
+          `<td class="num">${fmtA(r.avg)} A</td><td></td><td class="num${top.overFuse ? ' over' : ''}">${fmtA(top.peak)} A</td>`;
+        tr.children[3].textContent = top.name;
+      }
+      tr.firstChild.textContent = `${item.id}: ${item.n}${item.p.playlist ? ' (playlist)' : ''}`;
+      tb.appendChild(tr);
+    });
+    $('ppTable').hidden = false;
+    const measured = rows.filter(x => x.r);
+    const overFuse = measured.filter(x => x.r.outputs.some(o => o.overFuse)), overTotal = measured.filter(x => x.r.overBoard || x.r.overSupply);
+    const names = list => list.map(x => `“${x.item.n}”`).join(', ');
+    const limit = POWER.supplyA === null ? `the Power-7’s ${POWER.boardMaxA} A total` : `the ${POWER.supplyA} A supply or the Power-7’s ${POWER.boardMaxA} A total`;
+    const notes = [`Each preset ran for ${PRESET_RUN.seconds} s from the same seeded start, at the brightness it sets ` +
+      `(or the page’s, ${pageBri}, if it sets none).`];
+    notes.push(overFuse.length ? `Over the ${POWER.outputFuseA} A fuse limit on an output: ${names(overFuse)}.` : `No preset goes over the ${POWER.outputFuseA} A fuse limit on any output.`);
+    notes.push(overTotal.length ? `Over ${limit}: ${names(overTotal)}; WLED’s brightness limiter would dim ${overTotal.length === 1 ? 'it' : 'them'}.` : `None goes over ${limit}.`);
+    if (measured.some(x => x.item.p.playlist)) notes.push('A playlist shows the highest peak of its presets and their average weighted by how long each one plays.');
+    $('ppNote').textContent = notes.join(' ');
+  }
+  // one preset per step, so the page stays responsive; a newer job (or a change) stops this one
+  function measurePresetPower() {
+    const job = ++ppJob, outs = M.outputs.map(o => ({ name: o.name, start: o.start, stop: o.stop })), pageBri = sim.getState().bri;
+    const items = presetList.slice(), byId = new Map(), rows = [];
+    const single = items.filter(x => !x.p.playlist);
+    $('ppRun').disabled = true;
+    let i = 0;
+    const step = () => {
+      if (job !== ppJob) { $('ppRun').disabled = false; return; }
+      if (i < single.length) {
+        $('ppNote').textContent = `Measuring “${single[i].n}” (${i + 1} of ${single.length})…`;
+        byId.set(String(single[i].id), measurePreset(single[i], outs, pageBri)); i++;
+        setTimeout(step, 0); return;
+      }
+      items.forEach(item => rows.push({ item, r: item.p.playlist ? playlistPower(item, byId) : byId.get(String(item.id)) }));
+      $('ppRun').disabled = false;
+      renderPresetPower(rows, pageBri);
+    };
+    step();
+  }
+  $('ppRun').onclick = () => measurePresetPower();
 
   // ---- reels and cuts (src/reels.js): each strip and hub ring cut from a reel in one piece ----
   // the Layout tab's "reels" total, and the Wiring tab's cutting list
