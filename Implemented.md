@@ -770,3 +770,28 @@ text), and `"license": "EUPL-1.2"` in `package.json`; NOTICE, README and CLAUDE.
 them. `.nvmrc` sets Node 26, `package.json` declares `engines`, and `test.yml` reads `.nvmrc`, so CI uses the same
 Node as local work (it was 22). Checked: git ignores `cfg.json`, the attributes apply only to the generated paths, the
 lockfile change is just the new metadata, and 107 tests pass on Node 26 locally.
+
+## Save brightness to preset (2026-11-30, owner's request)
+
+Not a ToDo item. The owner set Full white to 10% with the slider, measured Power per preset, and saw no change: every
+sample preset saves its own `"bri"`, and the table measures each preset at that brightness, as WLED runs it on load.
+Tying the slider to the preset was ruled out (WLED's slider changes only what's lit, and a nudge would silently turn a
+sample into an owner's edit); an explicit button instead.
+
+**Done**
+- [x] Presets tab: "Save N% to “preset”" under the Brightness slider writes the slider into the running preset's `"bri"`
+      (in a playlist, the step showing), in the JSON box and the browser's saved presets, and clears Power per preset.
+      Disabled with no preset running or when the slider already matches. A JSON error in the box saves nothing.
+- [x] The speed slider's save into the JSON moved into a shared `savePresetsText()` in `src/app/speed.js`
+
+**How it was checked**
+- Page tests: the label and disabled states, the saved `bri` in the box and in storage (other presets unchanged), the
+  table cleared and re-measured at a fraction of full white's current, the slider alone undone by re-running the
+  preset, a JSON error refused, a playlist's step targeted, nothing loaded.
+- Seven mutations, each asserted to apply, each caught. Two survived at first: the playlist guard (unreachable, since
+  the preset showing is never a playlist; removed) and the table clear (the slider had already cleared it; the test
+  now measures between moving the slider and saving).
+- In a browser: the button's label, the save, and the status line.
+
+**Lessons**
+- The button started enabled before any preset loaded; it's now `disabled` in the HTML until a preset runs.
