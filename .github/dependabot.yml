@@ -14,7 +14,7 @@ updates:
         update-types: [minor, patch]
     ignore:
       # three.js is pinned at 0.147.0, the last version with the non-module examples/js scripts the page loads
-      # (CLAUDE.md, "Fragile spots"). Upgrading means moving to ES modules and an import map, done by hand.
+      # (CLAUDE.md, "Fragile spots"). Upgrading means moving to ES modules and an import map: ToDo.md, "Parked".
       - dependency-name: three
 
   - package-ecosystem: github-actions

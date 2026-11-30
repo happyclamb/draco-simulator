@@ -24,8 +24,8 @@
     "extract-data": "python3 tools/extract-wled-data.py"
   },
   "devDependencies": {
-    "jsdom": "^31.0.1",
+    "jsdom": "31.0.1",
     "three": "0.147.0",
-    "typescript": "5.6.3"
+    "typescript": "7.0.2"
   }
 }

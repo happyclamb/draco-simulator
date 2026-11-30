@@ -1,6 +1,7 @@
 {
-  "//": "Type-checks the WLED engine, its data, and the pure modules (npm test runs this). The app files aren't checked.",
+  "//": "Type-checks the WLED engine, its data, and the pure modules (npm test runs this). The app files aren't checked. \"strict\" is off on purpose: TypeScript 6+ turns it on by default.",
   "compilerOptions": {
+    "strict": false,
     "allowJs": true,
     "checkJs": true,
     "noEmit": true,
