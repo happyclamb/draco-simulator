@@ -6,7 +6,10 @@ WLED's effect engine, and generates the wiring, ledmaps and segment JSON for the
 
 ## Run it
 
-Open `dist/draco-simulator.html` in a browser (it loads three.js and a font from CDNs, so it needs a connection).
+Online: **https://happyclamb.github.io/draco-simulator/**, published from `dist/` on every push to `main` (see
+`.github/workflows/pages.yml`).
+
+Or open `dist/draco-simulator.html` in a browser (it loads three.js and a font from CDNs, so it needs a connection).
 It's one self-contained file built from `src/`, so it can be shared or hosted on its own.
 WebGL must be enabled — in Chrome, check `chrome://gpu`.
 

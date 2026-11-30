@@ -628,3 +628,10 @@ flames flicker (alight about half the time). The sample's new fingerprints were 
 copies of the old Fire are still refreshed. A test runs the preset and requires every tube to reach 80%+ typically and
 the end 15-70% of the time; reverting the settings or the Tail's grouping each fail it. Lesson: cooling moves in steps
 (`floor((20 + speed/3) × 16 / pixels) + 2`), so for some tubes the spark rate was the only fine control.
+
+**Follow-up, 2026-11-30: published with GitHub Pages.** `.github/workflows/pages.yml` runs `npm ci` and `npm test`
+on every push to `main` (or by hand), then publishes `dist/draco-simulator.html`, also as `index.html`, to
+https://happyclamb.github.io/draco-simulator/. The test job includes the check that `dist/` matches `src/`, so a stale
+or broken page is never published. Checked locally: the YAML parses, the lockfile matches `package.json`, every file
+the tests read is committed, and the site step produces both files. Not yet run on GitHub: it needs the workflow pushed
+and Settings → Pages → Source set to "GitHub Actions".

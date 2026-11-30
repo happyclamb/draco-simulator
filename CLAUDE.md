@@ -67,6 +67,9 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 - **Build order.** `tools/build.js` lists the files in load order (`SCRIPTS`, `APP`). Files in `src/app/` aren't
   standalone: a variable from `scene.js` is used in `presets.js`. A new file must be added to the list.
   Never edit `dist/draco-simulator.html` by hand; it's overwritten by the build and `tests/build.test.js` catches the drift.
+- **Publishing.** `.github/workflows/pages.yml` runs `npm test` on every push to `main` and, if it passes, publishes
+  `dist/draco-simulator.html` to https://happyclamb.github.io/draco-simulator/ (also as `index.html`). So run
+  `npm run build` and commit `dist/` with the source change, or the push fails its tests and nothing is published.
 - **Names are a contract.** Segment names (`Head`, `Body 1`…`Body 3`, `Tail`, `Hub 1`…`Hub 4`, `All tubes`,
   `All hubs`, `Sculpture`, `Spiral path`, `Tube background`, `<section> flame tip`) are how "Update numbering"
   (`currentParts` / `fixNumbering`) repairs presets built for older numbering. Sample preset names are used to
