@@ -135,14 +135,27 @@ test('every Layout tab label explains itself on hover', () => {
   assert.strictEqual(tip.hidden, true);
 });
 
-test('tabs run Layout, Wiring, LedMap, Presets, View, and the page opens on Presets', () => {
+test('tabs run Layout, Wiring, LedMap, Presets, Power, View, and the page opens on Presets', () => {
   const p = loadPage();
   const tabs = [...p.doc.querySelectorAll('.tabs [role="tab"]')];
-  assert.deepStrictEqual(tabs.map(b => b.textContent), ['Layout', 'Wiring', 'LedMap', 'Presets', 'View']);
+  assert.deepStrictEqual(tabs.map(b => b.textContent), ['Layout', 'Wiring', 'LedMap', 'Presets', 'Power', 'View']);
   assert.deepStrictEqual(tabs.filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.tab), ['presets']);
   assert.deepStrictEqual([...p.doc.querySelectorAll('.pane')].filter(x => !x.hidden).map(x => x.dataset.pane), ['presets']);
   tabs[0].click();
   assert.deepStrictEqual([...p.doc.querySelectorAll('.pane')].filter(x => !x.hidden).map(x => x.dataset.pane), ['layout'], 'switching still works');
+});
+
+test('the Power tab holds the current draw, the limiter and Power per preset; Wiring keeps the outputs and reels', () => {
+  const p = loadPage(), pane = n => p.doc.querySelector(`[data-pane="${n}"]`);
+  const heads = n => [...pane(n).querySelectorAll('h2')].map(h => h.textContent);
+  assert.deepStrictEqual(heads('power'), ['Current draw', 'Power per preset']);
+  for (const id of ['pwTable', 'pwNow', 'ablMode', 'ablMa', 'pwWled', 'ppRun', 'ppTable']) assert.ok(pane('power').contains(p.$(id)), `${id} on the Power tab`);
+  assert.ok(pane('wiring').contains(p.$('wireTable')) && pane('wiring').contains(p.$('reelTable')));
+  assert.ok(!pane('wiring').querySelector('#pwTable, #ablMode, #ppRun'), 'nothing of power left on Wiring');
+  assert.match(p.$('wireNote').textContent, /max current are on the Power tab/);
+  // the figures keep up while their tab is hidden (the page opens on Presets)
+  p.runPreset('Full white'); p.frames(20);
+  assert.ok(parseFloat(p.$('pwNow').textContent) > 10, 'the live figure updates with the Power tab hidden');
 });
 
 test('View tab: poles and guy lines have their own section and switch separately', () => {

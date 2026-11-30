@@ -66,7 +66,7 @@
     const hues = [[110, 60, 255], [0, 190, 255], [255, 40, 70], [80, 255, 120], [255, 110, 230]];
     return {
       '0': {},
-      // every LED at full white and full brightness: the most the sculpture draws (see the Wiring tab's Power section).
+      // every LED at full white and full brightness: the most the sculpture draws (see the Power tab).
       // Not in the Tour.
       '1': { n: 'Full white', ledmap: 0, on: true, bri: 255, seg: whole({ fx: fxId('Solid'), col: [[255, 255, 255], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
       '2': { n: 'Section colours', ledmap: 0, on: true, bri: 190, seg: per(x => x.hub ? { fx: fxId('Solid'), col: [[255, 90, 20], [0, 0, 0], [0, 0, 0]], pal: 0 } : { fx: fxId('Solid'), col: [hues[x.sec % 5], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
@@ -169,7 +169,7 @@
   }
 
   function runPreset(id, fromPlaylist = false) {
-    resetPowerPeak();   // the Wiring tab's peak is per preset
+    resetPowerPeak();   // the Power tab's peak is per preset
     const item = presetList.find(x => x.id === id || String(x.id) === String(id));
     if (!item) return;
     if (!fromPlaylist) { playlist = null; extraNotes = []; }

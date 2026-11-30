@@ -13,7 +13,7 @@
   bindRange('simSpeed', 'simSpeed', v => v.toFixed(2) + '×');
   const briOut = document.querySelector('output[for="bright"]');
   const showBri = () => { const b = sim.getState().bri; $('bright').value = b; briOut.textContent = Math.round(b / 2.55) + '%'; };
-  // a new brightness starts a new peak in the Wiring tab: the peak is for this preset at this brightness
+  // a new brightness starts a new peak on the Power tab: the peak is for this preset at this brightness
   $('bright').oninput = () => { sim.applyState({ bri: parseInt($('bright').value, 10) }); showBri(); resetPowerPeak(); clearPresetPower('The brightness changed since the presets were measured.'); syncBriSave(); };
   $('internals').onchange = e => { state.internals = e.target.checked; applyView(); };
   $('poles').onchange = e => { state.poles = e.target.checked; applyView(); };
@@ -457,7 +457,7 @@
     const unused = 8 - M.outputs.length;
     $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. ` +
       'In WLED, each output is LED type WS281x, colour order GRB (WLED’s default: if red and green swap on the real strip, change it), and the data GPIO listed, ' +
-      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. The current settings are in the Power section below. ' +
+      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. Each output’s LED current and max current are on the Power tab. ' +
       'Frame rates assume WS2815 timing of about 30 µs per LED.';
   }
 
