@@ -14,7 +14,7 @@ table, ledmaps and segment JSON for the real controller.
 ## Commands
 
 ```sh
-npm install
+npm install                                # Node 26 (.nvmrc; CI reads it too)
 npm run build                              # src/ -> dist/draco-simulator.html and wled-files/; run after every source change
 npm run gen                                # only wled-files/: ledmap.json, ledmap1.json, sculpture_leds.h
 npm run check-controller                   # files downloaded into controller/ match what the repo generates
@@ -187,6 +187,6 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 - When a ToDo item is finished, move it to `Implemented.md` under the same number and date: what was done, how it
   was checked, lessons learned, and anything left open. List it under "Done" in `ToDo.md` so item numbers stay
   stable; open leftovers go either into a doable item or under the right Blocked heading.
-- The engine is derived from WLED (EUPL v1.2) and FastLED (MIT). Keep `NOTICE.md` accurate, and review the
-  EUPL before making the repo public.
+- The engine is derived from WLED (EUPL v1.2) and FastLED (MIT); the project is licensed under the EUPL v1.2
+  (`LICENSE`). Keep `NOTICE.md` accurate.
 - The owner's own presets live in their browser, not the repo. If `presets/presets.json` exists, test against it.

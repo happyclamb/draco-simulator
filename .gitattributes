@@ -1,0 +1,6 @@
+# Built by npm run build from src/ (see CLAUDE.md). Committed on purpose: GitHub Pages and the tests use them.
+# Marked generated so GitHub collapses them in pull request diffs and leaves them out of the language stats.
+# Never resolve a conflict in them by hand: merge main, run npm run build, commit.
+dist/** linguist-generated=true
+wled-files/** linguist-generated=true
+tools/last-build-config.json linguist-generated=true

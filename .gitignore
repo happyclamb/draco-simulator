@@ -5,3 +5,6 @@ tests/cpp/*.txt
 tests/cpp/gp_ref.cpp
 .DS_Store
 controller/wsec.json
+# controller/cfg.json holds the Wi-Fi network name, BSSID and any fixed IP addresses: keep it local (the repo is
+# public). npm run check-controller still reads it from the folder.
+controller/cfg.json
