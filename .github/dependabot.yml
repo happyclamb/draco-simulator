@@ -1,0 +1,26 @@
+# Weekly pull requests to update the dev dependencies (package.json) and the GitHub Actions the workflows use.
+# Each one must pass the "npm test" check before it can be merged (branch ruleset on main).
+#
+# Security fixes for packages that aren't direct dependencies go in package.json "overrides", with a floor and a
+# cap (e.g. "pkg@^1": ">=1.2.3 <2"), not as lockfile-only changes, which are lost when the lockfile is regenerated.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dev-dependencies:            # one PR for all minor and patch bumps
+        update-types: [minor, patch]
+    ignore:
+      # three.js is pinned at 0.147.0, the last version with the non-module examples/js scripts the page loads
+      # (CLAUDE.md, "Fragile spots"). Upgrading means moving to ES modules and an import map, done by hand.
+      - dependency-name: three
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:                     # one PR for all action version bumps
+        patterns: ["*"]
