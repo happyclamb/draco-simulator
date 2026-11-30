@@ -19,7 +19,13 @@
     // old samples, the slot they were in, and the sample that replaced them (by name: slots moved when Full white became 1)
     const RETIRED = { Pacifica: { slot: '4', now: 'Spiral' }, 'Fire tubes, breathing hubs': { slot: '5', now: 'Fire tubes, flame-tip hubs' } };
     const fixOne = (p, setP, key) => {
-      if (!p || typeof p !== 'object' || p.playlist) return;
+      if (!p || typeof p !== 'object') return;
+      // a sample playlist: an earlier built-in version is replaced with the current one; an edited one is kept
+      if (p.playlist) {
+        const fresh = !single && p.n && byName[p.n];
+        if (fresh && fresh.playlist && (PLAYLIST_HISTORY[p.n] || []).includes(JSON.stringify(p.playlist))) { setP(JSON.parse(JSON.stringify(fresh))); changed++; }
+        return;
+      }
       const gone = !single && p.n && RETIRED[p.n];
       if (gone && gone.slot === key && byName[gone.now]) { setP(JSON.parse(JSON.stringify(byName[gone.now]))); changed++; return; }
       // a preset with a sample's name: replace it if it's that sample (renumbered or an older built-in version);

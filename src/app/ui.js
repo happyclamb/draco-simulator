@@ -210,9 +210,9 @@
   // the peak starts again from the next reading: on a new preset, a new brightness, or the Reset peak button
   function resetPowerPeak() { pwPeak = null; pwNext = 0; }
   $('pwReset').onclick = () => resetPowerPeak();
-  // the Dig-Octa's data GPIO for outputs 1-8, as read from QuinLED's v4 pinout guide (CLAUDE.md: possibly garbled;
-  // confirm against the board, ToDo "Waiting for the controller")
-  const OCTA_GPIO = [1, 2, 3, 4, 5, 12, 13, 14];
+  // the controller's LED settings: sculpture.json's controller section (data GPIO per output, LED type, colour order,
+  // boot preset); cfg-led.json is made from it (src/controller-files.js)
+  const CTL = SCULPTURE.controller;
 
   // after each rebuild: the table's rows, the full-white figures and what they mean
   function renderPowerTable() {
@@ -447,7 +447,7 @@
     };
     M.outputs.forEach((o, k) => {
       const len = o.stop - o.start, fps = Math.floor(1e6 / (len * 30 + 300));
-      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `GPIO ${OCTA_GPIO[k]}, up to ${fps} fps`);
+      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `GPIO ${CTL.gpio[k]}, up to ${fps} fps`);
       o.segs.forEach(j => {
         const sg = M.segments[j];
         add('part ' + sg.kind, sg.kind === 'hub' ? sg.name : sg.name.replace(`${sg.secName} `, '').replace(/^strip/, 'Strip'), sg.start, sg.stop,
@@ -456,8 +456,16 @@
     });
     const unused = 8 - M.outputs.length;
     $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. ` +
-      'In WLED, each output is LED type WS281x, colour order GRB (WLED’s default: if red and green swap on the real strip, change it), and the data GPIO listed, ' +
-      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. Each output’s LED current and max current are on the Power tab. ' +
-      'Frame rates assume WS2815 timing of about 30 µs per LED.';
+      `In WLED, each output is LED type ${CTL.ledType}, colour order ${CTL.colourOrder} (if red and green swap on the real strip, change it), and the data GPIO listed` +
+      (CTL.gpioConfirmed ? '. ' : ', from QuinLED’s Dig-Octa v4 pinout and not yet checked on the board. ') +
+      'Each output’s LED current and max current are on the Power tab. Frame rates assume WS2815 timing of about 30 µs per LED.';
+    // the same settings as cfg.json holds them (npm run gen writes the same text to wled-files/cfg-led.json)
+    const outs = M.outputs.map(o => ({ start: o.start, stop: o.stop }));
+    $('cfgLedOut').value = cfgLedJson(outs, recommendedLimits(outs, POWER), CTL);
+    $('cfgLedNote').textContent = 'Everything above and on the Power tab, as WLED’s cfg.json holds it: enter it in WLED’s LED preferences ' +
+      '(Config, LED Preferences), or let npm run push set it once that’s written. Only these settings: the network ones are never in it. ' +
+      (CTL.gpioConfirmed ? '' : 'The pins aren’t checked on the board yet, so push will keep the board’s own until they are. ') +
+      (CTL.bootPreset === null ? 'No boot preset chosen (src/sculpture.json, controller.bootPreset), so the board keeps its own.' : `Boot preset: ${CTL.bootPreset}, the preset that runs at power-on.`);
   }
+  $('cfgLedCopy').onclick = e => copyFrom($('cfgLedOut'), e.currentTarget);
 

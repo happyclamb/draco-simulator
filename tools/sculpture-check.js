@@ -2,6 +2,10 @@
 // Node access, so it's type-checked (tsconfig.json) and testable on edited copies.
 // segment names are a contract: "Update numbering" repairs presets by them (see CLAUDE.md)
 const SECTION_NAMES = ['Head', 'Body 1', 'Body 2', 'Body 3', 'Tail'];
+// WLED's codes for the controller section's names (WLED const.h: TYPE_WS2812_RGB, COL_ORDER_*); controller-files.js
+// uses the same tables (a test checks they agree)
+const LED_TYPES = { WS281x: 22 };
+const COLOUR_ORDERS = { GRB: 0, RGB: 1, BRG: 2, RBG: 3, BGR: 4, GBR: 5 };
 
 /**
  * @typedef {{ name: string, len: number, r0?: number, r1?: number, tube: boolean, stripLeds?: number | number[] }} SculptureSection
@@ -13,7 +17,8 @@ const SECTION_NAMES = ['Head', 'Body 1', 'Body 2', 'Body 3', 'Tail'];
  * @typedef {{ ledmapInstalled: boolean, spiralRingsPerStrip: number }} SculptureMaps
  * @typedef {{ volts: number, model: 'spec' | 'ws2815', mAPerLed: number, standbyMa: number, colourGamma: number, outputFuseA: number,
  *   boardMaxA: number, supplyA: number | null }} SculpturePower
- * @typedef {{ layout: SculptureLayout, hub: SculptureHub, maps: SculptureMaps, power: SculpturePower }} SculptureConfig
+ * @typedef {{ gpio: number[], gpioConfirmed: boolean, ledType: 'WS281x', colourOrder: string, bootPreset: number | null }} SculptureController
+ * @typedef {{ layout: SculptureLayout, hub: SculptureHub, maps: SculptureMaps, power: SculpturePower, controller: SculptureController }} SculptureConfig
  */
 
 /** @param {any} cfg @returns {string[]} problems, empty if the config is usable */
@@ -31,7 +36,7 @@ function checkSculpture(cfg) {
     .forEach(k => problems.push(`${where}.${k} isn't a known setting (typo? notes must start with _)`));
 
   const root = at(cfg, 'config'); if (!root) return problems;
-  known(root, ['layout', 'hub', 'maps', 'power'], 'config');
+  known(root, ['layout', 'hub', 'maps', 'power', 'controller'], 'config');
   const L = at(root.layout, 'layout');
   if (L) {
     known(L, ['density', 'reelMetres', 'hubGap', 'hubSheet', 'strips', 'standoff', 'hubInset', 'zigzag', 'ctrlHub', 'height', 'stripGapHub', 'stripGapNose', 'stripGapTail', 'sections', 'hubLeds', 'hubRadius'], 'layout');
@@ -93,7 +98,22 @@ function checkSculpture(cfg) {
   }
   const M = at(root.maps, 'maps');
   if (M) { known(M, ['ledmapInstalled', 'spiralRingsPerStrip'], 'maps'); bool(M, 'ledmapInstalled', 'maps'); num(M, 'spiralRingsPerStrip', 'maps', 2, 60, true); }
+  const K = at(root.controller, 'controller');
+  if (K) {
+    known(K, ['gpio', 'gpioConfirmed', 'ledType', 'colourOrder', 'bootPreset'], 'controller');
+    // one data pin per board output (the Dig-Octa has 8); ESP32 GPIO numbers, each used once
+    if (!Array.isArray(K.gpio) || K.gpio.length !== 8) problems.push('controller.gpio must list the 8 board outputs\' data pins, LED1 first');
+    else {
+      K.gpio.forEach((g, i) => { if (!Number.isInteger(g) || g < 0 || g > 39) problems.push(`controller.gpio[${i}] (LED${i + 1}) is ${JSON.stringify(g)}, not an ESP32 GPIO (0 to 39)`); });
+      const dup = K.gpio.filter((g, i) => K.gpio.indexOf(g) !== i);
+      if (dup.length) problems.push(`controller.gpio uses GPIO ${dup.join(', ')} more than once`);
+    }
+    bool(K, 'gpioConfirmed', 'controller');
+    if (!Object.keys(LED_TYPES).includes(K.ledType)) problems.push(`controller.ledType must be ${Object.keys(LED_TYPES).join(' or ')} (got ${JSON.stringify(K.ledType)})`);
+    if (!Object.keys(COLOUR_ORDERS).includes(K.colourOrder)) problems.push(`controller.colourOrder must be one of ${Object.keys(COLOUR_ORDERS).join(', ')} (got ${JSON.stringify(K.colourOrder)})`);
+    if (K.bootPreset !== null) num(K, 'bootPreset', 'controller', 1, 250, true);
+  }
   return problems;
 }
 
-module.exports = { checkSculpture, SECTION_NAMES };
+module.exports = { checkSculpture, SECTION_NAMES, LED_TYPES, COLOUR_ORDERS };

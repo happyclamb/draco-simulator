@@ -221,10 +221,11 @@ test('every preset is measured over the same seeded run: full white matches, a p
   assert.strictEqual(full.top, `${worst.name}, ${worst.amps.toFixed(1)} A`); assert.ok(full.topOver, 'its busiest output is over the fuse');
   const drift = rows.find(r => r.name === '3: Drifting sections');
   assert.ok(drift.avg < drift.peak * 0.9, `a changing preset averages below its peak (${drift.avg} of ${drift.peak} A)`);
-  // the Tour (slots 3-7, durations 150/120/150/120/150): its presets' highest peak, their duration-weighted average
+  // the Tour (slots 3-7, 2 minutes each): its presets' highest peak, their duration-weighted average (equal weights
+  // here; the weighting itself is checked with unequal ones below)
   const tour = rows.find(r => r.name === '8: Tour (playlist)'), parts = [3, 4, 5, 6, 7].map(n => rows.find(r => r.name.startsWith(n + ':')));
   assert.strictEqual(tour.peak, Math.max(...parts.map(r => r.peak)));
-  const d = [150, 120, 150, 120, 150], weighted = parts.reduce((a, r, i) => a + r.avg * d[i], 0) / 690;
+  const d = [1200, 1200, 1200, 1200, 1200], weighted = parts.reduce((a, r, i) => a + r.avg * d[i], 0) / 6000;
   // from the figures as shown (rounded to 0.1 A above 10 A), so allow for that rounding
   assert.ok(Math.abs(tour.avg - weighted) < 0.05, `weighted average ${weighted.toFixed(2)} A, shown ${tour.avg} A`);
   assert.match(p.$('ppNote').textContent, /Over the 10 A fuse limit on an output: “Full white”\./);

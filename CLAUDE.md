@@ -16,7 +16,7 @@ table, ledmaps and segment JSON for the real controller.
 ```sh
 npm install                                # Node 26 (.nvmrc; CI reads it too)
 npm run build                              # src/ -> dist/draco-simulator.html and wled-files/; run after every source change
-npm run gen                                # only wled-files/: ledmap.json, ledmap1.json
+npm run gen                                # only wled-files/: ledmap.json, ledmap1.json, cfg-led.json
 npm run check-controller                   # files downloaded into controller/ match what the repo generates
 npm test                                   # node --test; must stay green after every change
 npm run fetch-wled -- v16.0.1              # WLED sources into tools/wled-src (not committed)
@@ -35,7 +35,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 ## Code layout (src/, inlined into dist/draco-simulator.html in this order by tools/build.js)
 
 1. `page.html`: the HTML and CSS, with a placeholder line where the scripts go.
-2. `sculpture.json`: the sculpture as data (layout, measured LED counts, hub outline, map settings, power). Lengths
+2. `sculpture.json`: the sculpture as data (layout, measured LED counts, hub outline, map settings, power, and the
+   controller's LED settings: data GPIO per output, LED type, colour order, boot preset). Lengths
    are in whole inches (density per metre, like the strip's spec); `core.js` converts to metres for the model
    (`layoutInMetres`, `IN`), and the Layout tab works in inches too. The build checks it
    (`tools/sculpture-check.js`) and inlines it as `SCULPTURE`; `npm run gen` reads it too. Keep it in the format
@@ -47,8 +48,10 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
    (`render()` returns physical LED order). Interface types are JSDoc typedefs (`WledState`, `WledInfo`…).
 6. `ledmaps.js`: `makeBodyMap(M)` and `makeSpiralMap(M, leg)`, pure functions of the sculpture model.
 7. `preset-json.js`: `parsePresets`, `fmtPresets`, `fmtSingle`, `presetSegs`, pure presets.json text handling.
-8. `controller-files.js`: `ledmapJson`, the text of the ledmap files. The page's LedMap tab and
-   `tools/gen-controller-files.js` both use it, so they can't disagree (a test checks they're identical).
+8. `controller-files.js`: `ledmapJson` and `cfgLedJson`, the text of the ledmaps and of `cfg-led.json` (the part of
+   WLED's `cfg.json` the files rely on: `hw.led` and the boot preset, only the fields the repo owns), and `storeZip`.
+   The page (LedMap and Wiring tabs, Downloads menu) and `tools/gen-controller-files.js` both use it, so they can't
+   disagree (tests check they're identical).
 9. `sculpture-json.js`: `fmtSculpture` (the text of `sculpture.json` as "Copy config" writes it), `configFingerprint`,
    `configChanges` and `reapplyChanges` (used by the stale-paste check and by the Layout tab's saved layout).
 10. `reels.js`: `packReels`, the fewest reels holding every strip and hub ring in one piece (exhaustive search, with a
@@ -89,7 +92,9 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
   current sample or a past one (`SAMPLE_HISTORY` in `src/app/presets.js`, fingerprints from `presetFingerprint`);
   anything else is the owner's edit and is kept. So when a sample changes on purpose: re-record
   `tests/fixtures/sample-presets.json`, and add the new fingerprints the history test prints, keeping the old ones.
-  Only regenerate the whole history if `presetFingerprint` itself changes.
+  Only regenerate the whole history if `presetFingerprint` itself changes. A sample playlist (the Tour) has no
+  segments to fingerprint: when it changes, add its previous `"playlist"` JSON to `PLAYLIST_HISTORY` instead.
+  The Tour is also the boot preset (`controller.bootPreset` 8 in `src/sculpture.json`).
 - **Pasting a config.** "Copy config" adds `"_from"`, the fingerprint of the config that page was built with. Every
   build saves the config it accepted as `tools/last-build-config.json`, and `readConfig` refuses a paste whose `_from` is
   neither that config's fingerprint nor its own `_from`, listing what the paste would change. Deleting the `_from`
@@ -143,8 +148,13 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
     Suggested 12 V supply: Mean Well LRS-600-12. No current sensing; it shows the input voltage.
   - Each Octa output is fed from one Power-7 terminal (owner's decision): the Tail won't be split across two, and
     will likely be shortened to stay under the 10 A fuse.
-  - Data GPIO per output, as read from QuinLED's v4 pinout guide (verify against the page's table, the extraction may
-    be garbled): LED1–5 GPIO 1–5, LED6 GPIO 12, LED7 GPIO 13, LED8 GPIO 14.
+  - Data GPIO per output, from the table in QuinLED's v4 pinout guide (quinled.info, "QuinLED Dig-Octa
+    Brainboard-32-8L v4 Pinout Guide", read from the page's HTML on 2026-11-30; it writes single digits as GPIO_1):
+    LED1–5 GPIO 1–5, LED6 GPIO 12, LED7 GPIO 13, LED8 GPIO 14. GPIO 1 and 3 are the ESP32's serial TX/RX. Not yet
+    checked on the board itself (`controller.gpioConfirmed` false in `src/sculpture.json`, which holds them).
+    QuinLED's installer (install.quinled.info) pre-configures the board's pins.
+- LED colour order: the WS2815B datasheet gives GRB, WLED's default (`order` 0); `controller.colourOrder`. Clones are
+  common, so confirm on the real strip (ToDo, Blocked).
 - LED strip (as ordered): WS2815 DC12V, 60 LEDs/m, IP65, white PCB, 5 m reels. From the seller's spec sheet:
   1 IC per LED (60 addressable pixels/m), 5050 RGB, 8 bits per colour, 18 W/m at 60/m, i.e. 0.3 W and 25 mA per LED
   at full white (1.5 A/m at 12 V). These are the listing's maximums, not measured. Hub rings are assumed to use the
@@ -183,8 +193,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 
 - Keep `npm test` green after every step. Before changing engine behaviour, add a characterisation test that
   records current output for a few presets so unintended changes show up.
-- Work through ToDo.md's doable items in order: push and pull (item 14) is next. The controller hasn't been bought yet, so push and pull can only be
-  tried against a stand-in.
+- Work through ToDo.md's doable items in order: presets in the repo (item 15) are next, then push and pull (16). The controller hasn't been bought yet, so push and pull can only be tried
+  against a stand-in.
   Items under "Blocked" wait for something outside the repo (the controller, real measurements, a WLED upgrade);
   when one is unblocked, move it back up as a numbered item. When a step can't be finished for a reason
   like that, put it under the matching Blocked heading instead of leaving it in the item.

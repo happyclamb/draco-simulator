@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { loadPage } = require('./harness');
-const { generate, outputs, ledSettings, OUT } = require('../tools/gen-controller-files');
+const { generate, outputs, ledSettings, readConfig, OUT } = require('../tools/gen-controller-files');
 
 const files = generate();
 
@@ -49,9 +49,11 @@ function goodController() {
   tmpDirs.push(dir);
   fs.writeFileSync(path.join(dir, 'ledmap.json'), files['ledmap.json']);
   fs.writeFileSync(path.join(dir, 'ledmap1.json'), files['ledmap1.json']);
-  const rec = ledSettings().outputs;
-  const ins = outputs().map((o, j) => ({ start: o.start, len: o.len, pin: [16], order: 0, rev: false, skip: 0, type: 22, ledma: rec[j].ledma, maxpwr: rec[j].maxpwr }));
-  fs.writeFileSync(path.join(dir, 'cfg.json'), JSON.stringify({ hw: { led: { total: ins.reduce((a, b) => a + b.len, 0), maxpwr: 0, ins } } }));
+  // the LED settings as cfg-led.json gives them, with fields WLED adds that the repo doesn't own
+  const led = JSON.parse(files['cfg-led.json']).hw.led;
+  led.ins.forEach(b => Object.assign(b, { drv: 0, freq: 0, rgbwm: 0, ref: false }));
+  const def = JSON.parse(files['cfg-led.json']).def || { ps: 0 };
+  fs.writeFileSync(path.join(dir, 'cfg.json'), JSON.stringify({ hw: { led }, def }));
   fs.writeFileSync(path.join(dir, 'presets.json'), JSON.stringify({ 0: {}, 1: { n: 'A', ledmap: 0, seg: [{ id: 0 }] } }));
   return dir;
 }
@@ -93,6 +95,30 @@ test('controller check reports brightness limiter settings that differ from the 
   assert.match(p[1], /output 1 \(Head tube\) LED current is 55 mA, the estimate uses 25 mA/);
   assert.match(p[2], /output 2 \(Body 1 tube\) has no max current/);
   assert.ok(p[3].includes(`output ${tail + 1} (Tail tube) max current is ${rec[tail].maxpwr + 1} mA, over the ${rec[tail].maxpwr} mA`), p[3]);
+});
+
+test('controller check reports a pin, LED type, colour order or boot preset that differs from src/sculpture.json', () => {
+  const dir = goodController(), ctl = readConfig().controller;
+  edit(dir, 'cfg.json', d => {
+    d.hw.led.ins[0].pin = [16];                               // another pin
+    d.hw.led.ins[1].type = 30;                                // another LED type
+    d.hw.led.ins[2].order = 1;                                // RGB
+    d.hw.led.ins[3].order = 0x10;                             // GRB with a white swap in the upper nibble: still GRB
+    delete d.hw.led.ins[4].type;                              // WLED reads a missing type as WS281x
+  });
+  const p = checkController(dir).problems;
+  assert.strictEqual(p.length, 3, p.join('\n'));
+  assert.match(p[0], new RegExp(`output 1 \\(Head tube\\) uses GPIO 16, src/sculpture.json says ${ctl.gpio[0]}`));
+  assert.match(p[0], ctl.gpioConfirmed ? /says \d+$/ : /not yet checked on the board/);
+  assert.match(p[1], /output 2 \(Body 1 tube\) is LED type 30, src\/sculpture.json says WS281x \(22\)/);
+  assert.match(p[2], /output 3 \(Body 2 tube\) colour order is RGB, src\/sculpture.json says GRB/);
+  // the boot preset: checked against the chosen one, and not at all when none is chosen
+  edit(dir, 'cfg.json', d => { d.def.ps = 0; d.hw.led.ins[0].pin = [ctl.gpio[0]]; d.hw.led.ins[1].type = 22; d.hw.led.ins[2].order = 0; });
+  const chosen = Object.assign({}, ctl, { bootPreset: 5 });
+  assert.match(checkController(dir, chosen).problems.join('\n'), /the boot preset is not set, src\/sculpture.json says 5/);
+  edit(dir, 'cfg.json', d => { d.def.ps = 5; });
+  assert.deepStrictEqual(checkController(dir, chosen).problems, []);
+  assert.deepStrictEqual(checkController(dir, Object.assign({}, ctl, { bootPreset: null })).problems, [], 'none chosen: the board\'s own is fine');
 });
 
 test('files downloaded into controller/ match what this repo generates', { skip: !fs.existsSync(DEFAULT_DIR) && 'no controller/ folder yet' }, () => {

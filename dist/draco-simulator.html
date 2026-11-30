@@ -221,6 +221,12 @@ textarea.tall{height:240px}
         <p class="note" id="wireNote"></p>
       </div>
       <div class="group">
+        <h2>LED settings for WLED</h2>
+        <p class="note" id="cfgLedNote" style="margin-top:0"></p>
+        <textarea id="cfgLedOut" readonly spellcheck="false" aria-label="LED settings as cfg.json holds them"></textarea>
+        <div class="btns"><button class="btn" id="cfgLedCopy">Copy</button></div>
+      </div>
+      <div class="group">
         <h2>Reels and cuts</h2>
         <table id="reelTable"><thead><tr><th>Reel</th><th>Cut</th><th class="num">LEDs</th><th class="num">Length</th></tr></thead><tbody></tbody></table>
         <p class="note" id="reelNote"></p>
@@ -407,6 +413,23 @@ const SCULPTURE = {
   "outputFuseA": 10,
   "boardMaxA": 50,
   "supplyA": null
+ },
+ "controller": {
+  "_about": "The LED controller's settings that the files rely on (cfg.json's hw.led and def; npm run gen writes them as wled-files/cfg-led.json). gpio: the data pin for each board output, LED1 first (QuinLED Dig-Octa v4 pinout guide); gpioConfirmed: false until checked on the board itself (push keeps the board's own pins until then). ledType: WLED's LED type (WS281x). colourOrder: GRB, RGB, BRG, RBG, BGR or GBR (the WS2815B datasheet gives GRB). bootPreset: the preset that runs at power-on, null to leave the board's own.",
+  "gpio": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   12,
+   13,
+   14
+  ],
+  "gpioConfirmed": false,
+  "ledType": "WS281x",
+  "colourOrder": "GRB",
+  "bootPreset": 8
  }
 };
 /* ---------- core: layout, LEDs, light transfer, effects ---------- */
@@ -1880,7 +1903,7 @@ function sampleUpdate(stored, fresh, history) {
   return history.includes(fp) ? 'outdated' : 'edited';
 }
 
-/* ---------- controller files: the text of ledmap.json and ledmap1.json, and a zip to download them in ----------
+/* ---------- controller files: the text of ledmap.json, ledmap1.json and cfg-led.json, and a zip to download them in ----------
    Pure functions, used by the page (LedMap tab, Downloads menu) and by tools/gen-controller-files.js (npm run gen), so
    both produce the same files. */
 
@@ -1893,6 +1916,37 @@ function ledmapJson(map, name) {
   const lines = [];
   for (let i = 0; i < map.length; i += 24) lines.push('  ' + Array.prototype.slice.call(map, i, i + 24).join(','));
   return `{"n":${JSON.stringify(name)},"map":[\n${lines.join(',\n')}\n]}\n`;
+}
+
+// WLED's codes for the names in sculpture.json's controller section (WLED const.h: TYPE_WS2812_RGB, COL_ORDER_*)
+const WLED_LED_TYPES = { WS281x: 22 };
+const WLED_COLOUR_ORDERS = { GRB: 0, RGB: 1, BRG: 2, RBG: 3, BGR: 4, GBR: 5 };
+
+/**
+ * The LED settings the controller's files rely on, as cfg.json holds them: only the fields the repo owns, for a POST to
+ * WLED's /json/cfg. WLED rebuilds every output from hw.led.ins, so push lays these over the board's own outputs (the
+ * fields not here, like drv and freq, keep the board's values). hw.led.maxpwr 0 is WLED's per-output limiter; each
+ * output's ledma and maxpwr come from recommendedLimits (src/power.js). def.ps (the boot preset) only once chosen.
+ * Never hw.led.matrix: it would turn on 2D.
+ * @param {{ start: number, stop: number }[]} outputs @param {{ outputs: { ledma: number, maxpwr: number }[] }} limits
+ * @param {{ gpio: number[], ledType: string, colourOrder: string, bootPreset: number | null }} ctl
+ * @returns {string}
+ */
+function cfgLedJson(outputs, limits, ctl) {
+  const total = outputs.reduce((a, o) => a + o.stop - o.start, 0);
+  const ins = outputs.map((o, j) => JSON.stringify({ start: o.start, len: o.stop - o.start, pin: [ctl.gpio[j]],
+    type: WLED_LED_TYPES[ctl.ledType], order: WLED_COLOUR_ORDERS[ctl.colourOrder], rev: false, skip: 0,
+    ledma: limits.outputs[j].ledma, maxpwr: limits.outputs[j].maxpwr }).replace(/,"/g, ', "').replace(/":/g, '": '));
+  return `{
+  "hw": { "led": {
+    "total": ${total},
+    "maxpwr": 0,
+    "ins": [
+      ${ins.join(',\n      ')}
+    ]
+  } }` +
+    (ctl.bootPreset === null ? '' : `,
+  "def": { "ps": ${ctl.bootPreset} }`) + '\n}\n';
 }
 
 /** CRC-32 (the one zip uses), for storeZip. @param {Uint8Array} bytes @returns {number} */
@@ -2657,9 +2711,9 @@ function startApp() {
   // the peak starts again from the next reading: on a new preset, a new brightness, or the Reset peak button
   function resetPowerPeak() { pwPeak = null; pwNext = 0; }
   $('pwReset').onclick = () => resetPowerPeak();
-  // the Dig-Octa's data GPIO for outputs 1-8, as read from QuinLED's v4 pinout guide (CLAUDE.md: possibly garbled;
-  // confirm against the board, ToDo "Waiting for the controller")
-  const OCTA_GPIO = [1, 2, 3, 4, 5, 12, 13, 14];
+  // the controller's LED settings: sculpture.json's controller section (data GPIO per output, LED type, colour order,
+  // boot preset); cfg-led.json is made from it (src/controller-files.js)
+  const CTL = SCULPTURE.controller;
 
   // after each rebuild: the table's rows, the full-white figures and what they mean
   function renderPowerTable() {
@@ -2894,7 +2948,7 @@ function startApp() {
     };
     M.outputs.forEach((o, k) => {
       const len = o.stop - o.start, fps = Math.floor(1e6 / (len * 30 + 300));
-      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `GPIO ${OCTA_GPIO[k]}, up to ${fps} fps`);
+      add('out', `Output ${k + 1}: ${o.name}`, o.start, o.stop, `GPIO ${CTL.gpio[k]}, up to ${fps} fps`);
       o.segs.forEach(j => {
         const sg = M.segments[j];
         add('part ' + sg.kind, sg.kind === 'hub' ? sg.name : sg.name.replace(`${sg.secName} `, '').replace(/^strip/, 'Strip'), sg.start, sg.stop,
@@ -2903,10 +2957,18 @@ function startApp() {
     });
     const unused = 8 - M.outputs.length;
     $('wireNote').textContent = `${M.outputs.length} outputs in use${unused > 0 ? `, ${unused} spare on an 8-output controller` : ''}. “Clockwise” is as seen from the head end. ` +
-      'In WLED, each output is LED type WS281x, colour order GRB (WLED’s default: if red and green swap on the real strip, change it), and the data GPIO listed, ' +
-      'read from QuinLED’s Dig-Octa v4 pinout and not yet checked against the board. Each output’s LED current and max current are on the Power tab. ' +
-      'Frame rates assume WS2815 timing of about 30 µs per LED.';
+      `In WLED, each output is LED type ${CTL.ledType}, colour order ${CTL.colourOrder} (if red and green swap on the real strip, change it), and the data GPIO listed` +
+      (CTL.gpioConfirmed ? '. ' : ', from QuinLED’s Dig-Octa v4 pinout and not yet checked on the board. ') +
+      'Each output’s LED current and max current are on the Power tab. Frame rates assume WS2815 timing of about 30 µs per LED.';
+    // the same settings as cfg.json holds them (npm run gen writes the same text to wled-files/cfg-led.json)
+    const outs = M.outputs.map(o => ({ start: o.start, stop: o.stop }));
+    $('cfgLedOut').value = cfgLedJson(outs, recommendedLimits(outs, POWER), CTL);
+    $('cfgLedNote').textContent = 'Everything above and on the Power tab, as WLED’s cfg.json holds it: enter it in WLED’s LED preferences ' +
+      '(Config, LED Preferences), or let npm run push set it once that’s written. Only these settings: the network ones are never in it. ' +
+      (CTL.gpioConfirmed ? '' : 'The pins aren’t checked on the board yet, so push will keep the board’s own until they are. ') +
+      (CTL.bootPreset === null ? 'No boot preset chosen (src/sculpture.json, controller.bootPreset), so the board keeps its own.' : `Boot preset: ${CTL.bootPreset}, the preset that runs at power-on.`);
   }
+  $('cfgLedCopy').onclick = e => copyFrom($('cfgLedOut'), e.currentTarget);
 
   /* ---- files for the controller: the LedMap tab and the Downloads menu ---- */
   const flash = (btn, msg) => {
@@ -3112,6 +3174,11 @@ function startApp() {
     "Fire tubes, flame-tip hubs": ["f01fb4f1", "597431fd", "86aa7ca3", "19462d87"],
     "Aurora colourwaves": ["ef449ca7", "091cc89b"]
   };
+  // the same for the sample playlists, which have no segments to fingerprint: every earlier built-in version, as the
+  // JSON text of its "playlist". Append-only, like SAMPLE_HISTORY.
+  const PLAYLIST_HISTORY = {
+    Tour: ['{"ps":[3,4,5,6,7],"dur":[150,120,150,120,150],"transition":7,"repeat":0,"end":0}']
+  };
 
   function samplePresets() {
     const g = sectionGroups(), N = M.leds.n;
@@ -3171,7 +3238,7 @@ function startApp() {
         return { n: 'Fire tubes, flame-tip hubs', ledmap: 0, on: true, bri: 200, seg: [...segs, ...clear(segs.length)] };
       })(),
       '7': { n: 'Aurora colourwaves', ledmap: 0, on: true, bri: 190, seg: per(x => ({ fx: fxId('Colorwaves'), sx: 70, ix: 128, pal: palId('Aurora') })) },
-      '8': { n: 'Tour', playlist: { ps: [3, 4, 5, 6, 7], dur: [150, 120, 150, 120, 150], transition: 7, repeat: 0, end: 0 } }
+      '8': { n: 'Tour', playlist: { ps: [3, 4, 5, 6, 7], dur: [1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } }
     };
   }
 
@@ -3206,7 +3273,9 @@ function startApp() {
       b.setAttribute('aria-pressed', String(x.id === activeId));
       b.textContent = x.n;
       const sm = document.createElement('small');
-      sm.textContent = (x.id === 'pasted' ? 'Pasted' : `Preset ${x.id}`) + (x.p.playlist ? ', playlist' : '');
+      // the boot preset (sculpture.json's controller.bootPreset) runs at power-on
+      sm.textContent = (x.id === 'pasted' ? 'Pasted' : `Preset ${x.id}`) + (x.p.playlist ? ', playlist' : '') +
+        (CTL.bootPreset !== null && String(x.id) === String(CTL.bootPreset) ? ', at power-on' : '');
       b.appendChild(sm);
       b.onclick = () => runPreset(x.id);
       box.appendChild(b);
@@ -3440,7 +3509,13 @@ function startApp() {
     // old samples, the slot they were in, and the sample that replaced them (by name: slots moved when Full white became 1)
     const RETIRED = { Pacifica: { slot: '4', now: 'Spiral' }, 'Fire tubes, breathing hubs': { slot: '5', now: 'Fire tubes, flame-tip hubs' } };
     const fixOne = (p, setP, key) => {
-      if (!p || typeof p !== 'object' || p.playlist) return;
+      if (!p || typeof p !== 'object') return;
+      // a sample playlist: an earlier built-in version is replaced with the current one; an edited one is kept
+      if (p.playlist) {
+        const fresh = !single && p.n && byName[p.n];
+        if (fresh && fresh.playlist && (PLAYLIST_HISTORY[p.n] || []).includes(JSON.stringify(p.playlist))) { setP(JSON.parse(JSON.stringify(fresh))); changed++; }
+        return;
+      }
       const gone = !single && p.n && RETIRED[p.n];
       if (gone && gone.slot === key && byName[gone.now]) { setP(JSON.parse(JSON.stringify(byName[gone.now]))); changed++; return; }
       // a preset with a sample's name: replace it if it's that sample (renumbered or an older built-in version);
