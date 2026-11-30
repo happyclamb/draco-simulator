@@ -15,16 +15,17 @@ WebGL must be enabled — in Chrome, check `chrome://gpu`.
 
 ## What's in it
 
-Tabs in order, the page opens on Presets:
+Tabs in order, the page opens on Presets. The **Downloads** button at the top gives the files for the controller:
+`ledmap.json`, `ledmap1.json` and `presets.json`, one at a time or as one `.zip`, in a shaded box closed with × or Esc, and says whether the ledmaps match
+the repo's `wled-files/`.
 
 | Tab | What it does |
 |---|---|
 | Layout | Totals (LEDs, feet of strip, outputs, reels to order); strip density, strips per tube, strip radius, where the strips stop (at hubs, nose, tail tip), controller hub, zig-zag; hub radius and ring inset per hub; section lengths (inches). Hover a label for what it means. "Copy config" gives it as `src/sculpture.json` |
-| Wiring | Octa outputs with start/length for WLED's LED preferences; tap to light a part. Power: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total. Brightness limiter (off, total, per output, or the Export tab's recommended settings, as WLED's): dims the model and the figures as the controller would. Power per preset: every preset's peak and average over a seeded 30 s run. Reels and cuts: what to cut from each reel, with lengths and offcuts |
+| Wiring | Octa outputs with what WLED's LED preferences ask for: start, length, data GPIO (unconfirmed), LED type and colour order; tap to light a part. Power: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total, with each output's recommended max current and the limiter settings to enter in WLED. Brightness limiter (off, total, per output, or the recommended settings, as WLED's): dims the model and the figures as the controller would. Power per preset: every preset's peak and average over a seeded 30 s run. Reels and cuts: what to cut from each reel, with lengths and offcuts |
 | LedMap | `ledmap.json` (0: Body order) and `ledmap1.json` (1: Spiral) |
-| Presets | Paste `presets.json` (or one preset), run presets and playlists, adjust speed (saved into the preset); brightness changes only what's lit, as in WLED, until "Save brightness to preset" writes it into the running preset (Power per preset uses each preset's saved brightness); "Update numbering" fixes presets built for older wiring |
+| Presets | Paste `presets.json` (or one preset), run presets and playlists, adjust speed (saved into the preset); brightness changes only what's lit, as in WLED, until "Save brightness to preset" writes it into the running preset (Power per preset uses each preset's saved brightness); "Update numbering" fixes presets built for older wiring; "New preset" adds the sculpture split into named segments (each strip, each section and hub, all tubes and all hubs, or one) to finish in WLED |
 | View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own |
-| Export | Segment JSON for presets; outputs with the LED current and max current to enter in WLED (the per-output limiter, capped so each output stays within its fuse) |
 
 ## Layout of the code
 
@@ -70,7 +71,7 @@ npm test
 - `tests/engine-api.test.js` — the engine's WLED-shaped interface, ledmap rules, and that the app uses nothing else.
 - `tests/engine-frames.test.js`, `tests/page-frames.test.js` — recorded output for every preset (engine, and every
   physical LED on the page), so unintended changes show up.
-- `tests/controller-files.test.js` — `wled-files/` matches the page's export and WLED's ledmap format; the
+- `tests/controller-files.test.js` — `wled-files/` matches the page's ledmaps and WLED's ledmap format; the
   `controller/` check finds each kind of mismatch, and runs on the real files once they're downloaded.
 - `tests/sample-presets.test.js` — sample presets name their effects and palettes, every name is ported, and the
   presets are unchanged (`tests/fixtures/sample-presets.json`; re-record it only when a sample is changed on purpose).
@@ -79,6 +80,8 @@ npm test
 - `tests/sculpture-config.test.js` — the config is valid, the check catches each kind of mistake, measured counts
   take effect, and "Copy config" round-trips.
 - `tests/power.test.js` — the power estimate follows WLED's model, and the Wiring tab shows and flags it, live and per preset.
+- `tests/downloads.test.js` — the Downloads menu's files and zip (read back with a reader written from the format),
+  the Wiring tab's WLED settings, and the Presets tab's "New preset".
 - `tests/build.test.js` — `dist/draco-simulator.html` is what `src/` builds. `tests/types.test.js` — the engine and pure modules type-check.
 
 ## Files for the controller

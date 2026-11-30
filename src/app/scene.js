@@ -80,7 +80,7 @@
     applyView();
     renderTables();
     renderPowerTable();
-    renderExport();
+    renderFiles();
     installMaps();
     renderConfig();
     if (first) { resetView(); initPresets(); } else rerunActive();

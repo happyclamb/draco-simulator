@@ -55,7 +55,7 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
    largest-first fallback); shown as the Layout tab's "reels" total and the Wiring tab's "Reels and cuts" table (`reelPlan` in `app/ui.js`).
 11. `power.js`: `outputMilliamps`, `powerEstimate`, `fullWhitePower`, `powerOverRun` (peak and average over a seeded run,
    for the Wiring tab's "Power per preset"), `limiterBri` (WLED's brightness limiter, ABL), `recommendedLimits` (the
-   LED current and max current per output that the Export tab lists and `check-controller` checks), WLED's current estimate
+   LED current and max current per output that the Wiring tab's Power table lists and `check-controller` checks), WLED's current estimate
    (`bus_manager.cpp`): colour gamma (`power.colourGamma`, 2.2), then the global brightness applied linearly with
    WLED's video-mode `color_fade` (which ORs in the lowest bit; it doesn't add 1), as WLED sends them to the LEDs; the
    screen's brightness curve (`outputScale`) is for drawing only,
@@ -63,7 +63,7 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
    model, not the engine: it dims each output after the frame is rendered, as WLED's bus manager does, and the render
    loop (`main.js`) dims the drawing to match. It's off unless chosen in the Wiring tab, and not saved.
 12. `app/*.js`: the app, as sections of one function `startApp()` that the build wraps around them, so they share
-   its scope: `scene.js` (three.js setup, rebuild, view), `ui.js`, `export.js` (wiring, ledmap tab, export),
+   its scope: `scene.js` (three.js setup, rebuild, view), `ui.js`, `export.js` (LedMap tab, Downloads menu),
    `presets.js` (presets, playlists, "Now running"), `speed.js`, `numbering.js` ("Update numbering", first load),
    `main.js` (render loop).
 13. `start.js`: starts the app unless a test set `window.__TEST__`.
@@ -125,8 +125,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 - Hub rings are assumed to start at the top fin and run clockwise as seen from the head. On each hub output,
   the hub nearest the controller (Hub 2) comes first: outputs are 2 then 1, and 3 then 4.
 - Firmware is assumed to be WLED 16.0.1.
-- Never tested against the controller: the preset "API command" paste workflow, `psave` with `ib`/`sb`,
-  the "Send to WLED" button's cross-origin requests, and loading `ledmap1.json` from a preset.
+- Never tested against the controller: loading `ledmap1.json` from a preset, and uploading the Downloads menu's
+  `presets.json` over the controller's.
   The Octa frame-rate and current figures are estimates.
 
 ## Hardware facts (confirmed by the owner)
@@ -183,8 +183,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 
 - Keep `npm test` green after every step. Before changing engine behaviour, add a characterisation test that
   records current output for a few presets so unintended changes show up.
-- Work through ToDo.md's doable items in order: the Export tab (item 12) is next, then push and pull (13). The controller hasn't been bought yet, so push and pull can only be tried against a
-  stand-in.
+- Work through ToDo.md's doable items in order: the Power tab (item 13) is next, then push and pull (14). The controller hasn't been bought yet, so push and pull can only be
+  tried against a stand-in.
   Items under "Blocked" wait for something outside the repo (the controller, real measurements, a WLED upgrade);
   when one is unblocked, move it back up as a numbered item. When a step can't be finished for a reason
   like that, put it under the matching Blocked heading instead of leaving it in the item.

@@ -40,11 +40,27 @@ body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--i
   background:var(--panel); border:1px solid var(--line); border-radius:16px;
   -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 10px 40px rgba(0,0,0,.25); overflow:hidden}
 #panel.collapsed{bottom:auto}
-#panel.collapsed .body,#panel.collapsed .tabs{display:none}
+#panel.collapsed .body,#panel.collapsed .tabs,#panel.collapsed .dlmenu{display:none}
 .head{display:flex; align-items:center; gap:10px; padding:14px 14px 10px 18px}
 .head h1{font-size:17px; font-weight:700; letter-spacing:-.01em; margin:0; flex:1}
 .head .count{font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; display:block; font-weight:500; letter-spacing:0}
-.iconbtn{appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); border-radius:10px;
+.head,.tabs{flex-shrink:0}
+/* the menu shrinks and scrolls inside the panel (on a phone the panel is half the screen) */
+/* tinted with the accent and raised, so it reads as a popup over the tabs rather than part of them */
+.dlmenu{flex:0 1 auto; min-height:0; overflow:auto; margin:0 14px 8px; padding:8px 12px 10px;
+  background:color-mix(in srgb, var(--accent) 16%, var(--panel)); border:1px solid var(--accent); border-radius:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.dlhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px}
+.dlhead b{font-size:14px}
+.dlclose{appearance:none; border:0; background:transparent; color:var(--ink); font-size:20px; line-height:1; width:28px; height:28px;
+  border-radius:8px; cursor:pointer}
+.dlclose:hover{background:var(--field)}
+#dlOpen[aria-expanded="true"]{border-color:var(--accent); color:var(--accent)}
+.dlrow{display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line)}
+.dlrow b{font-weight:600}
+.dlrow small{grid-column:1; color:var(--muted); font-size:12px}
+.dlrow .btn{grid-row:1 / span 2; grid-column:2; padding:5px 10px}
+.iconbtn{white-space:nowrap; appearance:none; border:1px solid var(--line); background:var(--field); color:var(--ink); border-radius:10px;
   height:32px; min-width:32px; padding:0 10px; font:inherit; font-size:13px; cursor:pointer}
 .tabs{display:flex; gap:4px; margin:0 14px 8px; padding:4px; background:var(--field); border:1px solid var(--line); border-radius:12px}
 .tabs button{flex:1; min-width:0; white-space:nowrap; font-size:12.5px; appearance:none; border:0; background:transparent; color:var(--muted); font:inherit; font-weight:600;
@@ -121,6 +137,8 @@ textarea.tall{height:240px}
 :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
 @media (max-width:720px){
+  /* the panel is half the screen: the open Downloads menu takes the tabs' place until it's closed */
+  #panel.dl-open .tabs,#panel.dl-open .body{display:none}
   #panel{left:8px; right:8px; width:auto; top:auto; bottom:calc(8px + env(safe-area-inset-bottom,0px)); max-height:52vh}
   #hint{display:none}
 }
@@ -133,8 +151,16 @@ textarea.tall{height:240px}
 <aside id="panel" aria-label="Preview controls">
   <div class="head">
     <h1>Sculpture light preview <span class="count" id="headCount"></span></h1>
+    <button class="iconbtn" id="dlOpen" aria-expanded="false" aria-controls="dlMenu" title="Files for the controller">Downloads</button>
     <button class="iconbtn" id="resetView" title="Reset camera">Reset view</button>
     <button class="iconbtn" id="collapse" aria-expanded="true" aria-controls="panelBody" title="Hide controls">Hide</button>
+  </div>
+  <div class="dlmenu" id="dlMenu" role="dialog" aria-labelledby="dlTitle" hidden>
+    <div class="dlhead"><b id="dlTitle">Downloads</b><button class="dlclose" id="dlClose" aria-label="Close downloads" title="Close (Esc)">×</button></div>
+    <p class="note" style="margin-top:0">Files for the controller. Upload them in WLED’s file editor (<code>/edit</code> on the controller).</p>
+    <div id="dlRows"></div>
+    <div class="btns"><button class="btn primary" id="dlAll">Download all (.zip)</button></div>
+    <p class="note" id="dlNote"></p>
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="false" data-tab="layout">Layout</button>
@@ -142,7 +168,6 @@ textarea.tall{height:240px}
     <button role="tab" aria-selected="false" data-tab="ledmap">LedMap</button>
     <button role="tab" aria-selected="true" data-tab="presets">Presets</button>
     <button role="tab" aria-selected="false" data-tab="view">View</button>
-    <button role="tab" aria-selected="false" data-tab="export">Export</button>
   </div>
   <div class="body" id="panelBody">
     <section class="pane" data-pane="layout" hidden>
@@ -195,11 +220,12 @@ textarea.tall{height:240px}
       <div class="group">
         <h2>Power</h2>
         <div class="totals"><div><b id="pwNow">0</b><span>A now</span></div><div><b id="pwPeak">0</b><span>A peak, this preset</span></div><div><b id="pwFull">0</b><span>A at full white</span></div></div>
-        <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th></tr></thead><tbody></tbody></table>
+        <table id="pwTable"><thead><tr><th>Output</th><th class="num">LEDs</th><th class="num">Now</th><th class="num">Peak</th><th class="num">Full white</th><th class="num" data-tip="The max current to set for this output in WLED’s LED preferences, with the per-output limiter: the most that keeps it within its fuse once WLED has dimmed it. Recommended (below) uses these.">Max mA</th></tr></thead><tbody></tbody></table>
         <div class="btns"><button class="btn" id="pwReset">Reset peak</button></div>
-        <div class="row"><label for="ablMode" data-tip="WLED’s automatic brightness limiter (LED preferences). Total: WLED’s “Maximum current” for the whole controller; it keeps 120 mA for the ESP32 and dims every output by the same amount when the estimate is over the rest. Per output: each output gets its own limit (less a share of the 120 mA) and only the outputs over it are dimmed. Recommended: per output, with each output’s max current from the Export tab. Off here by default; the preview and these figures then show the LEDs undimmed.">Limiter</label><select id="ablMode"><option value="off">Off</option><option value="total">Total</option><option value="output">Per output</option><option value="recommended">Recommended</option></select><span></span></div>
+        <div class="row"><label for="ablMode" data-tip="WLED’s automatic brightness limiter (LED preferences). Total: WLED’s “Maximum current” for the whole controller; it keeps 120 mA for the ESP32 and dims every output by the same amount when the estimate is over the rest. Per output: each output gets its own limit (less a share of the 120 mA) and only the outputs over it are dimmed. Recommended: per output, with each output’s Max mA from the table above. Off here by default; the preview and these figures then show the LEDs undimmed.">Limiter</label><select id="ablMode"><option value="off">Off</option><option value="total">Total</option><option value="output">Per output</option><option value="recommended">Recommended</option></select><span></span></div>
         <div class="row"><label for="ablMa" data-tip="The limit in milliamps, as entered in WLED: the total, or each output’s. It starts at the power supply (or the Power-7’s 50 A if none is chosen) for Total, and at the fuse limit for Per output.">Limit</label><input type="number" id="ablMa" min="0" max="65000" step="100" disabled><span>mA</span></div>
         <p class="note" id="pwAbl"></p>
+        <p class="note" id="pwWled"></p>
         <p class="note" id="pwNote"></p>
       </div>
       <div class="group">
@@ -255,6 +281,8 @@ textarea.tall{height:240px}
         <p class="note" style="margin-top:0">Paste your presets.json (from http://&lt;controller&gt;/presets.json), one preset, or an API command. Changes run as you type.</p>
         <textarea id="psText" class="tall" spellcheck="false" autocomplete="off" aria-label="Presets JSON"></textarea>
         <div class="btns"><button class="btn" id="psFix">Update numbering</button><button class="btn" id="psSample">Replace with sample presets</button></div>
+        <div class="row"><label for="psSplit" data-tip="Adds a preset with the sculpture split into named segments and nothing chosen yet (solid white), to finish in WLED: pick each segment’s effect there and save. It goes in at the next free number, with its ledmap set, and “Update numbering” keeps its segments current.">New preset</label>
+          <select id="psSplit"><option value="strip">Each strip and hub</option><option value="section" selected>Each section and hub</option><option value="tubeshubs">All tubes, all hubs</option><option value="whole">One segment</option></select><button class="btn" id="psBlank">Add</button></div>
         <p class="note" id="psStatus" role="status"></p>
       </div>
     </section>
@@ -278,30 +306,6 @@ textarea.tall{height:240px}
       </div>
     </section>
 
-    <section class="pane" data-pane="export" hidden>
-      <div class="group">
-        <h2>WLED segments</h2>
-        <div class="row"><label for="exStyle">Split into</label>
-          <select id="exStyle"><option value="strip">Each strip and hub</option><option value="section" selected>Each section and hub</option><option value="tubeshubs">All tubes, all hubs</option><option value="whole">One segment</option></select><span></span></div>
-        <label class="check"><input type="checkbox" id="exColours"> Include colours from the preview</label>
-        <div class="row"><label for="exSlot">Preset</label><div class="pair"><input type="number" id="exSlot" min="1" max="250" value="1" aria-label="Preset slot number"><input type="text" id="exName" value="Sculpture segments" aria-label="Preset name"></div><span></span></div>
-        <div class="row"><label for="exFormat">Format</label>
-          <select id="exFormat"><option value="state">Preset API command</option><option value="presets">presets.json entry</option></select><span></span></div>
-        <div class="row"><label for="exHost">Controller</label><input type="text" id="exHost" placeholder="192.168.1.50 or wled.local" autocomplete="off"><span></span></div>
-        <textarea id="exSegOut" readonly spellcheck="false" aria-label="Generated segment JSON"></textarea>
-        <div class="btns">
-          <button class="btn primary" id="exSegCopy">Copy</button>
-          <button class="btn" id="exCapture" hidden>Capture colours again</button>
-          <button class="btn" id="exSend" hidden>Send to WLED and save preset</button>
-        </div>
-        <p class="note" id="exSegNote"></p>
-      </div>
-      <div class="group">
-        <h2>Outputs</h2>
-        <table id="exOutTable"><thead><tr><th>Output</th><th class="num">Start</th><th class="num">LEDs</th><th class="num" data-tip="WLED’s “LED current” for the output, in mA per LED: Custom, this value (255 is WLED’s WS2815 setting). It must match the estimate’s for the limiter to work from the same figures.">LED mA</th><th class="num" data-tip="WLED’s “Max current” for the output, in mA, with “Use per-output limiter” ticked: the highest that keeps the output within its fuse once the limiter has dimmed it.">Max mA</th><th class="num">Max fps</th></tr></thead><tbody></tbody></table>
-        <p class="note" id="exOutNote"></p>
-      </div>
-    </section>
   </div>
 </aside>
 

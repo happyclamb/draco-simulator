@@ -30,7 +30,7 @@ This compares what's here with what the repo generates (`npm run gen` writes `wl
 - `ledmap.json`, `ledmap1.json`: the same map, and no `width`/`height` (WLED would treat the strip as a 2D matrix)
 - `cfg.json`: each LED output's start and length match the Wiring tab, in order, and the total LED count matches;
   no output skips LEDs; the brightness limiter is per output, and each output's LED current and max current are as
-  the Export tab recommends (a lower max current is fine)
+  the Wiring tab's Power table recommends (a lower max current is fine)
 - `presets.json`: every preset with segments sets `"ledmap"`
 
 Missing files are skipped. `npm test` runs the same check when this folder exists.

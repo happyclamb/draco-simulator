@@ -78,7 +78,7 @@ test('controller check reports each kind of mismatch', () => {
   assert.match(p, /presets\.json: preset 2 \(No map\) doesn't set "ledmap"/);
 });
 
-test('controller check reports brightness limiter settings that differ from the Export tab\'s', () => {
+test('controller check reports brightness limiter settings that differ from the Power table\'s', () => {
   const dir = goodController(), rec = ledSettings().outputs, tail = rec.findIndex(o => o.name === 'Tail tube');
   edit(dir, 'cfg.json', d => {
     d.hw.led.maxpwr = 50000;                                  // the total limiter
