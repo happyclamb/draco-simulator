@@ -301,12 +301,6 @@ textarea.tall{height:240px}
         <table id="exOutTable"><thead><tr><th>Output</th><th class="num">Start</th><th class="num">LEDs</th><th class="num" data-tip="WLED’s “LED current” for the output, in mA per LED: Custom, this value (255 is WLED’s WS2815 setting). It must match the estimate’s for the limiter to work from the same figures.">LED mA</th><th class="num" data-tip="WLED’s “Max current” for the output, in mA, with “Use per-output limiter” ticked: the highest that keeps the output within its fuse once the limiter has dimmed it.">Max mA</th><th class="num">Max fps</th></tr></thead><tbody></tbody></table>
         <p class="note" id="exOutNote"></p>
       </div>
-      <div class="group">
-        <h2>LED positions for your usermod</h2>
-        <textarea id="exPosOut" readonly spellcheck="false" aria-label="Generated C++ header"></textarea>
-        <div class="btns"><button class="btn primary" id="exPosCopy">Copy</button></div>
-        <p class="note">One entry per LED in the order WLED addresses them, with millimetre coordinates, position along the body, angle around the tube and which part it’s on. Paste it into <code>sculpture_leds.h</code> next to your usermod.</p>
-      </div>
     </section>
   </div>
 </aside>

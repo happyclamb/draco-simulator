@@ -1,4 +1,4 @@
-  /* ---- export: segments, ledmap, outputs, positions ---- */
+  /* ---- export: segments, ledmap, outputs ---- */
   const inClaude = !!(window.claude && typeof window.claude.use === 'function');
   $('exSend').hidden = inClaude; // the hosted page can't reach your home network
 
@@ -123,9 +123,6 @@
       (capped.length ? `${capped.map(r => `The ${r.name} draws ${fmtA(r.fullWhite)} A at full white, so its max current is ${r.maxpwr} mA, not ${POWER.outputFuseA * 1000}: WLED’s limiter settles a little above its setting (each LED’s 1 mA standby isn’t dimmed), and this keeps it at ${fmtA(r.limited)} A.`).join(' ')} ` : '') +
       `With these, full white draws ${fmtA(rec.limited)} A` + (rec.overBoard || rec.overSupply ? `, over ${rec.overSupply ? `the ${POWER.supplyA} A supply` : `the Power-7’s ${POWER.boardMaxA} A total`}: the per-output limiter can’t cap the total too, so lower some outputs’ max current.` : ` in all, within ${POWER.supplyA === null ? `the Power-7’s ${POWER.boardMaxA} A` : `the ${POWER.supplyA} A supply`}.`) +
       ' Frame rates assume WS2815 timing of about 30 µs per LED.';
-
-    // positions header, in WLED's addressing order (src/controller-files.js)
-    $('exPosOut').value = sculptureHeader(M, map);
   }
 
   ['exStyle', 'exFormat', 'exColours', 'exSlot', 'exName', 'exHost'].forEach(id => {
@@ -205,7 +202,6 @@
   $('exCapture').onclick = renderExport;
   $('exSegCopy').onclick = e => copyFrom($('exSegOut'), e.currentTarget);
   $('exMapCopy').onclick = e => copyFrom($('exMapOut'), e.currentTarget);
-  $('exPosCopy').onclick = e => copyFrom($('exPosOut'), e.currentTarget);
   $('exSend').onclick = async e => {
     const btn = e.currentTarget, base = hostBase();
     if (!base) { $('exSegNote').textContent = 'Enter the controller’s address first.'; $('exHost').focus(); return; }
