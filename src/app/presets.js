@@ -8,9 +8,10 @@
   const draftPlaying = () => !!(design && design.playing);
 
   // the map files on the simulated controller: ledmap.json = Body order (if "ledmap.json installed" is ticked),
-  // ledmap1.json = Spiral. The engine applies whichever one the running preset asked for.
+  // ledmap1.json = Spiral, ledmap2.json = Spine, ledmap3.json = Hubs by height (MAPS in export.js). The engine applies
+  // whichever one the running preset asked for.
   // (also for the separate engine that measures each preset's power, so it runs with the same maps)
-  function installMaps(engine = sim) { engine.setLedmap(0, mapOn() ? bodyMap() : null); engine.setLedmap(1, spiralMap(), 'Spiral'); }
+  function installMaps(engine = sim) { engine.setLedmap(0, mapOn() ? bodyMap() : null); MAPS.filter(m => m.id > 0).forEach(m => engine.setLedmap(m.id, m.make(), m.name)); }
   // the ledmap number the running preset asked for; WLED's state reports 0 when that map file is missing
   let mapAsked = 0;
   function resetSim() { sim.reset(); mapAsked = 0; }
@@ -43,6 +44,33 @@
     if (id < 0 || !PORTED.has(id)) throw new Error(`Sample presets: "${name}" isn't a ported effect`);
     return id;
   }
+  // What the "Default" palette (0) really gives an effect, as WLED behaves: an effect that asks for "palette colour n"
+  // gets the segment's own colour n when the palette is Default (FX_fcn.cpp color_from_palette), one that draws a
+  // palette outright gets its own default palette (info().defaultPalette), and the colour-wheel effects (Rainbow…) get
+  // the colour wheel. Found by running the effect: Default against its default palette, and against a different Fx
+  // colour, on a small seeded segment. 'colours' | 'palette' | 'wheel', cached per effect.
+  const DEFAULT_USE = new Map();
+  function defaultUse(fx) {
+    fx |= 0;
+    if (DEFAULT_USE.has(fx)) return DEFAULT_USE.get(fx);
+    const N = 48, cols = [[200, 30, 10], [10, 40, 200], [30, 200, 60]];
+    const run = (pal, col) => {
+      const e = new WLED.Sim(); e.seed(7); e.resize(N);
+      e.applyState({ on: true, bri: 255, seg: [{ id: 0, start: 0, stop: N, fx, sx: 128, ix: 128, pal, col }] });
+      const px = new Uint32Array(N); let out = '';
+      for (let f = 0; f < 12; f++) { e.tick(23); e.render(px); out += px.join(',') + ';'; }
+      return out;
+    };
+    const asDefault = run(0, cols), def = INFO.defaultPalette[fx] || 6;
+    const use = asDefault !== run(0, [[20, 180, 220], cols[1], cols[2]]) ? 'colours' : asDefault === run(def, cols) ? 'palette' : 'wheel';
+    DEFAULT_USE.set(fx, use);
+    return use;
+  }
+  // "Default (…)" as the designer and "Segments now" name it
+  function defaultLabel(fx) {
+    const use = defaultUse(fx);
+    return use === 'colours' ? 'Default (segment colours)' : use === 'wheel' ? 'Default (colour wheel)' : `Default (${palName(INFO.defaultPalette[fx | 0] || 6)})`;
+  }
   function palId(name) {
     const id = INFO.palettes.indexOf(name);
     if (id < 0) throw new Error(`Sample presets: "${name}" isn't a palette`);
@@ -58,13 +86,17 @@
     "Rainbow down the chain": ["35c77a66"],
     "Spiral": ["3d313767"],
     "Fire tubes, flame-tip hubs": ["f01fb4f1", "597431fd", "86aa7ca3", "19462d87"],
-    "Aurora colourwaves": ["ef449ca7", "091cc89b"]
+    "Aurora colourwaves": ["ef449ca7", "091cc89b"],
+    "Spine flow": ["c4e86cb0", "dd5ecf84"],
+    "Rising hubs": ["b2232da5", "4fdc51d5"]
   };
   // the same for the sample playlists, which have no segments to fingerprint: every earlier built-in version, as the
   // JSON text of its "playlist". Append-only, like SAMPLE_HISTORY.
   const PLAYLIST_HISTORY = {
     Tour: ['{"ps":[3,4,5,6,7],"dur":[150,120,150,120,150],"transition":7,"repeat":0,"end":0}',
-      '{"ps":[3,4,5,6,7],"dur":[1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}']
+      '{"ps":[3,4,5,6,7],"dur":[1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}',
+      '{"ps":[4,5,6,7,3],"dur":[1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}',
+      '{"ps":[4,5,6,7,3,9,10],"dur":[1200,1200,1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}']
   };
 
   function samplePresets() {
@@ -80,7 +112,9 @@
       // Not in the Tour.
       '1': { n: 'Full white', ledmap: 0, on: true, bri: 255, seg: whole({ fx: fxId('Solid'), col: [[255, 255, 255], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
       '2': { n: 'Section colours', ledmap: 0, on: true, bri: 190, seg: per(x => x.hub ? { fx: fxId('Solid'), col: [[255, 90, 20], [0, 0, 0], [0, 0, 0]], pal: 0 } : { fx: fxId('Solid'), col: [hues[x.sec % 5], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
-      '3': { n: 'Drifting sections', ledmap: 0, on: true, bri: 190, seg: per((x, id) => x.hub ? { fx: fxId('Colorloop'), sx: 40, ix: 255, pal: 0 } : { fx: fxId('Colorloop'), sx: 10 + x.sec * 9, ix: [230, 80, 230, 140, 230][x.sec % 5], pal: 0 }) },
+      // the Tour: the controller's boot preset (controller.bootPreset), slot 3 so 1 and 2 stay free for debugging on the
+      // real build. Every effect sample for 2 minutes, starting at Rainbow down the chain and ending on the map samples.
+      '3': { n: 'Tour', playlist: { ps: [4, 5, 6, 7, 8, 9, 10], dur: [1200, 1200, 1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } },
       // one full spectrum along the tubes (Rainbow with intensity 128 spans exactly one cycle), reversed so it drifts
       // head to tail, about 7 s per cycle at speed 30; each hub is its own segment with one full spectrum around
       // the ring, all at the same speed so the four rotate in step (clockwise as seen from the head)
@@ -125,7 +159,23 @@
         return { n: 'Fire tubes, flame-tip hubs', ledmap: 0, on: true, bri: 200, seg: [...segs, ...clear(segs.length)] };
       })(),
       '7': { n: 'Aurora colourwaves', ledmap: 0, on: true, bri: 190, seg: per(x => ({ fx: fxId('Colorwaves'), sx: 70, ix: 128, pal: palId('Aurora') })) },
-      '8': { n: 'Tour', playlist: { ps: [4, 5, 6, 7, 3], dur: [1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } }
+      // slot 3 until the Tour took it
+      '8': { n: 'Drifting sections', ledmap: 0, on: true, bri: 190, seg: per((x, id) => x.hub ? { fx: fxId('Colorloop'), sx: 40, ix: 255, pal: 0 } : { fx: fxId('Colorloop'), sx: 10 + x.sec * 9, ix: [230, 80, 230, 140, 230][x.sec % 5], pal: 0 }) },
+      // the Spine map (ledmap 2): a long sine wave in Sherbet's colours over the whole creature, flowing head to tail
+      // through the vertebrae instead of the hubs coming last (the owner's design, 2026-11-30)
+      '9': { n: 'Spine flow', ledmap: 2, on: true, bri: 190, seg: whole({ fx: fxId('Sine'), sx: 128, ix: 4, pal: palId('Sherbet') }) },
+      // the Hubs by height map (ledmap 3): Fire 2012 climbing each hub from the bottom to the top fin, both sides at
+      // once (one segment per hub, the same settings), over a dim ember-red beam sweeping the tubes (Lighthouse; the owner's
+      // design, 2026-11-30). The parts are Body
+      // order's, with ledmap.json's rings whatever "ledmap.json installed" says (ledmap3.json is on the controller anyway).
+      '10': (() => {
+        const pt = currentParts(true), t = pt['All tubes'], hubs = [1, 2, 3, 4].map(k => `Hub ${k}`).filter(n => pt[n]);
+        const seg0 = { spc: 0, of: 0, on: true, bri: 255, rev: false, mi: false, pal: 0 };
+        return { n: 'Rising hubs', ledmap: 3, on: true, bri: 200, seg: [
+          Object.assign({ id: 0, n: 'All tubes', start: t.start, stop: t.stop, grp: t.grp }, seg0, { fx: fxId('Lighthouse'), sx: 37, ix: 178, col: [[90, 14, 0], [0, 0, 0], [0, 0, 0]] }),
+          ...hubs.map((n, j) => Object.assign({ id: 1 + j, n, start: pt[n].start, stop: pt[n].stop, grp: 1 }, seg0, { fx: fxId('Fire 2012'), sx: 64, ix: 160, c3: 16 })),
+          ...clear(1 + hubs.length)] };
+      })()
     };
   }
 
@@ -250,7 +300,7 @@
       sub.textContent = `Playlist “${playlist.name}”: step ${playlist.idx + 1} of ${playlist.ps.length}${secs}`;
     } else sub.textContent = st.on ? '' : 'The preset turns the lights off.';
     const k = mapAsked, installed = sim.info().maps.some(m => m.id === k);
-    const mapName = !installed ? (k === 0 ? 'none installed, wiring order' : 'no such map, wiring order') : k === 0 ? 'Body order' : k === 1 ? 'Spiral' : `ledmap${k}.json`;
+    const mapName = !installed ? (k === 0 ? 'none installed, wiring order' : 'no such map, wiring order') : mapById(k) ? mapById(k).name : `ledmap${k}.json`;
     sub.textContent = (sub.textContent ? sub.textContent + '. ' : '') + `Ledmap ${k}: ${mapName}`;
   }
   function renderNow() {
@@ -263,7 +313,7 @@
       const tr = document.createElement('tr');
       const ok = PORTED.has(s.fx);
       if (!ok) approx.add(fxName(s.fx));
-      const pal = s.pal === 0 ? `Default (${palName(INFO.defaultPalette[s.fx] ?? 6)})` : palName(s.pal);
+      const pal = s.pal === 0 ? defaultLabel(s.fx) : palName(s.pal);
       const cells = [s.n || `Segment ${s.id}`, `${s.start}–${s.stop}`, fxName(s.fx) + (ok ? '' : ' (approx.)'), pal];
       cells.forEach((t, k) => { const td = document.createElement('td'); td.textContent = t; if (k === 1) td.className = 'num'; if (k === 2 && !ok) td.className = 'approx'; tr.appendChild(td); });
       if (!s.on) tr.style.opacity = '.5';

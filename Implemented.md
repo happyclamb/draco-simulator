@@ -829,6 +829,108 @@ a ledmap upload reloads nothing, but setting the outputs does (item 14), so push
 - Trying them on the Octa (Blocked, "Waiting for the controller"), then taking them off CLAUDE.md's never-tested list.
 - Item 17: push and pull from the page; pull's presets straight into `presets/presets.json`.
 
+## What the Default palette really is (2026-11-30, owner's request)
+
+Not a ToDo item: the designer called Lighthouse's Default palette "Default (Party)", but with Default WLED gives an
+effect that asks for colour 1–3 the segment's own colour instead (`FX_fcn.cpp` `color_from_palette`: palette 0 and
+`mcol` < 3 returns the colour). So Lighthouse with Default draws its Fx colour, not Party.
+
+**Done**
+- [x] `defaultUse(fx)` in `src/app/presets.js` finds what Default gives each effect by running it on a small seeded
+      segment: against its own default palette, and with a different Fx colour. 'colours' (most effects: Lighthouse, Sine,
+      the bouncing ones…), 'palette' (Fire 2012, Twinkle, Scanner, Pride 2015…) or 'wheel' (Rainbow, Colorloop, Juggle,
+      Pacifica…). Through the engine's interface only (`WLED.Sim`, `applyState`, `tick`, `render`), cached per effect
+- [x] The designer's palette picker, its swatch and the segment rows, and the Presets tab's "Segments now", say
+      "Default (segment colours)" (swatch: the colours the effect uses), "Default (colour wheel)" or "Default (<palette>)".
+      This also closes the known gap where "Segments now" showed Rainbow's palette as "Default (Party)"
+- [x] The Palette label's hover help explains Default
+- [x] Revert on the Presets tab also throws away an unsaved design (owner's request), asking first when there is one
+      (even if the presets themselves match the repo's); the reverted presets run, and the designer starts afresh
+
+**How it was checked**
+- `tests/design.test.js`: Lighthouse → segment colours (and its swatch and row), Fire 2012 → Default (Fire), Rainbow →
+  colour wheel, and "Segments now" for Rainbow down the chain. Forcing every effect to 'palette' fails it.
+
+## Bouncing Balls, Popcorn and Drip (2026-11-30, owner's request)
+
+Not a ToDo item: the owner asked for a bounce effect. WLED has three, none of them ported, so the designer didn't offer
+them and the preview drew them as "approx.".
+
+**Done**
+- [x] `src/wled-engine.js`: `FX[91]` Bouncing Balls, `FX[95]` Popcorn, `FX[96]` Drip, line by line from WLED 16.0.1's
+      `mode_bouncing_balls`, `mode_popcorn` and `mode_drip` (1D: one strip per segment). Their float state is kept in
+      `Float64Array`s, rounded with `Math.fround` where WLED stores a float, and Drip's integer fields truncated as their
+      C types do. 50 effects are now ported; the designer offers 49 (not Copy Segment)
+- [x] One-line descriptions in `src/fx-descriptions.js` (the designer's test requires one for every ported effect)
+
+**How it was checked**
+- `tests/bounce-effects.test.js`, seeded on a 60-LED segment: balls land at the start and leap more than halfway up, with
+  more balls at a higher Intensity; popcorn pops at least halfway and falls back; Drip's source is always lit, drops fall
+  through the middle and splash at the start; Overlay leaves the background alone. Breaking each effect once (no source
+  drop, no pops, balls stuck at 0, Overlay ignored) fails a test.
+- `tests/engine.test.js` runs every ported effect in many segment settings without bad pixels, now these three too.
+
+**Left open**
+- Not frame-checked against WLED's own C++ (the reference tests cover maths and palettes, not effects).
+- They suit the Hubs by height map: the balls, kernels and drops then move up and down each vertebra.
+
+## 19. Two more ledmaps: Spine and Hubs by height, and the Tour in slot 3 (2026-11-30)
+
+Two maps added to Body order and Spiral, each with a sample preset that shows it off. Additions, not replacements: Body
+order stays `ledmap.json`, the only map where "All tubes" and "All hubs" are single segments.
+
+**Done**
+- [x] `src/ledmaps.js`: `makeSpineMap(M)` (`ledmap2.json`): Head, Hub 1, Body 1, … Hub 4, Tail, each hub ring between
+      its two tubes, tubes as rings, hubs from the top fin. `makeHubHeightMap(M)` (`ledmap3.json`): Body order with each
+      hub ring sorted by height (millimetres), the two sides at the same height next to each other (owner's choice:
+      each hub on its own, not all four by one shared height). Body order's tube and hub code is shared (`tubeRings`,
+      `hubRing`), and Body order's output is unchanged
+- [x] The page's maps are one list, `MAPS` in `src/app/export.js`: the engine installs maps 1–3 always (map 0 only with
+      "ledmap.json installed"), the LedMap tab shows each with its blocks and a description, and the Downloads menu,
+      `npm run gen`, `push`, `pull` and `check-controller` (`LEDMAP_FILES`) handle all four files
+- [x] Parts by map: the renumbering looks a preset's parts up by its own `"ledmap"` (`partsForMap`): Spine has its own
+      (the tube and hub names at Spine's places, and Sculpture; no All tubes or All hubs), Hubs by height has Body order's.
+      The designer's Ledmap list offers both, with each map's description under the list (owner's request), and a map
+      switch moves the parts both maps share to the new map's places
+- [x] Samples: 9 "Spine flow" (a Sine wave in the Sherbet palette over the whole Spine, Speed 128, Scale 4: the owner's design, first Pacifica) and 10 "Rising hubs" (Fire 2012 up each hub on Hubs by
+      height, a dim ember-red Lighthouse beam sweeping the tubes at Speed 37, Fade rate 178: the owner's design, first Breathe), added to the end of the Tour at 2 minutes each. The old Tour is in
+      `PLAYLIST_HISTORY`, the new samples' fingerprints in `SAMPLE_HISTORY`; `tests/fixtures/sample-presets.json` and
+      `presets/presets.json` re-recorded (they were identical, and still are)
+- [x] The Tour moved to slot 3 (owner's request: presets 1 and 2 are for debugging on the real build), swapping with
+      Drifting sections, now in 8; the Tour plays 4 to 10, the same looks in the same order, and is the boot preset
+      (`controller.bootPreset` 3, so `cfg-led.json` changed). Saved presets with the built-in Tour still in 8 get the two
+      swapped on load (`moveTour`); an edited Tour, or anything of the owner's in 3, is left alone, and a sample playlist
+      is never refreshed into one that lists itself
+- [x] A refreshed Tour brings in the samples it lists that a browser's saved presets lack (9 and 10 here), into their
+      own slots if free and no preset has the sample's name. Before, the Tour was updated to list 9 and 10 while the
+      presets themselves were missing, so the last two steps pointed at nothing (found by the owner)
+- [x] Found on the way and fixed: Save as new kept the source's name, so a copy of a sample was taken for an old copy of
+      that sample on the next load and replaced. A copy now gets a free name ("Section colours 2", said in the note).
+      And a sample saved on another map was renumbered from the sample's own segments; a sample's name now only counts on
+      the sample's map
+
+**How it was checked**
+- `tests/ledmaps.test.js`: both maps are permutations; Spine's blocks hold Body order's LEDs in Spine's order; Hubs by
+  height keeps every block where Body order has it and each hub rises, with both sides in its lower half. Breaking the
+  height sort fails it.
+- `tests/design.test.js`: the Spine part list, a Body → Spine switch moving the parts and surviving a reload, All tubes
+  flagged on Spine, nothing flagged on Hubs by height, the LedMap tab's blocks, the map descriptions, the copy's name.
+  Looking Spine parts up in Body order instead fails two of them.
+- Downloads, controller-files, push/pull tests extended to four ledmaps; `tests/page-frames.test.js` records Spine flow,
+  Rising hubs and Rising hubs without ledmap.json (the old cases unchanged).
+- In the browser: Rising hubs' flames climb each hub ring from the bottom.
+
+**Lessons learned**
+- The same part names at different places in different maps need a per-map lookup; the renumbering had relied on every
+  name meaning one range.
+- The Tour lists slots, so adding samples or moving the Tour touches every test that assumed a slot (the first free
+  one, the Tour's own). And updating a playlist sample without the samples it lists leaves it pointing at nothing:
+  a playlist and the presets it lists have to be brought up to date together.
+
+**Left open**
+- Not tried on the real controller (nothing is): loading `ledmap2.json` and `ledmap3.json` from a preset.
+- "All hubs" on Hubs by height rises one hub after another; all four at once needs a segment per hub.
+
 ## 18. Preset designer (2026-11-30)
 
 A Design mode for building one look at a time by eye on the live model, and saving it as a preset. Spec:

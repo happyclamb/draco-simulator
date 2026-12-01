@@ -12,5 +12,5 @@
       {"start": 1856, "len": 144, "pin": [13], "type": 22, "order": 0, "rev": false, "skip": 0, "ledma": 25, "maxpwr": 10000}
     ]
   } },
-  "def": { "ps": 8 }
+  "def": { "ps": 3 }
 }

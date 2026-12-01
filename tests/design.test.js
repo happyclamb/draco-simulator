@@ -352,15 +352,15 @@ test('Save as new: the lowest free slot, added to the Tour with its last duratio
   const draft = stored(p).draft;
   p.$('dzSaveNew').click(); p.frames(2);
   const d = doc(p);
-  assert.deepStrictEqual(d['9'], draft);
-  assert.deepStrictEqual(d['8'].playlist.ps.slice(-1), [9]);
-  assert.deepStrictEqual(d['8'].playlist.dur.slice(-1), [1200]);
-  assert.strictEqual(d['8'].playlist.ps.length, d['8'].playlist.dur.length);
+  assert.deepStrictEqual(d['11'], draft);
+  assert.deepStrictEqual(d['3'].playlist.ps.slice(-1), [11]);
+  assert.deepStrictEqual(d['3'].playlist.dur.slice(-1), [1200]);
+  assert.strictEqual(d['3'].playlist.ps.length, d['3'].playlist.dur.length);
   assert.strictEqual(stored(p), null);
   assert.ok(p.presetButtons().some(b => b.firstChild.textContent === 'My look'));
   assert.deepStrictEqual(pressed(p), ['My look']);
-  assert.strictEqual(p.$('dzPreset').value, '9');
-  assert.ok(p.$('dzNote').textContent.startsWith('Saved as preset 9 and added to the end of “Tour”.'), p.$('dzNote').textContent);
+  assert.strictEqual(p.$('dzPreset').value, '11');
+  assert.ok(p.$('dzNote').textContent.startsWith('Saved as preset 11 and added to the end of “Tour”.'), p.$('dzNote').textContent);
   assert.ok(p.$('dzNote').textContent.endsWith(SAVED_NOTE));
 });
 
@@ -369,9 +369,9 @@ test('Save as new with no boot playlist says it didn\'t join one', () => {
   designer(p);
   p.$('dzSaveNew').click();
   const d = doc(p);
-  assert.ok(d['9']);
-  assert.ok(!d['8'].playlist.ps.includes(9));
-  assert.ok(p.$('dzNote').textContent.startsWith('Saved as preset 9. It didn’t join a playlist: the controller has no boot playlist.'), p.$('dzNote').textContent);
+  assert.ok(d['11']);
+  assert.ok(!d['3'].playlist.ps.includes(11));
+  assert.ok(p.$('dzNote').textContent.startsWith('Saved as preset 11. It didn’t join a playlist: the controller has no boot playlist.'), p.$('dzNote').textContent);
 });
 
 test('Save as new with every slot in use: the error, and nothing changes', () => {
@@ -391,7 +391,7 @@ test('Save as new with every slot in use: the error, and nothing changes', () =>
 test('Discard: the draft is cleared and what ran before it runs again', () => {
   const p = loadPage();
   assert.deepStrictEqual(pressed(p), ['Tour']);
-  designer(p, '3 · Drifting sections');
+  designer(p, '8 · Drifting sections');
   const bri = p.$('dzBri'); bri.value = '40'; p.fire(bri, 'input');
   assert.ok(!p.$('dzDiscard').disabled);
   p.$('dzDiscard').click();
@@ -399,7 +399,7 @@ test('Discard: the draft is cleared and what ran before it runs again', () => {
   assert.deepStrictEqual(pressed(p), ['Tour'], 'the Tour runs again');
   assert.match(p.$('nowSub').textContent, /Playlist “Tour”/);
   assert.ok(p.$('dzDiscard').disabled);
-  assert.strictEqual(p.$('dzPreset').value, '3', 'back to the preset as saved');
+  assert.strictEqual(p.$('dzPreset').value, '8', 'back to the preset as saved');
   // a single preset that was running comes back too
   p.$('modeBtn').click(); p.runPreset('Section colours');
   p.$('modeBtn').click();
@@ -414,12 +414,12 @@ test('a saved look follows a layout change, like the other presets', async () =>
   designer(p);
   pick(p, 'dzPart', 'Head');
   p.$('dzSaveNew').click();
-  const before = doc(p)['9'].seg[0];
+  const before = doc(p)['11'].seg[0];
   p.$('modeBtn').click();
   const len = p.doc.querySelector('#secTable tbody tr input');   // the Head's length
   len.value = String(+len.value + 10); p.fire(len, 'input');
   await new Promise(r => setTimeout(r, 300)); p.frames(2);
-  const d = doc(p), head = d['2'].seg.find(e => e.n === 'Head'), mine = d['9'].seg[0];
+  const d = doc(p), head = d['2'].seg.find(e => e.n === 'Head'), mine = d['11'].seg[0];
   assert.ok(mine.stop > before.stop, `${before.stop} → ${mine.stop}`);
   assert.deepStrictEqual([mine.start, mine.stop, mine.grp], [head.start, head.stop, head.grp]);
 });
@@ -443,13 +443,13 @@ test('the picker asks before dropping unsaved changes; No keeps the draft and it
   p.$('dzName').value = 'Mine'; p.fire(p.$('dzName'), 'input');
   const before = stored(p), asked = [];
   p.w.confirm = m => { asked.push(m); return false; };
-  pick(p, 'dzPreset', '3');
+  pick(p, 'dzPreset', '8');
   assert.deepStrictEqual(asked, ['Discard the unsaved changes to “Mine”?']);
   assert.strictEqual(p.$('dzPreset').value, '2', 'the picker goes back');
   assert.strictEqual(p.$('dzName').value, 'Mine');
   assert.deepStrictEqual(stored(p), before);
   p.w.confirm = () => true;
-  pick(p, 'dzPreset', '3');
+  pick(p, 'dzPreset', '8');
   assert.strictEqual(p.$('dzName').value, 'Drifting sections');
   assert.strictEqual(stored(p), null);
   // an unchanged look switches without asking
@@ -612,7 +612,7 @@ test('an unchanged draft follows its slot when the box changes it; a changed one
   assert.strictEqual(n, 0);
   // a changed draft keeps its work
   designer(p);   // back to Config
-  designer(p, '3 · Drifting sections');
+  designer(p, '8 · Drifting sections');
   p.$('dzName').value = 'Mine'; p.fire(p.$('dzName'), 'input');
   const e = doc(p); e['3'].bri = 11;
   await editBox(p, e);
@@ -677,4 +677,120 @@ test('every label in the designer explains itself on hover', () => {
   cooling.dispatchEvent(new p.w.MouseEvent('mouseover', { bubbles: true }));
   assert.strictEqual(p.$('tip').hidden, false);
   assert.match(p.$('tip').textContent, /Cooling/);
+});
+
+// ---- the Spine and Hubs by height maps (item 19) ----
+const SPINE_PARTS = ['Head', 'Hub 1', 'Body 1', 'Hub 2', 'Body 2', 'Hub 3', 'Body 3', 'Hub 4', 'Tail', 'Sculpture'];
+test('Spine offers its parts head to tail; a switch from Body order moves the shared parts to Spine\'s places', () => {
+  const p = loadPage();
+  designer(p, '2 · Section colours');
+  p.w.confirm = () => true;
+  pick(p, 'dzMap', 2);
+  row(p, 'Hub 2').click();
+  assert.deepStrictEqual([...p.$('dzPart').options].map(o => o.textContent), SPINE_PARTS);
+  assert.strictEqual(rows(p).filter(r => r.querySelector('.need')).length, 0, 'every Section colours part is in Spine too');
+  p.$('dzSaveNew').click();
+  const doc = parsePresets(p.$('psText').value).obj, saved = doc['11'];   // the first free slot: 9 and 10 are the map samples
+  assert.strictEqual(saved.ledmap, 2, 'saved with "ledmap": 2');
+  assert.strictEqual(saved.n, 'Section colours 2', 'a copy gets a name of its own, so it isn\'t taken for the sample');
+  assert.match(p.$('dzNote').textContent, /Named “Section colours 2”: “Section colours” is taken/);
+  const seg = n => saved.seg.find(s => s.n === n);
+  // Spine order: Head, Hub 1, Body 1…: Hub 1 starts where Head stops, and Body 1 where Hub 1 stops
+  assert.strictEqual(seg('Head').start, 0);
+  assert.strictEqual(seg('Hub 1').start, seg('Head').stop);
+  assert.strictEqual(seg('Body 1').start, seg('Hub 1').stop);
+  assert.strictEqual(seg('Head').grp, 3, 'tubes still as rings');
+  // a reload keeps them there: the renumbering looks a Spine preset's parts up in Spine, not Body order
+  const q = loadPage({ storage: { 'sculpture-preview-presets-v1': p.$('psText').value } });
+  const again = parsePresets(q.$('psText').value).obj['11'];
+  assert.deepStrictEqual(again.seg.filter(s => s.stop).map(s => [s.n, s.start, s.stop, s.grp]), saved.seg.filter(s => s.stop).map(s => [s.n, s.start, s.stop, s.grp]));
+});
+
+test('All tubes and All hubs need a new part on Spine; Hubs by height takes Body order\'s parts as they are', () => {
+  const p = loadPage();
+  designer(p, '4 · Rainbow down the chain');
+  p.w.confirm = () => true;
+  pick(p, 'dzMap', 3);
+  assert.strictEqual(rows(p).filter(r => r.querySelector('.need')).length, 0);
+  pick(p, 'dzMap', 2);
+  assert.deepStrictEqual(rows(p).filter(r => r.querySelector('.need')).map(r => r.querySelector('.nm').textContent), ['All tubes']);
+  assert.ok(p.$('dzSave').disabled);
+});
+
+test('the LedMap tab shows the Spine and Hubs by height maps, and the engine has them as maps 2 and 3', () => {
+  const p = loadPage();
+  p.doc.querySelector('#mapPick button[data-m="2"]').click();
+  const blocks = () => [...p.doc.querySelectorAll('#mapTable tbody tr')].map(r => r.children[0].textContent);
+  assert.deepStrictEqual(blocks(), ['Sculpture, head to tail', 'Head tube', 'Hub 1', 'Body 1 tube', 'Hub 2', 'Body 2 tube', 'Hub 3', 'Body 3 tube', 'Hub 4', 'Tail tube']);
+  assert.match(p.$('mapDesc').textContent, /between its two tubes/);
+  p.doc.querySelector('#mapPick button[data-m="3"]').click();
+  assert.ok(blocks().includes('All tubes, head to tail') && blocks().includes('All hubs, 1 to 4'));
+  assert.match(p.doc.querySelector('#mapTable tbody tr.part.hub').textContent, /bottom to top fin/);
+  assert.ok(p.$('mapOnRow').hidden, '"ledmap.json installed" is only for map 0');
+});
+
+test('a sample saved in its own slot on another map keeps that map\'s numbering after a reload', () => {
+  const p = loadPage();
+  designer(p, '2 · Section colours');
+  p.w.confirm = () => true;
+  pick(p, 'dzMap', 2);
+  p.$('dzSave').click();
+  const q = loadPage({ storage: { 'sculpture-preview-presets-v1': p.$('psText').value } });
+  const got = parsePresets(q.$('psText').value).obj['2'];
+  assert.strictEqual(got.ledmap, 2);
+  const seg = n => got.seg.find(x => x.n === n);
+  assert.strictEqual(seg('Hub 1').start, seg('Head').stop, 'Spine order, not the sample\'s Body order');
+});
+
+test('the chosen ledmap is described under the Ledmap list, like an effect', () => {
+  const p = loadPage();
+  designer(p);
+  assert.match(p.$('dzMapDesc').textContent, /^Body order: /);
+  [[1, /^Spiral: /], [2, /^Spine: .*between its two tubes/], [3, /^Hubs by height: .*bottom to the top fin/], [0, /^Body order: /]].forEach(([m, re]) => {
+    pick(p, 'dzMap', m); assert.match(p.$('dzMapDesc').textContent, re, String(m));
+  });
+  assert.strictEqual(p.$('dzMap').getAttribute('aria-describedby'), 'dzMapDesc');
+  p.w.confirm = () => true;
+  pick(p, 'dzPreset', [...p.$('dzPreset').options].find(o => o.textContent === '5 · Spiral').value);   // opening a preset
+  assert.match(p.$('dzMapDesc').textContent, /^Spiral: /, 'shows its map\'s description');
+});
+
+test('Default names what it really gives: the segment colours, the effect\'s own palette, or the colour wheel', () => {
+  const p = loadPage();
+  designer(p);
+  const label = () => p.$('dzPalBtn').querySelector('.nm').textContent, sw = () => p.$('dzPalBtn').querySelector('.sw').style.background;
+  pick(p, 'dzFx', fxOption(p, 'Lighthouse').value);
+  const setPal0 = () => { p.$('dzPalBtn').click(); p.$('dzPal-0').click(); };
+  setPal0();
+  assert.strictEqual(label(), 'Default (segment colours)', 'Lighthouse draws its Fx colour with Default');
+  assert.match(sw(), /rgb\(255, 160, 60\)/, 'the swatch is the segment\'s colours');
+  assert.match(rows(p)[0].querySelector('.fxp').textContent, /Lighthouse · segment colours/);
+  pick(p, 'dzFx', fxOption(p, 'Fire 2012').value); setPal0();
+  assert.strictEqual(label(), 'Default (Fire)', 'Fire 2012 draws its own palette');
+  pick(p, 'dzFx', fxOption(p, 'Rainbow').value); setPal0();
+  assert.strictEqual(label(), 'Default (colour wheel)');
+  // and the Presets tab's "Segments now" says the same
+  p.$('modeBtn').click(); p.runPreset('Rainbow down the chain');
+  const pals = [...p.doc.querySelectorAll('#nowTable tbody tr')].map(r => r.children[3].textContent);
+  assert.ok(pals.length && pals.every(t => t === 'Default (colour wheel)'), pals.join(', '));
+});
+
+test('Revert on the Presets tab also throws away the unsaved design, asking first', () => {
+  const p = loadPage();
+  designer(p, '2 · Section colours');
+  p.$('dzName').value = 'Half done'; p.fire(p.$('dzName'), 'input');
+  p.$('modeBtn').click();                       // Config: the draft keeps playing
+  assert.strictEqual(p.$('nowName').textContent, 'Design (unsaved)');
+  const asked = [];
+  p.w.confirm = m => { asked.push(m); return false; };
+  p.$('psRevert').click();
+  assert.match(asked[0], /and the unsaved design/, 'asks, even though the presets match');
+  assert.ok(stored(p), 'No keeps it');
+  p.w.confirm = () => true;
+  p.$('psRevert').click();
+  assert.strictEqual(stored(p), null, 'the stored draft is gone');
+  assert.notStrictEqual(p.$('nowName').textContent, 'Design (unsaved)', 'the presets run again');
+  assert.deepStrictEqual(pressed(p), ['Tour'], 'from the boot preset');
+  p.$('modeBtn').click();
+  assert.strictEqual(p.$('dzName').value, 'New preset', 'the designer starts afresh');
 });

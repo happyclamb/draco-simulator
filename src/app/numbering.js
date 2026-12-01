@@ -11,9 +11,23 @@
     flameTips(mapInstalled).forEach(t => { parts[t.n] = { start: t.start, stop: t.stop, grp: 1 }; });
     return parts;
   }
+  // the Spine map's parts: each tube (as rings) and hub where it sits head to tail, and the whole sculpture. The tube and
+  // hub names are Body order's, at other places, so a preset's parts are looked up by the map it uses (partsForMap)
+  function spineParts() {
+    const parts = {};
+    spineMap().blocks.forEach(b => { parts[b.name.replace(/ tube$/, '')] = { start: b.start, stop: b.stop, grp: b.grp || 1 }; });
+    parts['Sculpture'] = { start: 0, stop: M.leds.n, grp: 1 };
+    return parts;
+  }
+  // the parts a preset can use, by its "ledmap": Spine has its own; Hubs by height has Body order's, with ledmap.json's
+  // rings (its file is on the controller whatever "ledmap.json installed" says); Body order and Spiral as before
+  function partsForMap(mapId) {
+    return mapId === 2 ? spineParts() : mapId === 3 ? currentParts(true) : currentParts();
+  }
   // returns { changed: number of presets updated, stuck: ["Preset name: reason"], kept: [names of edited samples] }
   function fixNumbering(doc, single) {
-    const parts = currentParts(), samples = samplePresets(), byName = {};
+    const samples = samplePresets(), byName = {}, partsBy = {};
+    const partsOf = p => { const m = typeof p.ledmap === 'number' ? p.ledmap | 0 : 0; return partsBy[m] || (partsBy[m] = partsForMap(m)); };
     Object.values(samples).forEach(p => { if (p && p.n) byName[p.n] = p; });
     let changed = 0; const stuck = [], kept = [];
     // old samples, the slot they were in, and the sample that replaced them (by name: slots moved when Full white became 1)
@@ -23,7 +37,18 @@
       // a sample playlist: an earlier built-in version is replaced with the current one; an edited one is kept
       if (p.playlist) {
         const fresh = !single && p.n && byName[p.n];
-        if (fresh && fresh.playlist && (PLAYLIST_HISTORY[p.n] || []).includes(JSON.stringify(p.playlist))) { setP(JSON.parse(JSON.stringify(fresh))); changed++; }
+        if (fresh && fresh.playlist && (PLAYLIST_HISTORY[p.n] || []).includes(JSON.stringify(p.playlist))) {
+          // never a playlist that would list itself (a sample playlist left in a slot the current one uses)
+          if ([].concat(fresh.playlist.ps).map(String).includes(String(key))) return;
+          setP(JSON.parse(JSON.stringify(fresh))); changed++;
+          // the samples it lists that this copy of the presets doesn't have yet (added in a later version, like the map
+          // samples 9 and 10) go into their own slots, if those are free and no preset already has the sample's name
+          const names = new Set(Object.values(doc).map(x => x && x.n).filter(Boolean));
+          [].concat(fresh.playlist.ps).forEach(id => {
+            const sp = samples[id];
+            if (doc[id] === undefined && sp && sp.n && !names.has(sp.n)) { doc[id] = JSON.parse(JSON.stringify(sp)); names.add(sp.n); changed++; }
+          });
+        }
         return;
       }
       const gone = !single && p.n && RETIRED[p.n];
@@ -32,7 +57,8 @@
       // if the owner edited it, keep it and take each segment's numbering from the sample's segment of the same name
       // (the generic repair below would lose sample-specific grouping, like the flame-tip hubs')
       let own = null, mapRestored = false;
-      if (!single && p.n && byName[p.n]) {
+      // (only when it uses the sample's map: a copy moved to another map is the owner's preset, repaired like any other)
+      if (!single && p.n && byName[p.n] && (p.ledmap === undefined || p.ledmap === byName[p.n].ledmap)) {
         const fresh = byName[p.n];
         if (sampleUpdate(p, fresh, SAMPLE_HISTORY[p.n] || []) !== 'edited') {
           if (JSON.stringify(fresh) !== JSON.stringify(p)) { setP(JSON.parse(JSON.stringify(fresh))); changed++; }
@@ -43,7 +69,7 @@
         own = {};
         presetSegs(fresh).forEach(e => { if (e.n) own[e.n] = { start: e.start, stop: e.stop, grp: e.grp || 1 }; });
       }
-      let did = mapRestored; const unknown = [];
+      let did = mapRestored; const unknown = [], parts = partsOf(p);
       presetSegs(p).forEach(e => {
         const fromSample = !!(own && own[e.n]), k = e.n && (fromSample ? own[e.n] : parts[e.n]);
         if (!k) { if (e.n) unknown.push(e.n); return; }
@@ -64,8 +90,19 @@
       if (unknown.length) stuck.push(`${p.n || 'Unnamed preset'}: ${unknown.slice(0, 3).join(', ')}${unknown.length > 3 ? '…' : ''}${mapOn() && unknown.some(n => / strip [A-F]$/.test(n)) ? ' (single strips are merged into rings by the ledmap)' : ''}`);
     };
     if (single) fixOne(doc, () => {});
-    else Object.keys(doc).forEach(k => fixOne(doc[k], v => { doc[k] = v; }, k));
+    else { if (moveTour(doc)) changed++; Object.keys(doc).forEach(k => fixOne(doc[k], v => { doc[k] = v; }, k)); }
     return { changed, stuck, kept };
+  }
+  // The Tour moved from slot 8 to 3 (2026-11-30), so slots 1 and 2 stay free for debugging; Drifting sections, which was
+  // in 3, went to 8. Presets saved with the built-in Tour still in 8 get the two swapped (the Tour is then refreshed like
+  // any old built-in version). Left alone: a Tour the owner edited, or anything but Drifting sections (or nothing) in 3.
+  function moveTour(doc) {
+    const t = doc['8'], d = doc['3'];
+    const oldTour = t && t.n === 'Tour' && t.playlist && (PLAYLIST_HISTORY.Tour || []).includes(JSON.stringify(t.playlist));
+    if (!oldTour || (d !== undefined && !(d && d.n === 'Drifting sections'))) return false;
+    doc['3'] = t;
+    if (d === undefined) delete doc['8']; else doc['8'] = d;
+    return true;
   }
   function applyFix(auto) {
     const r = parsePresets($('psText').value);
@@ -129,8 +166,12 @@
     const same = !mine.error && !mine.single && Object.keys({ ...mine.obj, ...base }).every(k => !/^\d+$/.test(k) ||
       JSON.stringify(mine.obj[k] || {}) === JSON.stringify(base[k] || {}) || (mine.obj[k] && base[k] && samePreset(mine.obj[k], base[k])));
     const what = REPO_PRESETS ? 'the repo’s presets (presets/presets.json)' : 'the built-in sample presets';
-    if (!same && !window.confirm(`Replace the presets here with ${what}? Changes made in this browser will be lost.`)) return;
+    // Revert also throws away an unsaved design (owner's request): it goes back to the presets as they were
+    const drafted = !!(design && design.changed);
+    if ((!same || drafted) && !window.confirm(`Replace the presets here with ${what}? Changes made in this browser${drafted ? ', and the unsaved design,' : ''} will be lost.`)) return;
+    if (design) { design.playing = false; design.changed = false; }   // so the reverted presets run, not the draft
     useRepoPresets();
+    designReverted();
     $('psStatus').textContent = `Reverted to ${what}.`;
   };
   $('psRepoKeep').onclick = () => { setTaken(); showRepoOffer(null); };

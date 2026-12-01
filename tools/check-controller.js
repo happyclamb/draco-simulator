@@ -4,7 +4,7 @@
 //
 //   node tools/check-controller.js [dir]    (npm run check-controller; dir defaults to controller/)
 //
-// - ledmap.json, ledmap1.json: same map as wled-files (npm run gen), and no "width"/"height" (WLED would treat the
+// - ledmap.json, ledmap1.json, ledmap2.json, ledmap3.json: same map as wled-files (npm run gen), and no "width"/"height" (WLED would treat the
 //   strip as a 2D matrix)
 // - cfg.json: LED outputs (hw.led.ins, read by WLED's cfg.cpp) start and length match the Wiring tab, in order;
 //   total LED count matches; no output skips LEDs ("skip" shifts every LED after it); the brightness limiter as the
@@ -17,6 +17,9 @@ const fs = require('fs');
 const path = require('path');
 const { generate, outputs, ledSettings, readConfig } = require('./gen-controller-files');
 const { LED_TYPES, COLOUR_ORDERS } = require('./sculpture-check');
+
+// the ledmap files the repo generates (wled-files), in order: Body order, Spiral, Spine, Hubs by height
+const LEDMAP_FILES = ['ledmap.json', 'ledmap1.json', 'ledmap2.json', 'ledmap3.json'];
 
 const DEFAULT_DIR = path.join(__dirname, '..', 'controller');
 
@@ -51,7 +54,7 @@ function checkController(dir = DEFAULT_DIR, ctl = readConfig().controller, repoP
   const parse = (f, text) => { try { return JSON.parse(text); } catch (e) { problems.push(`${f}: not valid JSON (${e.message})`); return null; } };
 
   const gen = generate();
-  for (const f of ['ledmap.json', 'ledmap1.json']) {
+  for (const f of LEDMAP_FILES) {
     const text = read(f); if (text === null) continue;
     checked.push(f);
     const got = parse(f, text), want = JSON.parse(gen[f]);
@@ -123,7 +126,7 @@ function checkController(dir = DEFAULT_DIR, ctl = readConfig().controller, repoP
   return { checked, problems };
 }
 
-module.exports = { checkController, comparePresets, DEFAULT_DIR, REPO_PRESETS_FILE };
+module.exports = { checkController, comparePresets, DEFAULT_DIR, REPO_PRESETS_FILE, LEDMAP_FILES };
 
 if (require.main === module) {
   const dir = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_DIR;

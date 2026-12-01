@@ -274,11 +274,11 @@ textarea.tall{height:240px}
 
     <section class="pane" data-pane="ledmap" hidden>
       <div class="group">
-        <div class="seg" id="mapPick"><button aria-pressed="true" data-m="0">0: Body order</button><button aria-pressed="false" data-m="1">1: Spiral</button></div>
+        <div class="seg" id="mapPick"><button aria-pressed="true" data-m="0">0: Body order</button><button aria-pressed="false" data-m="1">1: Spiral</button><button aria-pressed="false" data-m="2">2: Spine</button><button aria-pressed="false" data-m="3">3: Hubs by height</button></div>
         <p class="note" id="mapDesc"></p>
         <label class="check" id="mapOnRow"><input type="checkbox" id="mapOn"> Installed as ledmap.json (use it in the preview and in exported segments)</label>
         <div class="row" id="legRow" hidden><label for="spiralLeg" data-tip="How many rings the spiral runs along one strip before stepping to the next strip round. Lower makes a tighter corkscrew; higher makes longer straight runs with a slower twist. The number next to the box is the length of one step.">Rings per strip</label><input type="number" id="spiralLeg" min="2" max="60" step="1"><span id="legNote"></span></div>
-        <p class="note">Presets pick a map with <code>"ledmap": 0</code> or <code>"ledmap": 1</code>. WLED keeps the last map loaded until a preset changes it, so every preset should say which map it uses.</p>
+        <p class="note">Presets pick a map with <code>"ledmap": 0</code> to <code>"ledmap": 3</code>. WLED keeps the last map loaded until a preset changes it, so every preset should say which map it uses.</p>
       </div>
       <div class="group">
         <h2>What WLED sees with this map</h2>
@@ -313,7 +313,7 @@ textarea.tall{height:240px}
         <textarea id="psText" class="tall" spellcheck="false" autocomplete="off" aria-label="Presets JSON"></textarea>
         <p class="note" id="psRepoOffer" hidden></p>
         <div class="btns" id="psRepoOfferBtns" hidden><button class="btn primary" id="psRepoUse">Use the repo’s</button><button class="btn" id="psRepoKeep">Keep mine</button></div>
-        <div class="btns"><button class="btn" id="psRevert" data-tip="Puts the box back to the repo’s presets (presets/presets.json), the ones the controller runs, or the built-in samples if the repo has none. Asks first if that would throw away changes made here.">Revert</button></div>
+        <div class="btns"><button class="btn" id="psRevert" data-tip="Puts the box back to the repo’s presets (presets/presets.json), the ones the controller runs, or the built-in samples if the repo has none. Also throws away an unsaved design from the designer. Asks first if that would throw away changes made here.">Revert</button></div>
         <p class="note" id="psStatus" role="status"></p>
       </div>
     </section>
@@ -367,7 +367,8 @@ textarea.tall{height:240px}
     <div class="group">
       <div class="row"><label for="dzPreset" data-tip="The preset you’re editing: any single preset from the Presets tab (playlists like the Tour are edited in its JSON box), or New preset to start from scratch.">Preset</label><select id="dzPreset"></select><span></span></div>
       <div class="row"><label for="dzName" data-tip="The preset’s name, as it shows in the Presets tab and in WLED’s own app on the controller.">Name</label><input type="text" id="dzName" autocomplete="off" spellcheck="false"><span></span></div>
-      <div class="row"><label for="dzMap" data-tip="The order the LEDs are walked in, which decides how an effect drapes over the sculpture. Body order: each tube as rings from head to tail, then the hubs. Spiral: one long corkscrew down the body. Changing it changes which parts you can pick.">Ledmap</label><select id="dzMap"><option value="0">Body order</option><option value="1">Spiral</option></select><span></span></div>
+      <div class="row"><label for="dzMap" data-tip="The order the LEDs are walked in, which decides how an effect drapes over the sculpture. The chosen map is described under the list. Changing it changes which parts you can pick.">Ledmap</label><select id="dzMap" aria-describedby="dzMapDesc"><option value="0">Body order</option><option value="1">Spiral</option><option value="2">Spine</option><option value="3">Hubs by height</option></select><span></span></div>
+      <p class="note fxdesc" id="dzMapDesc"></p>
       <div class="row"><label for="dzBri" data-tip="The preset’s overall brightness (1–255), saved with it. Higher draws more current: check the Power tab before the event.">Brightness</label><input type="range" id="dzBri" min="1" max="255" step="1"><output for="dzBri"></output></div>
     </div>
     <div class="group">
@@ -381,7 +382,7 @@ textarea.tall{height:240px}
       <div class="row"><label for="dzPart" data-tip="Which part of the sculpture this segment lights. Parts are named, not LED numbers, so the preset keeps working when the real LED counts are measured. The list depends on the ledmap.">Part</label><select id="dzPart"></select><span></span></div>
       <div class="row"><label for="dzFx" data-tip="The animation this segment runs: only the effects the preview simulates exactly, so what you see is what the controller does. Choosing one resets its sliders to WLED’s defaults. Its description is under the list.">Effect</label><select id="dzFx" aria-describedby="dzFxDesc"></select><span></span></div>
       <p class="note fxdesc" id="dzFxDesc"></p>
-      <div class="row" id="dzPal"><label id="dzPalLbl" data-tip="The colours the effect draws with. The “* Color” palettes are built from the segment’s own colours below. Hidden for effects that don’t use a palette.">Palette</label>
+      <div class="row" id="dzPal"><label id="dzPalLbl" data-tip="The colours the effect draws with. Default is what the effect uses with no palette chosen, named in brackets: for most effects the segment’s own colours below (WLED gives them in place of a palette), for some their own palette, for a few the colour wheel. The “* Color” palettes are built from the segment’s own colours too. Hidden for effects that don’t use a palette.">Palette</label>
         <div class="pick"><button type="button" class="pickbtn" id="dzPalBtn" data-tip="Opens the palette list, each with a strip of its colours. Default is the palette WLED picks for this effect." aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dzPalLbl dzPalBtn"><span class="sw"></span><span class="nm"></span></button>
           <div class="picklist" id="dzPalList" role="listbox" tabindex="-1" aria-labelledby="dzPalLbl" hidden></div></div><span></span></div>
       <div id="dzCols" class="dzcols"></div>

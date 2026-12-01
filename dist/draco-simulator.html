@@ -275,11 +275,11 @@ textarea.tall{height:240px}
 
     <section class="pane" data-pane="ledmap" hidden>
       <div class="group">
-        <div class="seg" id="mapPick"><button aria-pressed="true" data-m="0">0: Body order</button><button aria-pressed="false" data-m="1">1: Spiral</button></div>
+        <div class="seg" id="mapPick"><button aria-pressed="true" data-m="0">0: Body order</button><button aria-pressed="false" data-m="1">1: Spiral</button><button aria-pressed="false" data-m="2">2: Spine</button><button aria-pressed="false" data-m="3">3: Hubs by height</button></div>
         <p class="note" id="mapDesc"></p>
         <label class="check" id="mapOnRow"><input type="checkbox" id="mapOn"> Installed as ledmap.json (use it in the preview and in exported segments)</label>
         <div class="row" id="legRow" hidden><label for="spiralLeg" data-tip="How many rings the spiral runs along one strip before stepping to the next strip round. Lower makes a tighter corkscrew; higher makes longer straight runs with a slower twist. The number next to the box is the length of one step.">Rings per strip</label><input type="number" id="spiralLeg" min="2" max="60" step="1"><span id="legNote"></span></div>
-        <p class="note">Presets pick a map with <code>"ledmap": 0</code> or <code>"ledmap": 1</code>. WLED keeps the last map loaded until a preset changes it, so every preset should say which map it uses.</p>
+        <p class="note">Presets pick a map with <code>"ledmap": 0</code> to <code>"ledmap": 3</code>. WLED keeps the last map loaded until a preset changes it, so every preset should say which map it uses.</p>
       </div>
       <div class="group">
         <h2>What WLED sees with this map</h2>
@@ -314,7 +314,7 @@ textarea.tall{height:240px}
         <textarea id="psText" class="tall" spellcheck="false" autocomplete="off" aria-label="Presets JSON"></textarea>
         <p class="note" id="psRepoOffer" hidden></p>
         <div class="btns" id="psRepoOfferBtns" hidden><button class="btn primary" id="psRepoUse">Use the repo’s</button><button class="btn" id="psRepoKeep">Keep mine</button></div>
-        <div class="btns"><button class="btn" id="psRevert" data-tip="Puts the box back to the repo’s presets (presets/presets.json), the ones the controller runs, or the built-in samples if the repo has none. Asks first if that would throw away changes made here.">Revert</button></div>
+        <div class="btns"><button class="btn" id="psRevert" data-tip="Puts the box back to the repo’s presets (presets/presets.json), the ones the controller runs, or the built-in samples if the repo has none. Also throws away an unsaved design from the designer. Asks first if that would throw away changes made here.">Revert</button></div>
         <p class="note" id="psStatus" role="status"></p>
       </div>
     </section>
@@ -368,7 +368,8 @@ textarea.tall{height:240px}
     <div class="group">
       <div class="row"><label for="dzPreset" data-tip="The preset you’re editing: any single preset from the Presets tab (playlists like the Tour are edited in its JSON box), or New preset to start from scratch.">Preset</label><select id="dzPreset"></select><span></span></div>
       <div class="row"><label for="dzName" data-tip="The preset’s name, as it shows in the Presets tab and in WLED’s own app on the controller.">Name</label><input type="text" id="dzName" autocomplete="off" spellcheck="false"><span></span></div>
-      <div class="row"><label for="dzMap" data-tip="The order the LEDs are walked in, which decides how an effect drapes over the sculpture. Body order: each tube as rings from head to tail, then the hubs. Spiral: one long corkscrew down the body. Changing it changes which parts you can pick.">Ledmap</label><select id="dzMap"><option value="0">Body order</option><option value="1">Spiral</option></select><span></span></div>
+      <div class="row"><label for="dzMap" data-tip="The order the LEDs are walked in, which decides how an effect drapes over the sculpture. The chosen map is described under the list. Changing it changes which parts you can pick.">Ledmap</label><select id="dzMap" aria-describedby="dzMapDesc"><option value="0">Body order</option><option value="1">Spiral</option><option value="2">Spine</option><option value="3">Hubs by height</option></select><span></span></div>
+      <p class="note fxdesc" id="dzMapDesc"></p>
       <div class="row"><label for="dzBri" data-tip="The preset’s overall brightness (1–255), saved with it. Higher draws more current: check the Power tab before the event.">Brightness</label><input type="range" id="dzBri" min="1" max="255" step="1"><output for="dzBri"></output></div>
     </div>
     <div class="group">
@@ -382,7 +383,7 @@ textarea.tall{height:240px}
       <div class="row"><label for="dzPart" data-tip="Which part of the sculpture this segment lights. Parts are named, not LED numbers, so the preset keeps working when the real LED counts are measured. The list depends on the ledmap.">Part</label><select id="dzPart"></select><span></span></div>
       <div class="row"><label for="dzFx" data-tip="The animation this segment runs: only the effects the preview simulates exactly, so what you see is what the controller does. Choosing one resets its sliders to WLED’s defaults. Its description is under the list.">Effect</label><select id="dzFx" aria-describedby="dzFxDesc"></select><span></span></div>
       <p class="note fxdesc" id="dzFxDesc"></p>
-      <div class="row" id="dzPal"><label id="dzPalLbl" data-tip="The colours the effect draws with. The “* Color” palettes are built from the segment’s own colours below. Hidden for effects that don’t use a palette.">Palette</label>
+      <div class="row" id="dzPal"><label id="dzPalLbl" data-tip="The colours the effect draws with. Default is what the effect uses with no palette chosen, named in brackets: for most effects the segment’s own colours below (WLED gives them in place of a palette), for some their own palette, for a few the colour wheel. The “* Color” palettes are built from the segment’s own colours too. Hidden for effects that don’t use a palette.">Palette</label>
         <div class="pick"><button type="button" class="pickbtn" id="dzPalBtn" data-tip="Opens the palette list, each with a strip of its colours. Default is the palette WLED picks for this effect." aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dzPalLbl dzPalBtn"><span class="sw"></span><span class="nm"></span></button>
           <div class="picklist" id="dzPalList" role="listbox" tabindex="-1" aria-labelledby="dzPalLbl" hidden></div></div><span></span></div>
       <div id="dzCols" class="dzcols"></div>
@@ -501,11 +502,11 @@ const SCULPTURE = {
   "gpioConfirmed": false,
   "ledType": "WS281x",
   "colourOrder": "GRB",
-  "bootPreset": 8
+  "bootPreset": 3
  }
 };
 /* ---------- the repo's presets (presets/presets.json) ---------- */
-const REPO_PRESETS = "{\n  \"0\": {},\n  \"1\": {\n    \"n\": \"Full white\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 255,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Sculpture\",\"start\":0,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,255,255],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":1,\"stop\":0},\n      {\"id\":2,\"stop\":0},\n      {\"id\":3,\"stop\":0},\n      {\"id\":4,\"stop\":0},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"2\": {\n    \"n\": \"Section colours\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[110,60,255],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[0,190,255],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,40,70],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[80,255,120],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,110,230],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"3\": {\n    \"n\": \"Drifting sections\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":10,\"ix\":230,\"pal\":0},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":19,\"ix\":80,\"pal\":0},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":28,\"ix\":230,\"pal\":0},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":37,\"ix\":140,\"pal\":0},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":46,\"ix\":230,\"pal\":0},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"4\": {\n    \"n\": \"Rainbow down the chain\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"All tubes\",\"start\":0,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":1,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":2,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":3,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":4,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"5\": {\n    \"n\": \"Spiral\",\n    \"ledmap\": 1,\n    \"on\": true,\n    \"bri\": 200,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Spiral path\",\"start\":0,\"stop\":558,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"pal\":0,\"rev\":true,\"fx\":41,\"sx\":30,\"ix\":190,\"col\":[[255,110,0],[25,60,95],[0,0,0]]},\n      {\"id\":1,\"n\":\"Tube background\",\"start\":558,\"stop\":1674,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"pal\":0,\"rev\":false,\"fx\":0,\"col\":[[25,60,95],[0,0,0],[0,0,0]]},\n      {\"id\":2,\"n\":\"All hubs\",\"start\":1674,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"pal\":0,\"rev\":false,\"fx\":0,\"col\":[[25,60,95],[0,0,0],[0,0,0]]},\n      {\"id\":3,\"stop\":0},\n      {\"id\":4,\"stop\":0},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"6\": {\n    \"n\": \"Fire tubes, flame-tip hubs\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 200,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":20,\"ix\":230,\"c3\":16,\"pal\":0},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":0,\"ix\":100,\"c3\":16,\"pal\":0},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":5,\"ix\":230,\"c3\":16,\"pal\":0},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":25,\"ix\":230,\"c3\":16,\"pal\":0},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":6,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":10,\"ix\":200,\"c3\":16,\"pal\":0},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":86,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":9,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":96,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":10,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":77,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":11,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":67,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":12,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":9,\"n\":\"Head flame tip\",\"start\":207,\"stop\":208,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":10,\"n\":\"Body 1 flame tip\",\"start\":537,\"stop\":538,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":11,\"n\":\"Body 2 flame tip\",\"start\":864,\"stop\":865,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":12,\"n\":\"Body 3 flame tip\",\"start\":1098,\"stop\":1099,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"7\": {\n    \"n\": \"Aurora colourwaves\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"8\": {\n    \"n\": \"Tour\",\n    \"playlist\": {\"ps\":[4,5,6,7,3],\"dur\":[1200,1200,1200,1200,1200],\"transition\":7,\"repeat\":0,\"end\":0}\n  }\n}\n";
+const REPO_PRESETS = "{\n  \"0\": {},\n  \"1\": {\n    \"n\": \"Full white\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 255,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Sculpture\",\"start\":0,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,255,255],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":1,\"stop\":0},\n      {\"id\":2,\"stop\":0},\n      {\"id\":3,\"stop\":0},\n      {\"id\":4,\"stop\":0},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"2\": {\n    \"n\": \"Section colours\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[110,60,255],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[0,190,255],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,40,70],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[80,255,120],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,110,230],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"col\":[[255,90,20],[0,0,0],[0,0,0]],\"pal\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"3\": {\n    \"n\": \"Tour\",\n    \"playlist\": {\"ps\":[4,5,6,7,8,9,10],\"dur\":[1200,1200,1200,1200,1200,1200,1200],\"transition\":7,\"repeat\":0,\"end\":0}\n  },\n  \"4\": {\n    \"n\": \"Rainbow down the chain\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"All tubes\",\"start\":0,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":1,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":2,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":3,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":4,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"rev\":true,\"fx\":9,\"sx\":30,\"ix\":128,\"pal\":0},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"5\": {\n    \"n\": \"Spiral\",\n    \"ledmap\": 1,\n    \"on\": true,\n    \"bri\": 200,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Spiral path\",\"start\":0,\"stop\":558,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"pal\":0,\"rev\":true,\"fx\":41,\"sx\":30,\"ix\":190,\"col\":[[255,110,0],[25,60,95],[0,0,0]]},\n      {\"id\":1,\"n\":\"Tube background\",\"start\":558,\"stop\":1674,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"pal\":0,\"rev\":false,\"fx\":0,\"col\":[[25,60,95],[0,0,0],[0,0,0]]},\n      {\"id\":2,\"n\":\"All hubs\",\"start\":1674,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"mi\":false,\"pal\":0,\"rev\":false,\"fx\":0,\"col\":[[25,60,95],[0,0,0],[0,0,0]]},\n      {\"id\":3,\"stop\":0},\n      {\"id\":4,\"stop\":0},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"6\": {\n    \"n\": \"Fire tubes, flame-tip hubs\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 200,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":20,\"ix\":230,\"c3\":16,\"pal\":0},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":0,\"ix\":100,\"c3\":16,\"pal\":0},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":5,\"ix\":230,\"c3\":16,\"pal\":0},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":25,\"ix\":230,\"c3\":16,\"pal\":0},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":6,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":66,\"sx\":10,\"ix\":200,\"c3\":16,\"pal\":0},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":86,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":9,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":96,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":10,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":77,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":11,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":67,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":77,\"sx\":64,\"ix\":0,\"c3\":12,\"pal\":0,\"c1\":0,\"c2\":0,\"o1\":false,\"o2\":true,\"o3\":false},\n      {\"id\":9,\"n\":\"Head flame tip\",\"start\":207,\"stop\":208,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":10,\"n\":\"Body 1 flame tip\",\"start\":537,\"stop\":538,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":11,\"n\":\"Body 2 flame tip\",\"start\":864,\"stop\":865,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":12,\"n\":\"Body 3 flame tip\",\"start\":1098,\"stop\":1099,\"grp\":1,\"spc\":0,\"of\":0,\"on\":false,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":0,\"pal\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"7\": {\n    \"n\": \"Aurora colourwaves\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":67,\"sx\":70,\"ix\":128,\"pal\":50},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"8\": {\n    \"n\": \"Drifting sections\",\n    \"ledmap\": 0,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Head\",\"start\":0,\"stop\":246,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":10,\"ix\":230,\"pal\":0},\n      {\"id\":1,\"n\":\"Body 1\",\"start\":246,\"stop\":591,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":19,\"ix\":80,\"pal\":0},\n      {\"id\":2,\"n\":\"Body 2\",\"start\":591,\"stop\":915,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":28,\"ix\":230,\"pal\":0},\n      {\"id\":3,\"n\":\"Body 3\",\"start\":915,\"stop\":1131,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":37,\"ix\":140,\"pal\":0},\n      {\"id\":4,\"n\":\"Tail\",\"start\":1131,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":46,\"ix\":230,\"pal\":0},\n      {\"id\":5,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":6,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":7,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":8,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":8,\"sx\":40,\"ix\":255,\"pal\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"9\": {\n    \"n\": \"Spine flow\",\n    \"ledmap\": 2,\n    \"on\": true,\n    \"bri\": 190,\n    \"seg\": [\n      {\"id\":0,\"n\":\"Sculpture\",\"start\":0,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"fx\":108,\"sx\":128,\"ix\":4,\"pal\":27},\n      {\"id\":1,\"stop\":0},\n      {\"id\":2,\"stop\":0},\n      {\"id\":3,\"stop\":0},\n      {\"id\":4,\"stop\":0},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  },\n  \"10\": {\n    \"n\": \"Rising hubs\",\n    \"ledmap\": 3,\n    \"on\": true,\n    \"bri\": 200,\n    \"seg\": [\n      {\"id\":0,\"n\":\"All tubes\",\"start\":0,\"stop\":1674,\"grp\":3,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"pal\":0,\"fx\":41,\"sx\":37,\"ix\":178,\"col\":[[90,14,0],[0,0,0],[0,0,0]]},\n      {\"id\":1,\"n\":\"Hub 1\",\"start\":1674,\"stop\":1760,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"pal\":0,\"fx\":66,\"sx\":64,\"ix\":160,\"c3\":16},\n      {\"id\":2,\"n\":\"Hub 2\",\"start\":1760,\"stop\":1856,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"pal\":0,\"fx\":66,\"sx\":64,\"ix\":160,\"c3\":16},\n      {\"id\":3,\"n\":\"Hub 3\",\"start\":1856,\"stop\":1933,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"pal\":0,\"fx\":66,\"sx\":64,\"ix\":160,\"c3\":16},\n      {\"id\":4,\"n\":\"Hub 4\",\"start\":1933,\"stop\":2000,\"grp\":1,\"spc\":0,\"of\":0,\"on\":true,\"bri\":255,\"rev\":false,\"mi\":false,\"pal\":0,\"fx\":66,\"sx\":64,\"ix\":160,\"c3\":16},\n      {\"id\":5,\"stop\":0},\n      {\"id\":6,\"stop\":0},\n      {\"id\":7,\"stop\":0},\n      {\"id\":8,\"stop\":0},\n      {\"id\":9,\"stop\":0},\n      {\"id\":10,\"stop\":0},\n      {\"id\":11,\"stop\":0},\n      {\"id\":12,\"stop\":0},\n      {\"id\":13,\"stop\":0},\n      {\"id\":14,\"stop\":0},\n      {\"id\":15,\"stop\":0},\n      {\"id\":16,\"stop\":0},\n      {\"id\":17,\"stop\":0},\n      {\"id\":18,\"stop\":0},\n      {\"id\":19,\"stop\":0},\n      {\"id\":20,\"stop\":0},\n      {\"id\":21,\"stop\":0},\n      {\"id\":22,\"stop\":0},\n      {\"id\":23,\"stop\":0},\n      {\"id\":24,\"stop\":0},\n      {\"id\":25,\"stop\":0},\n      {\"id\":26,\"stop\":0},\n      {\"id\":27,\"stop\":0},\n      {\"id\":28,\"stop\":0},\n      {\"id\":29,\"stop\":0},\n      {\"id\":30,\"stop\":0},\n      {\"id\":31,\"stop\":0}\n    ]\n  }\n}\n";
 /* ---------- core: layout, LEDs, light transfer, effects ---------- */
 const TAU = Math.PI * 2;
 
@@ -1622,6 +1623,98 @@ const WLED = (() => {
       s.set(i, (s.ix || s.c1 || s.c2) ? adjustColor(c, s.ix, s.c1, s.c2) : c);
     }
   };
+  // Bouncing Balls, Popcorn and Drip (FX.cpp mode_bouncing_balls, mode_popcorn, mode_drip), 1D: one strip per
+  // segment. WLED keeps their state as float structs; here as Float64Array fields, rounded to float with fround where
+  // WLED stores a float, and the integer fields (Drip's col, colIndex) truncated as their C types do.
+  const f32 = Math.fround;
+  // 91 Bouncing Balls: up to 16 balls dropped under gravity (Speed), each bounce lower; # of balls is Intensity.
+  // Fields per ball: lastBounceTime, impactVelocity, height
+  FX[91] = s => {
+    const e = s.env, L = s.vLen; if (L <= 1) return FX[0](s);
+    const MAX = 16, b = s.data(MAX * 3, Float64Array), hasCol2 = !!s.col[2];
+    if (!s.o2) s.fill(hasCol2 ? 0 : s.col[1]);
+    const numBalls = Math.floor((s.ix * (MAX - 1)) / 255) + 1, gravity = -9.81, time = NOW;
+    if (e.call === 0) for (let i = 0; i < MAX; i++) b[i * 3] = time;
+    for (let i = 0; i < numBalls; i++) {
+      const k = i * 3;
+      const since = Math.floor(u32(time - b[k]) / (Math.floor((255 - s.sx) / 64) + 1)), t = f32(since / 1000);
+      b[k + 2] = f32((0.5 * gravity * t + b[k + 1]) * t);
+      if (b[k + 2] <= 0) {
+        b[k + 2] = 0;
+        const damp = f32(0.9 - i / (numBalls * numBalls));
+        b[k + 1] = f32(damp * b[k + 1]);
+        b[k] = time;
+        if (b[k + 1] < 0.015) b[k + 1] = f32(Math.sqrt(-2 * gravity) * r8(5, 11) / 10);
+      } else if (b[k + 2] > 1) continue;   // out of bounds: not drawn
+      let color = s.col[0];
+      if (s.pal) color = s.wheel(i * Math.floor(256 / Math.max(numBalls, 8)));
+      else if (hasCol2) color = s.col[i % 3];
+      s.set(Math.round(b[k + 2] * (L - 1)), color);
+    }
+  };
+  // 95 Popcorn: kernels pop up from the start of the segment (to half its length or more) and fall back under gravity
+  // (Speed); how many is Intensity, up to 21. Fields per kernel: pos, vel, colIndex
+  FX[95] = s => {
+    const L = s.vLen; if (L <= 1) return FX[0](s);
+    const MAX = 21, k = s.data(MAX * 3, Float64Array), hasCol2 = !!s.col[2];
+    if (!s.o2) s.fill(hasCol2 ? 0 : s.col[1]);
+    const gravity = f32(f32(-0.0001 - s.sx / 200000) * L);
+    const numPopcorn = Math.floor(s.ix * MAX / 255) || 1;
+    for (let i = 0; i < numPopcorn; i++) {
+      const p = i * 3;
+      if (k[p] >= 0) { k[p] = f32(k[p] + k[p + 1]); k[p + 1] = f32(k[p + 1] + gravity); }
+      else if (r8() < 2) {   // POP!
+        k[p] = f32(0.01);
+        const peak = ((128 + r8(128)) * (L - 1)) >> 8;
+        k[p + 1] = f32(Math.sqrt(-2 * gravity * peak));
+        if (s.pal) k[p + 2] = r8();
+        else { let c = r8(0, 3); if (!s.col[2] || !s.col[c]) c = 0; k[p + 2] = c; }
+      }
+      if (k[p] >= 0) {
+        let col = s.wheel(k[p + 2]);
+        if (!s.pal && k[p + 2] < 3) col = s.col[k[p + 2]];
+        const at = Math.floor(k[p]);
+        if (at < L) s.set(at, col);
+      }
+    }
+  };
+  // 96 Drip: drops swell at the end of the segment, fall to its start under gravity (Speed), bounce once and splash;
+  // # of drips is Intensity (1 to 4). Fields per drop: pos, vel, col (uint16), colIndex (state: 0 init, 1 forming,
+  // 2 falling, 5 bouncing)
+  FX[96] = s => {
+    const L = s.vLen; if (L <= 1) return FX[0](s);
+    const MAX = 4, d = s.data(MAX * 4, Float64Array), c0 = s.col[0], SOURCE = 12;
+    if (!s.o2) s.fill(s.col[1]);
+    const numDrops = 1 + (s.ix >> 6);
+    const gravity = f32(f32(-0.0005 - s.sx / 50000) * Math.max(1, L - 1));
+    for (let j = 0; j < numDrops; j++) {
+      const p = j * 4;
+      if (d[p + 3] === 0) { d[p] = L - 1; d[p + 1] = 0; d[p + 2] = SOURCE; d[p + 3] = 1; }
+      s.set(L - 1, blend(0, c0, SOURCE));   // the water source
+      if (d[p + 3] === 1) {
+        if (d[p + 2] > 255) d[p + 2] = 255;
+        s.set(Math.floor(d[p]) & 0xFFFF, blend(0, c0, d[p + 2] & 255));
+        d[p + 2] = (d[p + 2] + amap(s.sx, 0, 255, 1, 6)) & 0xFFFF;   // swelling
+        if (r8() < Math.floor(d[p + 2] / 10)) { d[p + 3] = 2; d[p + 2] = 255; }   // it drops
+      }
+      if (d[p + 3] > 1) {
+        if (d[p] > 0) {   // falling until the start of the segment
+          d[p] = f32(d[p] + d[p + 1]);
+          if (d[p] < 0) d[p] = 0;
+          d[p + 1] = f32(d[p + 1] + gravity);
+          for (let i = 1; i < 7 - d[p + 3]; i++) {   // a short fading streak behind it (not while bouncing)
+            const at = Math.min(Math.max(Math.floor(d[p]) + i, 0), L - 1);
+            s.set(at, blend(0, c0, Math.floor(d[p + 2] / i) & 255));
+          }
+          if (d[p + 3] > 2) s.set(0, blend(c0, 0, d[p + 2] & 255));   // bouncing: some water on the floor
+        } else if (d[p + 3] > 2) { d[p + 3] = 0; d[p + 2] = SOURCE; }   // second landing: form a new drop
+        else {
+          if (d[p + 3] === 2) { d[p + 1] = f32(-d[p + 1] / 4); d[p] = f32(d[p] + d[p + 1]); }   // bounce, damped
+          d[p + 2] = SOURCE * 2; d[p + 3] = 5;
+        }
+      }
+    }
+  };
   const SUPPORTED = new Set(Object.keys(FX).map(Number));
   const fallback = s => { for (let i = 0; i < s.vLen; i++) s.set(i, s.cfp(i, true, false, 0)); };
 
@@ -1927,6 +2020,9 @@ const FX_DESCRIPTIONS = {
   'Running Dual': 'Two mirrored waves run in opposite directions, the second in colour 3; Speed sets the pace, Wave width the wave length.',
   'Pride 2015': 'Slowly shifting rainbow colours in rolling bands, using its own colours rather than a palette; Speed sets the motion.',
   'Juggle': 'Several bright dots weave back and forth at different speeds, leaving trails; Speed and Trail set them.',
+  'Bouncing Balls': 'Balls leap up from the start of the segment and fall back, each bounce lower than the last; Gravity sets how fast, # of balls how many.',
+  'Popcorn': 'Kernels pop up from the start of the segment at random and fall back; Speed sets the gravity, Intensity how many.',
+  'Drip': 'Drops swell at the end of the segment, fall to its start, bounce once and splash; Gravity sets the fall, # of drips how many.',
   'Fire 2012': 'Flames rising from the start of the segment; Cooling sets how high they reach, Spark rate how often they flare, Boost how hot.',
   'Colorwaves': 'Broad, rolling waves of palette colour with shifting brightness; Speed sets the roll, Hue how fast the hue changes along the strip.',
   'Bpm': 'Bright bands pulse along the segment in time with a steady beat; Speed sets the tempo.',
@@ -1942,7 +2038,7 @@ const FX_DESCRIPTIONS = {
   'Flow': 'Palette colours flow along in bands, neighbouring bands running opposite ways; Speed sets the flow, Zones how many bands.',
   'Blends': 'Palette colours blend into one another across the segment; Shift speed sets drift, Blend speed how quickly they change.',
 };
-/* ---------- ledmaps: Body order (ledmap.json) and Spiral (ledmap1.json) ----------
+/* ---------- ledmaps: Body order (ledmap.json), Spiral (ledmap1.json), Spine (ledmap2.json), Hubs by height (ledmap3.json) ----------
    Pure functions of the sculpture model M from buildModel(): each returns an array where entry i is the physical
    LED that logical LED i lights, with .blocks (the named runs the presets use) and .skipped. */
 /**
@@ -1954,34 +2050,67 @@ const FX_DESCRIPTIONS = {
  * rings (strips of different lengths), and for the spiral the rings per strip.
  * @typedef {number[] & { blocks: LedmapBlock[], skipped: string[], leg?: number }} Ledmap
  */
+// One tube's LEDs, appended to map: its strips interleaved into rings (each strip read head to tail, whichever way
+// it's wired), or strip after strip when the strips differ in length (listed in skipped). Returns the tube's block.
+/** @param {any} M @param {any} o a tube output @param {number[]} map @param {string[]} skipped @returns {LedmapBlock} */
+function tubeRings(M, o, map, skipped) {
+  const strips = o.segs.map(j => M.segments[j]), S = strips.length, len = strips[0].stop - strips[0].start, start = map.length;
+  const at = (sg, j) => sg.rev ? sg.stop - 1 - j : sg.start + j;
+  if (strips.some(sg => sg.stop - sg.start !== len)) {
+    skipped.push(strips[0].secName);
+    strips.forEach(sg => { for (let j = 0; j < sg.stop - sg.start; j++) map.push(at(sg, j)); });
+    return { name: `${strips[0].secName} tube`, kind: 'tube', sec: strips[0].sec, start, stop: map.length, grp: 1 };
+  }
+  for (let j = 0; j < len; j++) strips.forEach(sg => map.push(at(sg, j)));
+  return { name: `${strips[0].secName} tube`, kind: 'tube', sec: strips[0].sec, start, stop: map.length, grp: S };
+}
+// One hub ring's LEDs, appended to map: in wiring order (from its top fin), or with byHeight bottom to top, the two
+// LEDs at the same height on either side next to each other. Returns the hub's block.
+/** @param {any} M @param {any} sg a hub segment @param {number[]} map @param {boolean} [byHeight] @returns {LedmapBlock} */
+function hubRing(M, sg, map, byHeight) {
+  const start = map.length, ids = [];
+  for (let j = sg.start; j < sg.stop; j++) ids.push(j);
+  if (byHeight) {
+    // height in millimetres (positions are metres), so the two sides of a symmetric ring tie exactly; then the side
+    // facing +z first, then wiring order, so the order is the same on every build
+    // (sides measured from the ring's own centre: the body curves, so a hub isn't centred on z = 0)
+    const y = j => Math.round(M.leds.pos[j * 3 + 1] * 1000), z = j => M.leds.pos[j * 3 + 2];
+    const zc = ids.reduce((t, j) => t + z(j), 0) / ids.length, side = j => (z(j) > zc ? 0 : 1);
+    ids.sort((a, b) => y(a) - y(b) || side(a) - side(b) || a - b);
+  }
+  ids.forEach(j => map.push(j));
+  return { name: sg.name, kind: 'hub', start, stop: map.length, grp: 1 };
+}
+const tubeOutputs = M => M.outputs.filter(o => o.kind === 'tube');
+const hubSegments = M => M.segments.filter(sg => sg.kind === 'hub').sort((x, y) => x.sec - y.sec);
+/** @param {number[]} map @param {LedmapBlock[]} blocks @param {string[]} skipped @returns {Ledmap} */
+const asLedmap = (map, blocks, skipped) => Object.assign(/** @type {Ledmap} */ (map), { blocks, skipped });
+
 // Body order ledmap: logical index -> physical LED.
-// Tubes first, head to tail, with each tube's strips interleaved into rings (each strip read head to tail,
-// whichever way it's wired), then hubs 1-4 in order, each from its top fin.
+// Tubes first, head to tail, as rings, then hubs 1-4 in order, each from its top fin.
 /** @param {any} M the model from buildModel() @returns {Ledmap} */
 function makeBodyMap(M) {
-  const n = M.leds.n, map = /** @type {Ledmap} */ (new Array(n)), skipped = [];
-  /** @type {LedmapBlock[]} */
-  const blocks = [];
-  let li = 0;
-  M.outputs.filter(o => o.kind === 'tube').forEach(o => {
-    const strips = o.segs.map(j => M.segments[j]), S = strips.length, len = strips[0].stop - strips[0].start;
-    const start = li;
-    if (strips.some(sg => sg.stop - sg.start !== len)) {
-      skipped.push(strips[0].secName);
-      strips.forEach(sg => { for (let j = 0; j < sg.stop - sg.start; j++) map[li++] = sg.rev ? sg.stop - 1 - j : sg.start + j; });
-      blocks.push({ name: `${strips[0].secName} tube`, kind: 'tube', sec: strips[0].sec, start, stop: li, grp: 1 });
-      return;
-    }
-    for (let j = 0; j < len; j++) for (let k = 0; k < S; k++) { const sg = strips[k]; map[li++] = sg.rev ? sg.stop - 1 - j : sg.start + j; }
-    blocks.push({ name: `${strips[0].secName} tube`, kind: 'tube', sec: strips[0].sec, start, stop: li, grp: S });
-  });
-  M.segments.filter(sg => sg.kind === 'hub').sort((x, y) => x.sec - y.sec).forEach(sg => {
-    const start = li;
-    for (let j = sg.start; j < sg.stop; j++) map[li++] = j;
-    blocks.push({ name: sg.name, kind: 'hub', start, stop: li, grp: 1 });
-  });
-  map.blocks = blocks; map.skipped = skipped;
-  return map;
+  const map = [], skipped = [];
+  const blocks = [...tubeOutputs(M).map(o => tubeRings(M, o, map, skipped)), ...hubSegments(M).map(sg => hubRing(M, sg, map))];
+  return asLedmap(map, blocks, skipped);
+}
+// Spine ledmap (ledmap2.json): the creature head to tail, each hub ring where it sits, between its two tubes
+// (hub k follows tube k-1), so a full-body effect flows through the vertebrae. Tubes as rings, hubs from the top fin.
+/** @param {any} M the model from buildModel() @returns {Ledmap} */
+function makeSpineMap(M) {
+  const map = [], skipped = [];
+  const parts = [...tubeOutputs(M).map(o => ({ sec: M.segments[o.segs[0]].sec, o })), ...hubSegments(M).map(sg => ({ sec: sg.sec, sg }))]
+    .sort((a, b) => a.sec - b.sec);
+  const blocks = parts.map(x => (x.o ? tubeRings(M, x.o, map, skipped) : hubRing(M, x.sg, map)));
+  return asLedmap(map, blocks, skipped);
+}
+// Hubs by height ledmap (ledmap3.json): Body order, except each hub ring runs bottom to top, so an effect rises up
+// the vertebra on both sides at once. Every block is where Body order has it, so presets use the same parts.
+/** @param {any} M the model from buildModel() @returns {Ledmap} */
+function makeHubHeightMap(M) {
+  const map = [], skipped = [];
+  const blocks = [...tubeOutputs(M).map(o => tubeRings(M, o, map, skipped)), ...hubSegments(M).map(sg => hubRing(M, sg, map, true))];
+  return asLedmap(map, blocks, skipped);
 }
 // Spiral ledmap (ledmap1.json): a spiral path through the tubes, nose to tail tip, staying on one strip for a few
 // rings before stepping to the next one round. The rest of the tube LEDs follow the path, then hubs 1-4.
@@ -3350,13 +3479,23 @@ function startApp() {
   // ledmaps for the current model (src/ledmaps.js)
   function bodyMap() { return makeBodyMap(M); }
   function spiralMap() { return makeSpiralMap(M, parseInt($('spiralLeg').value, 10)); }
+  function spineMap() { return makeSpineMap(M); }
+  function hubHeightMap() { return makeHubHeightMap(M); }
+  // the maps the controller holds, by number: file name and the name WLED shows (Body order only if installed)
+  const MAPS = [
+    { id: 0, file: 'ledmap.json', name: 'Body order', make: () => bodyMap() },
+    { id: 1, file: 'ledmap1.json', name: 'Spiral', make: () => spiralMap() },
+    { id: 2, file: 'ledmap2.json', name: 'Spine', make: () => spineMap() },
+    { id: 3, file: 'ledmap3.json', name: 'Hubs by height', make: () => hubHeightMap() }
+  ];
+  const mapById = id => MAPS.find(m => m.id === id);
   const mapOn = () => $('mapOn').checked;
   let viewMap = 0;
   function renderMapTab() {
     if (!M) return;
-    const spiral = viewMap === 1, bm = spiral ? spiralMap() : bodyMap(), tb = document.querySelector('#mapTable tbody');
+    const spiral = viewMap === 1, info = mapById(viewMap), bm = info.make(), tb = document.querySelector('#mapTable tbody');
     document.querySelectorAll('#mapPick button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === viewMap)));
-    $('mapOnRow').hidden = spiral; $('legRow').hidden = !spiral;
+    $('mapOnRow').hidden = viewMap !== 0; $('legRow').hidden = !spiral;
     const stepIn = bm.leg / layout.density / IN, turnIn = stepIn * layout.strips;   // density is per metre
     const inch = v => `${v < 10 ? v.toFixed(1) : Math.round(v)}"`;
     $('legNote').textContent = spiral ? inch(stepIn) : '';
@@ -3364,6 +3503,10 @@ function startApp() {
       ? `A light path that corkscrews down the body. It runs along one strip for ${bm.leg} rings (${inch(stepIn)}), then steps to the next strip round, so a moving light spirals from the nose to the tail tip, one full turn every ${inch(turnIn)}. ` +
         `A ring is the ${layout.strips} LEDs at the same point along a tube, one on each strip. The path skips the hub rings. ` +
         `Run an effect that moves a single light, like Lighthouse (Comet), on the “Spiral path” segment; the rest of the tube LEDs are the “Tube background” segment, then the hubs.`
+      : viewMap === 2
+      ? 'The creature from head to tail with each hub where it sits, between its two tubes: Head, Hub 1, Body 1, Hub 2 and so on to the Tail. Tubes as rings, as in Body order; hubs from the top fin. A full-body effect on the “Sculpture” segment flows through the vertebrae instead of the hubs coming last. There’s no “All tubes” or “All hubs” here: they aren’t one run in this order. A segment groups its whole length the same way, so an effect stepping ring by ring along a tube takes many steps round each hub.'
+      : viewMap === 3
+      ? 'Body order, except each hub ring runs from the bottom to the top fin, the two LEDs at the same height on either side next to each other. An effect on a hub rises up both sides of the vertebra at once: Fire 2012 climbs to the top fin, a wipe fills it. Every block is where Body order has it, so presets use the same parts; “All hubs” rises up one hub, then the next.'
       : 'Renumbers the LEDs so WLED sees the sculpture from head to tail. Each tube’s three strips become rings, so they move together, and every strip reads head to tail whichever way it’s wired. The tubes come first, nose to tail tip, then hubs 1 to 4 in order, each starting at its top fin.';
     tb.innerHTML = '';
     const add = (cls, label, start, stop, asSeg) => {
@@ -3388,6 +3531,10 @@ function startApp() {
     if (spiral) {
       bm.blocks.filter(b => b.kind !== 'hub').forEach(b => add('all', b.kind === 'path' ? 'Spiral path, nose to tail tip' : 'Tube background', b.start, b.stop,
         b.kind === 'path' ? 'one LED per ring' : 'group 1'));
+    } else if (viewMap === 2) {
+      const ringTxt = b => b.grp > 1 ? `group ${b.grp}: ${(b.stop - b.start) / b.grp} rings` : 'group 1';
+      add('all', 'Sculpture, head to tail', 0, bm.length, 'group 1');
+      bm.blocks.forEach(b => add(`part ${b.kind}`, b.name, b.start, b.stop, b.kind === 'hub' ? 'from top fin, clockwise' : ringTxt(b)));
     } else {
       const tubes = bm.blocks.filter(b => b.kind === 'tube');
       const ringTxt = b => b.grp > 1 ? `group ${b.grp}: ${(b.stop - b.start) / b.grp} rings` : 'group 1';
@@ -3396,15 +3543,14 @@ function startApp() {
         tubes.forEach(b => add('part tube', b.name, b.start, b.stop, ringTxt(b)));
       }
     }
-    if (hubs.length) {
+    if (hubs.length && viewMap !== 2) {
       add('all', 'All hubs, 1 to 4', hubs[0].start, hubs[hubs.length - 1].stop, 'group 1');
-      hubs.forEach(b => add('part hub', b.name, b.start, b.stop, 'from top fin, clockwise'));
+      hubs.forEach(b => add('part hub', b.name, b.start, b.stop, viewMap === 3 ? 'bottom to top fin, both sides' : 'from top fin, clockwise'));
     }
-    const file = spiral ? 'ledmap1.json' : 'ledmap.json';
-    $('mapFileTitle').textContent = file;
-    $('exMapOut').value = ledmapJson(bm, spiral ? 'Spiral' : 'Body order');
-    $('exMapNote').textContent = spiral
-      ? `Paste into a new file named ledmap1.json in WLED’s file editor (/edit on the controller). Presets with "ledmap": 1 load it. If you change the rings per strip, paste the new version over it.`
+    $('mapFileTitle').textContent = info.file;
+    $('exMapOut').value = ledmapJson(bm, info.name);
+    $('exMapNote').textContent = viewMap > 0
+      ? `Paste into a new file named ${info.file} in WLED’s file editor (/edit on the controller). Presets with "ledmap": ${viewMap} load it.${spiral ? ' If you change the rings per strip, paste the new version over it.' : ''}`
       : `Paste into a new file named ledmap.json in WLED’s file editor (/edit on the controller), then reboot the controller. WLED loads it at startup and whenever a preset has "ledmap": 0.` +
         (bm.skipped.length ? ` Not made into rings: ${bm.skipped.join(', ')}, because its strips have different lengths.` : '');
   }
@@ -3430,8 +3576,8 @@ function startApp() {
       { name: 'ledmap.json', what: 'Body order. Upload, then reboot the controller.',
         why: mapOn() ? null : 'Not used: “ledmap.json installed” is off (LedMap tab).',
         text: () => ledmapJson(bodyMap(), 'Body order') },
-      { name: 'ledmap1.json', what: 'Spiral, for presets with "ledmap": 1.', why: null,
-        text: () => ledmapJson(spiralMap(), 'Spiral') },
+      ...MAPS.filter(m => m.id > 0).map(m => ({ name: m.file, what: `${m.name}, for presets with "ledmap": ${m.id}.`, why: null,
+        text: () => ledmapJson(m.make(), m.name) })),
       { name: 'presets.json', what: 'The Presets tab’s presets. Uploading it replaces every preset on the controller.', why: ps,
         text: () => fmtPresets(presetsDoc) }
     ];
@@ -3493,9 +3639,10 @@ function startApp() {
   const draftPlaying = () => !!(design && design.playing);
 
   // the map files on the simulated controller: ledmap.json = Body order (if "ledmap.json installed" is ticked),
-  // ledmap1.json = Spiral. The engine applies whichever one the running preset asked for.
+  // ledmap1.json = Spiral, ledmap2.json = Spine, ledmap3.json = Hubs by height (MAPS in export.js). The engine applies
+  // whichever one the running preset asked for.
   // (also for the separate engine that measures each preset's power, so it runs with the same maps)
-  function installMaps(engine = sim) { engine.setLedmap(0, mapOn() ? bodyMap() : null); engine.setLedmap(1, spiralMap(), 'Spiral'); }
+  function installMaps(engine = sim) { engine.setLedmap(0, mapOn() ? bodyMap() : null); MAPS.filter(m => m.id > 0).forEach(m => engine.setLedmap(m.id, m.make(), m.name)); }
   // the ledmap number the running preset asked for; WLED's state reports 0 when that map file is missing
   let mapAsked = 0;
   function resetSim() { sim.reset(); mapAsked = 0; }
@@ -3528,6 +3675,33 @@ function startApp() {
     if (id < 0 || !PORTED.has(id)) throw new Error(`Sample presets: "${name}" isn't a ported effect`);
     return id;
   }
+  // What the "Default" palette (0) really gives an effect, as WLED behaves: an effect that asks for "palette colour n"
+  // gets the segment's own colour n when the palette is Default (FX_fcn.cpp color_from_palette), one that draws a
+  // palette outright gets its own default palette (info().defaultPalette), and the colour-wheel effects (Rainbow…) get
+  // the colour wheel. Found by running the effect: Default against its default palette, and against a different Fx
+  // colour, on a small seeded segment. 'colours' | 'palette' | 'wheel', cached per effect.
+  const DEFAULT_USE = new Map();
+  function defaultUse(fx) {
+    fx |= 0;
+    if (DEFAULT_USE.has(fx)) return DEFAULT_USE.get(fx);
+    const N = 48, cols = [[200, 30, 10], [10, 40, 200], [30, 200, 60]];
+    const run = (pal, col) => {
+      const e = new WLED.Sim(); e.seed(7); e.resize(N);
+      e.applyState({ on: true, bri: 255, seg: [{ id: 0, start: 0, stop: N, fx, sx: 128, ix: 128, pal, col }] });
+      const px = new Uint32Array(N); let out = '';
+      for (let f = 0; f < 12; f++) { e.tick(23); e.render(px); out += px.join(',') + ';'; }
+      return out;
+    };
+    const asDefault = run(0, cols), def = INFO.defaultPalette[fx] || 6;
+    const use = asDefault !== run(0, [[20, 180, 220], cols[1], cols[2]]) ? 'colours' : asDefault === run(def, cols) ? 'palette' : 'wheel';
+    DEFAULT_USE.set(fx, use);
+    return use;
+  }
+  // "Default (…)" as the designer and "Segments now" name it
+  function defaultLabel(fx) {
+    const use = defaultUse(fx);
+    return use === 'colours' ? 'Default (segment colours)' : use === 'wheel' ? 'Default (colour wheel)' : `Default (${palName(INFO.defaultPalette[fx | 0] || 6)})`;
+  }
   function palId(name) {
     const id = INFO.palettes.indexOf(name);
     if (id < 0) throw new Error(`Sample presets: "${name}" isn't a palette`);
@@ -3543,13 +3717,17 @@ function startApp() {
     "Rainbow down the chain": ["35c77a66"],
     "Spiral": ["3d313767"],
     "Fire tubes, flame-tip hubs": ["f01fb4f1", "597431fd", "86aa7ca3", "19462d87"],
-    "Aurora colourwaves": ["ef449ca7", "091cc89b"]
+    "Aurora colourwaves": ["ef449ca7", "091cc89b"],
+    "Spine flow": ["c4e86cb0", "dd5ecf84"],
+    "Rising hubs": ["b2232da5", "4fdc51d5"]
   };
   // the same for the sample playlists, which have no segments to fingerprint: every earlier built-in version, as the
   // JSON text of its "playlist". Append-only, like SAMPLE_HISTORY.
   const PLAYLIST_HISTORY = {
     Tour: ['{"ps":[3,4,5,6,7],"dur":[150,120,150,120,150],"transition":7,"repeat":0,"end":0}',
-      '{"ps":[3,4,5,6,7],"dur":[1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}']
+      '{"ps":[3,4,5,6,7],"dur":[1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}',
+      '{"ps":[4,5,6,7,3],"dur":[1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}',
+      '{"ps":[4,5,6,7,3,9,10],"dur":[1200,1200,1200,1200,1200,1200,1200],"transition":7,"repeat":0,"end":0}']
   };
 
   function samplePresets() {
@@ -3565,7 +3743,9 @@ function startApp() {
       // Not in the Tour.
       '1': { n: 'Full white', ledmap: 0, on: true, bri: 255, seg: whole({ fx: fxId('Solid'), col: [[255, 255, 255], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
       '2': { n: 'Section colours', ledmap: 0, on: true, bri: 190, seg: per(x => x.hub ? { fx: fxId('Solid'), col: [[255, 90, 20], [0, 0, 0], [0, 0, 0]], pal: 0 } : { fx: fxId('Solid'), col: [hues[x.sec % 5], [0, 0, 0], [0, 0, 0]], pal: 0 }) },
-      '3': { n: 'Drifting sections', ledmap: 0, on: true, bri: 190, seg: per((x, id) => x.hub ? { fx: fxId('Colorloop'), sx: 40, ix: 255, pal: 0 } : { fx: fxId('Colorloop'), sx: 10 + x.sec * 9, ix: [230, 80, 230, 140, 230][x.sec % 5], pal: 0 }) },
+      // the Tour: the controller's boot preset (controller.bootPreset), slot 3 so 1 and 2 stay free for debugging on the
+      // real build. Every effect sample for 2 minutes, starting at Rainbow down the chain and ending on the map samples.
+      '3': { n: 'Tour', playlist: { ps: [4, 5, 6, 7, 8, 9, 10], dur: [1200, 1200, 1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } },
       // one full spectrum along the tubes (Rainbow with intensity 128 spans exactly one cycle), reversed so it drifts
       // head to tail, about 7 s per cycle at speed 30; each hub is its own segment with one full spectrum around
       // the ring, all at the same speed so the four rotate in step (clockwise as seen from the head)
@@ -3610,7 +3790,23 @@ function startApp() {
         return { n: 'Fire tubes, flame-tip hubs', ledmap: 0, on: true, bri: 200, seg: [...segs, ...clear(segs.length)] };
       })(),
       '7': { n: 'Aurora colourwaves', ledmap: 0, on: true, bri: 190, seg: per(x => ({ fx: fxId('Colorwaves'), sx: 70, ix: 128, pal: palId('Aurora') })) },
-      '8': { n: 'Tour', playlist: { ps: [4, 5, 6, 7, 3], dur: [1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 } }
+      // slot 3 until the Tour took it
+      '8': { n: 'Drifting sections', ledmap: 0, on: true, bri: 190, seg: per((x, id) => x.hub ? { fx: fxId('Colorloop'), sx: 40, ix: 255, pal: 0 } : { fx: fxId('Colorloop'), sx: 10 + x.sec * 9, ix: [230, 80, 230, 140, 230][x.sec % 5], pal: 0 }) },
+      // the Spine map (ledmap 2): a long sine wave in Sherbet's colours over the whole creature, flowing head to tail
+      // through the vertebrae instead of the hubs coming last (the owner's design, 2026-11-30)
+      '9': { n: 'Spine flow', ledmap: 2, on: true, bri: 190, seg: whole({ fx: fxId('Sine'), sx: 128, ix: 4, pal: palId('Sherbet') }) },
+      // the Hubs by height map (ledmap 3): Fire 2012 climbing each hub from the bottom to the top fin, both sides at
+      // once (one segment per hub, the same settings), over a dim ember-red beam sweeping the tubes (Lighthouse; the owner's
+      // design, 2026-11-30). The parts are Body
+      // order's, with ledmap.json's rings whatever "ledmap.json installed" says (ledmap3.json is on the controller anyway).
+      '10': (() => {
+        const pt = currentParts(true), t = pt['All tubes'], hubs = [1, 2, 3, 4].map(k => `Hub ${k}`).filter(n => pt[n]);
+        const seg0 = { spc: 0, of: 0, on: true, bri: 255, rev: false, mi: false, pal: 0 };
+        return { n: 'Rising hubs', ledmap: 3, on: true, bri: 200, seg: [
+          Object.assign({ id: 0, n: 'All tubes', start: t.start, stop: t.stop, grp: t.grp }, seg0, { fx: fxId('Lighthouse'), sx: 37, ix: 178, col: [[90, 14, 0], [0, 0, 0], [0, 0, 0]] }),
+          ...hubs.map((n, j) => Object.assign({ id: 1 + j, n, start: pt[n].start, stop: pt[n].stop, grp: 1 }, seg0, { fx: fxId('Fire 2012'), sx: 64, ix: 160, c3: 16 })),
+          ...clear(1 + hubs.length)] };
+      })()
     };
   }
 
@@ -3735,7 +3931,7 @@ function startApp() {
       sub.textContent = `Playlist “${playlist.name}”: step ${playlist.idx + 1} of ${playlist.ps.length}${secs}`;
     } else sub.textContent = st.on ? '' : 'The preset turns the lights off.';
     const k = mapAsked, installed = sim.info().maps.some(m => m.id === k);
-    const mapName = !installed ? (k === 0 ? 'none installed, wiring order' : 'no such map, wiring order') : k === 0 ? 'Body order' : k === 1 ? 'Spiral' : `ledmap${k}.json`;
+    const mapName = !installed ? (k === 0 ? 'none installed, wiring order' : 'no such map, wiring order') : mapById(k) ? mapById(k).name : `ledmap${k}.json`;
     sub.textContent = (sub.textContent ? sub.textContent + '. ' : '') + `Ledmap ${k}: ${mapName}`;
   }
   function renderNow() {
@@ -3748,7 +3944,7 @@ function startApp() {
       const tr = document.createElement('tr');
       const ok = PORTED.has(s.fx);
       if (!ok) approx.add(fxName(s.fx));
-      const pal = s.pal === 0 ? `Default (${palName(INFO.defaultPalette[s.fx] ?? 6)})` : palName(s.pal);
+      const pal = s.pal === 0 ? defaultLabel(s.fx) : palName(s.pal);
       const cells = [s.n || `Segment ${s.id}`, `${s.start}–${s.stop}`, fxName(s.fx) + (ok ? '' : ' (approx.)'), pal];
       cells.forEach((t, k) => { const td = document.createElement('td'); td.textContent = t; if (k === 1) td.className = 'num'; if (k === 2 && !ok) td.className = 'approx'; tr.appendChild(td); });
       if (!s.on) tr.style.opacity = '.5';
@@ -3842,9 +4038,23 @@ function startApp() {
     flameTips(mapInstalled).forEach(t => { parts[t.n] = { start: t.start, stop: t.stop, grp: 1 }; });
     return parts;
   }
+  // the Spine map's parts: each tube (as rings) and hub where it sits head to tail, and the whole sculpture. The tube and
+  // hub names are Body order's, at other places, so a preset's parts are looked up by the map it uses (partsForMap)
+  function spineParts() {
+    const parts = {};
+    spineMap().blocks.forEach(b => { parts[b.name.replace(/ tube$/, '')] = { start: b.start, stop: b.stop, grp: b.grp || 1 }; });
+    parts['Sculpture'] = { start: 0, stop: M.leds.n, grp: 1 };
+    return parts;
+  }
+  // the parts a preset can use, by its "ledmap": Spine has its own; Hubs by height has Body order's, with ledmap.json's
+  // rings (its file is on the controller whatever "ledmap.json installed" says); Body order and Spiral as before
+  function partsForMap(mapId) {
+    return mapId === 2 ? spineParts() : mapId === 3 ? currentParts(true) : currentParts();
+  }
   // returns { changed: number of presets updated, stuck: ["Preset name: reason"], kept: [names of edited samples] }
   function fixNumbering(doc, single) {
-    const parts = currentParts(), samples = samplePresets(), byName = {};
+    const samples = samplePresets(), byName = {}, partsBy = {};
+    const partsOf = p => { const m = typeof p.ledmap === 'number' ? p.ledmap | 0 : 0; return partsBy[m] || (partsBy[m] = partsForMap(m)); };
     Object.values(samples).forEach(p => { if (p && p.n) byName[p.n] = p; });
     let changed = 0; const stuck = [], kept = [];
     // old samples, the slot they were in, and the sample that replaced them (by name: slots moved when Full white became 1)
@@ -3854,7 +4064,18 @@ function startApp() {
       // a sample playlist: an earlier built-in version is replaced with the current one; an edited one is kept
       if (p.playlist) {
         const fresh = !single && p.n && byName[p.n];
-        if (fresh && fresh.playlist && (PLAYLIST_HISTORY[p.n] || []).includes(JSON.stringify(p.playlist))) { setP(JSON.parse(JSON.stringify(fresh))); changed++; }
+        if (fresh && fresh.playlist && (PLAYLIST_HISTORY[p.n] || []).includes(JSON.stringify(p.playlist))) {
+          // never a playlist that would list itself (a sample playlist left in a slot the current one uses)
+          if ([].concat(fresh.playlist.ps).map(String).includes(String(key))) return;
+          setP(JSON.parse(JSON.stringify(fresh))); changed++;
+          // the samples it lists that this copy of the presets doesn't have yet (added in a later version, like the map
+          // samples 9 and 10) go into their own slots, if those are free and no preset already has the sample's name
+          const names = new Set(Object.values(doc).map(x => x && x.n).filter(Boolean));
+          [].concat(fresh.playlist.ps).forEach(id => {
+            const sp = samples[id];
+            if (doc[id] === undefined && sp && sp.n && !names.has(sp.n)) { doc[id] = JSON.parse(JSON.stringify(sp)); names.add(sp.n); changed++; }
+          });
+        }
         return;
       }
       const gone = !single && p.n && RETIRED[p.n];
@@ -3863,7 +4084,8 @@ function startApp() {
       // if the owner edited it, keep it and take each segment's numbering from the sample's segment of the same name
       // (the generic repair below would lose sample-specific grouping, like the flame-tip hubs')
       let own = null, mapRestored = false;
-      if (!single && p.n && byName[p.n]) {
+      // (only when it uses the sample's map: a copy moved to another map is the owner's preset, repaired like any other)
+      if (!single && p.n && byName[p.n] && (p.ledmap === undefined || p.ledmap === byName[p.n].ledmap)) {
         const fresh = byName[p.n];
         if (sampleUpdate(p, fresh, SAMPLE_HISTORY[p.n] || []) !== 'edited') {
           if (JSON.stringify(fresh) !== JSON.stringify(p)) { setP(JSON.parse(JSON.stringify(fresh))); changed++; }
@@ -3874,7 +4096,7 @@ function startApp() {
         own = {};
         presetSegs(fresh).forEach(e => { if (e.n) own[e.n] = { start: e.start, stop: e.stop, grp: e.grp || 1 }; });
       }
-      let did = mapRestored; const unknown = [];
+      let did = mapRestored; const unknown = [], parts = partsOf(p);
       presetSegs(p).forEach(e => {
         const fromSample = !!(own && own[e.n]), k = e.n && (fromSample ? own[e.n] : parts[e.n]);
         if (!k) { if (e.n) unknown.push(e.n); return; }
@@ -3895,8 +4117,19 @@ function startApp() {
       if (unknown.length) stuck.push(`${p.n || 'Unnamed preset'}: ${unknown.slice(0, 3).join(', ')}${unknown.length > 3 ? '…' : ''}${mapOn() && unknown.some(n => / strip [A-F]$/.test(n)) ? ' (single strips are merged into rings by the ledmap)' : ''}`);
     };
     if (single) fixOne(doc, () => {});
-    else Object.keys(doc).forEach(k => fixOne(doc[k], v => { doc[k] = v; }, k));
+    else { if (moveTour(doc)) changed++; Object.keys(doc).forEach(k => fixOne(doc[k], v => { doc[k] = v; }, k)); }
     return { changed, stuck, kept };
+  }
+  // The Tour moved from slot 8 to 3 (2026-11-30), so slots 1 and 2 stay free for debugging; Drifting sections, which was
+  // in 3, went to 8. Presets saved with the built-in Tour still in 8 get the two swapped (the Tour is then refreshed like
+  // any old built-in version). Left alone: a Tour the owner edited, or anything but Drifting sections (or nothing) in 3.
+  function moveTour(doc) {
+    const t = doc['8'], d = doc['3'];
+    const oldTour = t && t.n === 'Tour' && t.playlist && (PLAYLIST_HISTORY.Tour || []).includes(JSON.stringify(t.playlist));
+    if (!oldTour || (d !== undefined && !(d && d.n === 'Drifting sections'))) return false;
+    doc['3'] = t;
+    if (d === undefined) delete doc['8']; else doc['8'] = d;
+    return true;
   }
   function applyFix(auto) {
     const r = parsePresets($('psText').value);
@@ -3960,8 +4193,12 @@ function startApp() {
     const same = !mine.error && !mine.single && Object.keys({ ...mine.obj, ...base }).every(k => !/^\d+$/.test(k) ||
       JSON.stringify(mine.obj[k] || {}) === JSON.stringify(base[k] || {}) || (mine.obj[k] && base[k] && samePreset(mine.obj[k], base[k])));
     const what = REPO_PRESETS ? 'the repo’s presets (presets/presets.json)' : 'the built-in sample presets';
-    if (!same && !window.confirm(`Replace the presets here with ${what}? Changes made in this browser will be lost.`)) return;
+    // Revert also throws away an unsaved design (owner's request): it goes back to the presets as they were
+    const drafted = !!(design && design.changed);
+    if ((!same || drafted) && !window.confirm(`Replace the presets here with ${what}? Changes made in this browser${drafted ? ', and the unsaved design,' : ''} will be lost.`)) return;
+    if (design) { design.playing = false; design.changed = false; }   // so the reverted presets run, not the draft
     useRepoPresets();
+    designReverted();
     $('psStatus').textContent = `Reverted to ${what}.`;
   };
   $('psRepoKeep').onclick = () => { setTaken(); showRepoOffer(null); };
@@ -4009,9 +4246,10 @@ function startApp() {
   function designParts(mapId) {
     const all = currentParts(true), spiral = spiralMap().blocks.filter(b => b.kind !== 'hub').map(b => b.name), tips = flameTips(true).map(t => t.n);
     const hubs = sectionGroups(true).filter(g => g.hub).map(g => g.n), secs = sectionGroups(true).filter(g => !g.hub).map(g => g.n);
+    if (mapId === 2) return spineParts();   // head to tail with the hubs between the tubes, then Sculpture
     const names = mapId === 1 ? [...spiral, ...hubs, 'All hubs', 'Sculpture'] : [...secs, 'All tubes', ...tips, ...hubs, 'All hubs', 'Sculpture'];
     const out = {};
-    names.forEach(n => { out[n] = all[n]; });
+    names.forEach(n => { out[n] = all[n]; });   // Hubs by height (3) has Body order's parts
     return out;
   }
 
@@ -4049,6 +4287,15 @@ function startApp() {
     if (state.identify && /^d/.test(state.identify.key)) state.identify = null;
   }
   function openDraft(slot) { startDraft(slot); playDraft(true); }
+  // after the Presets tab's Revert: the unsaved design is dropped. In design mode the designer reopens its preset as the
+  // reverted presets have it (or a new one, if that slot is gone); otherwise the draft is simply forgotten
+  function designReverted() {
+    if (!design) return;
+    const slot = design.slot !== 'new' && singleItem(design.slot) ? design.slot : 'new';
+    forgetDesign();
+    if ($('designPane').hidden) { design = null; return; }
+    openDraft(slot); renderDesigner();
+  }
 
   // the model shows the draft: from power-on state when it's (re)started, else as a live change to what's running.
   // Taking over from a preset or playlist remembers it, for Discard.
@@ -4163,12 +4410,18 @@ function startApp() {
       if (fmtSingle(r.obj) !== design.base && !window.confirm('The preset has changed since you opened it (edited or renumbered). Replace it with this design?')) return;
       text = fmtSingle(draft);
     } else if (asNew) {
+      // a copy keeps its own name: a second preset with a sample's name would be taken for an old copy of the sample
+      const taken = new Set(Object.values(r.obj).map(x => x && x.n).filter(Boolean)), name = draft.n || 'New preset';
+      let n = name;
+      for (let k = 2; taken.has(n); k++) n = `${name} ${k}`;
+      draft.n = n;
       const res = saveAsNew(r.obj, draft, CTL.bootPreset);
       if ('error' in res) { say(res.error); return; }
       const tour = res.joinedTour ? res.doc[CTL.bootPreset] : null;
       slot = res.slot; text = fmtPresets(res.doc);
-      first = tour ? `Saved as preset ${slot} and added to the end of “${tour.n || `preset ${CTL.bootPreset}`}”.` :
-        `Saved as preset ${slot}. It didn’t join a playlist: the controller has no boot playlist.`;
+      first = (tour ? `Saved as preset ${slot} and added to the end of “${tour.n || `preset ${CTL.bootPreset}`}”.` :
+        `Saved as preset ${slot}. It didn’t join a playlist: the controller has no boot playlist.`) +
+        (n !== name ? ` Named “${n}”: “${name}” is taken.` : '');
     } else {
       const now = r.obj[slot];
       if (!now || typeof now !== 'object' || now.playlist) { say(`Preset ${slot} isn’t in the presets any more. Save as new keeps this design.`); return; }
@@ -4209,6 +4462,14 @@ function startApp() {
   const COLOUR_TIPS = ['The effect’s main colour (WLED’s colour 1).', 'The second colour (WLED’s colour 2); many effects use it as the background.', 'The third colour (WLED’s colour 3).'];
   const CTL_NAMES = { sx: 'speed slider', ix: 'intensity slider', c1: 'custom slider 1', c2: 'custom slider 2', c3: 'custom slider 3, which runs 0–31', o1: 'option 1', o2: 'option 2', o3: 'option 3' };
   const ctlTip = (key, label, fx) => `${label}: one of ${fx}’s own controls (WLED’s ${CTL_NAMES[key]}). What it changes is in the description under Effect.`;
+  // what each ledmap is for, shown under the Ledmap list like an effect's description
+  const MAP_DESCRIPTIONS = {
+    0: 'Body order: each tube as rings from head to tail, then the four hubs. The everyday map: every part, plus All tubes and All hubs.',
+    1: 'Spiral: a light path that corkscrews down the body, then the rest of the tube LEDs, then the hubs. For a single moving light.',
+    2: 'Spine: head to tail with each hub between its two tubes, so a full-body effect on Sculpture flows through the vertebrae. No All tubes or All hubs.',
+    3: 'Hubs by height: Body order, but each hub rises from the bottom to the top fin, both sides at once. For flames or a fill climbing the vertebrae.'
+  };
+  const showMapDesc = () => { $('dzMapDesc').textContent = MAP_DESCRIPTIONS[draftMap()] || ''; };
   const NO_SWATCH = 'linear-gradient(90deg, rgb(128, 128, 128), rgb(128, 128, 128))';   // a custom palette: not simulated
   const RANDOM_SWATCH = 'linear-gradient(90deg, rgb(230, 60, 60), rgb(240, 200, 40), rgb(60, 200, 90), rgb(60, 120, 240), rgb(200, 70, 220))';
   // the effects the designer offers: ported, but not Copy Segment (it names a segment by position); Solid first, then by name
@@ -4236,10 +4497,22 @@ function startApp() {
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
   const palOf = s => (typeof s.pal === 'number' ? s.pal : 0);
   const palShown = (s, pal) => (pal === 0 ? INFO.defaultPalette[s.fx | 0] : pal);   // Default is the effect's own
-  const palLabel = (s, pal) => (pal === 0 ? `Default (${palName(palShown(s, 0))})` : palName(pal));
+  // Default means the segment's colours, the effect's own palette or the colour wheel, depending on the effect (defaultUse)
+  const palLabel = (s, pal) => (pal === 0 ? defaultLabel(s.fx) : palName(pal));
+  const palShort = s => { const pal = palOf(s); if (pal) return palName(pal); const u = defaultUse(s.fx);
+    return u === 'colours' ? 'segment colours' : u === 'wheel' ? 'colour wheel' : palName(palShown(s, 0)); };
+  const WHEEL_SWATCH = 'linear-gradient(90deg, rgb(255, 0, 0), rgb(255, 255, 0), rgb(0, 255, 0), rgb(0, 255, 255), rgb(0, 0, 255), rgb(255, 0, 255), rgb(255, 0, 0))';
   // a CSS gradient of a palette from info().palx, the "* Color" ones filled from the segment's colours
   function swatch(s, pal) {
-    const id = palShown(s, pal), cols = segColours(s);
+    const cols = segColours(s);
+    if (pal === 0 && defaultUse(s.fx) === 'wheel') return WHEEL_SWATCH;
+    if (pal === 0 && defaultUse(s.fx) === 'colours') {
+      // the colours the effect uses (the ones it shows pickers for; all three if it names none), side by side
+      const shown = metaOf(s).colours.map((l, k) => (l === null ? null : cols[k])).filter(Boolean), use = shown.length ? shown : cols;
+      if (use.length === 1) return `linear-gradient(90deg, rgb(${use[0].join(', ')}), rgb(${use[0].join(', ')}))`;
+      return `linear-gradient(90deg, ${use.map((c, k) => `rgb(${c.join(', ')}) ${(k * 100 / use.length).toFixed(1)}%, rgb(${c.join(', ')}) ${((k + 1) * 100 / use.length).toFixed(1)}%`).join(', ')})`;
+    }
+    const id = palShown(s, pal);
     if (id === 1) return RANDOM_SWATCH;
     let stops = INFO.palx[id];
     if (!stops || !stops.length) return NO_SWATCH;
@@ -4259,7 +4532,7 @@ function startApp() {
     });
     pick.value = String(design.slot);
     $('dzName').value = design.draft.n || '';
-    $('dzMap').value = String(draftMap());
+    $('dzMap').value = String(draftMap()); showMapDesc();
     $('dzBri').value = String(typeof design.draft.bri === 'number' ? design.draft.bri : 128);
     $('dzBri').nextElementSibling.textContent = $('dzBri').value;
     renderSegs(); renderEditor(); syncDesignSave();
@@ -4287,7 +4560,7 @@ function startApp() {
         span('nm', v.kind === 'need' ? s.n || `Segment ${id}` : v.part);
         if (v.kind === 'need') span('tag need', 'needs a part');
         const m = metaOf(s);
-        span('fxp', fxName(s.fx | 0) + (m.palette ? ` · ${palName(palShown(s, palOf(s)))}` : ''));
+        span('fxp', fxName(s.fx | 0) + (m.palette ? ` · ${palShort(s)}` : ''));
         const rm = document.createElement('button');
         rm.type = 'button'; rm.className = 'rm'; rm.textContent = '✕'; rm.dataset.tip = 'Remove this segment';
         rm.setAttribute('aria-label', `Remove ${r.querySelector('.nm').textContent}`);
@@ -4309,7 +4582,7 @@ function startApp() {
     document.querySelectorAll('#wireTable tbody tr, #mapTable tbody tr').forEach(r => r.setAttribute('aria-pressed', 'false'));
     if (on) {
       // the map the model is running (as installMaps loads them): logical LED i lights physical LED map[i]
-      const map = mapAsked === 1 ? spiralMap() : mapAsked === 0 && mapOn() ? bodyMap() : null, n = M.leds.n;
+      const map = mapAsked === 0 ? (mapOn() ? bodyMap() : null) : mapById(mapAsked) ? mapById(mapAsked).make() : null, n = M.leds.n;
       const phys = i => (map ? map[i] : i), start = s.start | 0;
       const stop = Math.min(typeof s.stop === 'number' ? s.stop : start + (s.len | 0), map ? map.length : n);
       const mask = new Uint8Array(n);
@@ -4459,7 +4732,8 @@ function startApp() {
     const r = switchMap(design.draft, to, designParts(to), DESIGN_FX);
     needsPart = new Set(r.needsPart.filter(id => edited.has(id)));
     if (state.identify && /^d/.test(state.identify.key)) state.identify = null;
-    changeDraft(r.preset);
+    changeDraft(placedDraft(r.preset));   // the parts both maps have move to where the new map has them (Spine's tubes)
+    showMapDesc();
     renderSegs(); renderEditor(); syncDesignSave();
   };
   $('dzPart').onchange = () => {

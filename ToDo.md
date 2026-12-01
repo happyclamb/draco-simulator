@@ -8,7 +8,7 @@ Items that can be done now come first, in the order to do them. Work that's wait
 is under **Blocked** at the end, grouped by what it's waiting for. Finished items move to `Implemented.md`, keeping
 their numbers.
 
-## 1–16, 18. Done — see `Implemented.md`
+## 1–16, 18, 19. Done — see `Implemented.md`
 
 1. Make engine output reproducible
 2. Talk to the engine only through WLED's JSON API
@@ -27,6 +27,8 @@ their numbers.
 15. Presets in the repo
 16. Push and pull files to and from the controller
 18. Preset designer (Design / Config toggle; edit or add single looks on the live model)
+19. Two more ledmaps: Spine (`ledmap2.json`) and Hubs by height (`ledmap3.json`), with a sample for each in the Tour;
+    the Tour moved to slot 3
 
 ## 17. If wanted: push and pull from the page, and pulled presets into the repo
 

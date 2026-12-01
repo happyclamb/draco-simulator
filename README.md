@@ -16,21 +16,21 @@ WebGL must be enabled — in Chrome, check `chrome://gpu`.
 ## What's in it
 
 The page opens in Config mode, on the Presets tab. The header's **Design** button swaps the tabs for the preset designer (below); it reads **Config** while designing. The **Downloads** button at the top gives the files for the controller:
-`ledmap.json`, `ledmap1.json` and `presets.json`, one at a time or as one `.zip`, in a shaded box closed with × or Esc, and says whether the ledmaps match
+the four ledmaps (`ledmap.json`, `ledmap1.json` to `ledmap3.json`) and `presets.json`, one at a time or as one `.zip`, in a shaded box closed with × or Esc, and says whether the ledmaps match
 the repo's `wled-files/`.
 
 | Tab | What it does |
 |---|---|
 | Layout | Totals (LEDs, feet of strip, outputs, reels to order); strip density, strips per tube, strip radius, where the strips stop (at hubs, nose, tail tip), controller hub, zig-zag; hub radius and ring inset per hub; section lengths (inches). Hover a label for what it means. "Copy config" gives it as `src/sculpture.json` |
 | Wiring | Octa outputs with what WLED's LED preferences ask for: start, length, data GPIO (unconfirmed), LED type and colour order; tap to light a part. What push will set: where to find each LED setting to enter by hand in WLED's LED Preferences, with the same settings as `cfg.json` holds them folded away for reference (`wled-files/cfg-led.json`). Reels and cuts: what to cut from each reel, with lengths and offcuts |
-| LedMap | `ledmap.json` (0: Body order) and `ledmap1.json` (1: Spiral) |
+| LedMap | `ledmap.json` (0: Body order), `ledmap1.json` (1: Spiral), `ledmap2.json` (2: Spine: head to tail with each hub between its tubes) and `ledmap3.json` (3: Hubs by height: Body order with each hub rising bottom to top) |
 | Presets | Starts from the repo's presets (`presets/presets.json`, the ones the controller runs), running the controller's boot preset (the Tour) as the board would, and offers a newer repo copy. New presets come in by pasting into the JSON box (`presets.json`, one preset, or an API command); "Revert" puts the box back to the repo's presets (asking first if that loses changes). Run presets and playlists, adjust speed (saved into the preset); brightness changes only what's lit, as in WLED, until "Save brightness to preset" writes it into the running preset (Power per preset uses each preset's saved brightness). Presets built for an older wiring or ledmap are renumbered automatically, on load and after a layout change |
 | Power | Current draw: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total, with each output's recommended max current and the limiter settings to enter in WLED. Brightness limiter (off, total, per output, or the recommended settings, as WLED's): dims the model and the figures as the controller would. Power per preset: every preset's peak and average over a seeded 30 s run |
 | View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own; Reset puts the camera back (double-clicking the model does too) |
 
 ### Design mode
 
-For making one look at a time by eye. Pick a single preset to edit, or start a new one; the model shows the draft live. Segments are the named parts (Head, Body 1…, Hubs, All tubes…), so a saved look is still repaired by the renumbering when real LED counts land. Effects come with a one-line description, palettes with a swatch, and each effect shows only the controls it really uses, under WLED's own labels (from its metadata), with colour slots only where it uses them. Only the ported effects are listed: 46 of the 47, as Copy Segment (which copies another segment) isn't offered. Playlists (the Tour) aren't edited here.
+For making one look at a time by eye. Pick a single preset to edit, or start a new one; the model shows the draft live. Segments are the named parts (Head, Body 1…, Hubs, All tubes…), so a saved look is still repaired by the renumbering when real LED counts land. Effects come with a one-line description, palettes with a swatch, and each effect shows only the controls it really uses, under WLED's own labels (from its metadata), with colour slots only where it uses them. Only the ported effects are listed: 49 of the 50, as Copy Segment (which copies another segment) isn't offered. Playlists (the Tour) aren't edited here.
 
 - **Save** writes the look back into its slot (anything the designer can't show is kept as it was). **Save as new** uses the next free slot and adds it to the Tour. Both save into this browser's presets (the Presets tab's JSON box).
 - The draft survives a reload and keeps playing in Config mode; changing the picked preset with unsaved work asks first.
@@ -47,7 +47,7 @@ The source is in `src/`. `npm run build` inlines it into `dist/draco-simulator.h
    edits in the browser between visits.
 3. **`core.js`** — sculpture geometry, LED placement, wiring outputs, light transfer to the canvas.
 4. **`wled-data.js`** — palettes and effect names, generated from WLED source by `tools/extract-wled-data.py`.
-5. **`wled-engine.js`** — port of WLED's 1D segment pipeline and 47 effects (`WLED.Sim`), used only through a
+5. **`wled-engine.js`** — port of WLED's 1D segment pipeline and 50 effects (`WLED.Sim`), used only through a
    WLED-shaped interface (`applyState`, `getState`, `tick`, `render`, `setLedmap`, `info`…).
 6. **`ledmaps.js`, `preset-json.js`, `controller-files.js`, `sculpture-json.js`** — ledmap generators, presets.json,
    the controller files' text, and the config's text (pure functions).
@@ -61,10 +61,10 @@ Run each with `npm run <name>`; arguments for the script go after `--`. Node 26 
 | Script | What it does | When to run it |
 |---|---|---|
 | `build` | Checks `src/sculpture.json`, inlines `src/` into `dist/draco-simulator.html`, saves the config it accepted as `tools/last-build-config.json`, then does what `gen` does | After any change in `src/`. Commit `dist/` and `wled-files/` with it, or the build test fails |
-| `gen` | Writes only the controller files into `wled-files/`: `ledmap.json`, `ledmap1.json` and `cfg-led.json` | When you only need the controller files (`build` already does this) |
+| `gen` | Writes only the controller files into `wled-files/`: `ledmap.json`, `ledmap1.json` to `ledmap3.json` and `cfg-led.json` | When you only need the controller files (`build` already does this) |
 | `check-controller` | Compares the files downloaded from the controller into `controller/` (`cfg.json`, including the brightness limiter settings, `presets.json`, the ledmaps) with what the repo generates, and lists every mismatch. Files that aren't there are skipped. Another folder: `npm run check-controller -- <dir>` | After downloading the controller's files (see `controller/README.md`) |
 | `pull` | Downloads the controller's `cfg.json`, `presets.json` and ledmaps into `controller/` (never `wsec.json`, WLED's passwords) and runs `check-controller` on them: `npm run pull -- 192.168.1.50` | To see what the controller has and how it differs from the repo |
-| `push` | Makes the controller match the repo: uploads `ledmap.json`, `ledmap1.json` and `presets/presets.json` (replacing every preset there), then sets the LED settings from `wled-files/cfg-led.json` through WLED's `/json/cfg`, laid over the board's own (never the network settings or `wsec.json`; the board keeps its pins until they're confirmed). Shows every change, old and new, and the controller's presets it would replace, and asks first: `npm run push -- 192.168.1.50` (`--yes` to skip asking) | After changing the layout, the presets or the controller settings, and checking them in the page |
+| `push` | Makes the controller match the repo: uploads the four ledmaps and `presets/presets.json` (replacing every preset there), then sets the LED settings from `wled-files/cfg-led.json` through WLED's `/json/cfg`, laid over the board's own (never the network settings or `wsec.json`; the board keeps its pins until they're confirmed). Shows every change, old and new, and the controller's presets it would replace, and asks first: `npm run push -- 192.168.1.50` (`--yes` to skip asking) | After changing the layout, the presets or the controller settings, and checking them in the page |
 | `test` | Runs every test in `tests/` with Node's test runner (listed below) | After every change; pull requests must pass it |
 | `fetch-wled` | Downloads the WLED source files the engine port follows into `tools/wled-src/` (not committed). Takes a tag: `npm run fetch-wled -- v16.0.1` (the default). Needs `curl` and a connection | Before checking the port against WLED, or moving to a newer WLED |
 | `extract-data` | Reads palettes, effect names and default palettes from the fetched WLED sources. `-- --check` compares them with `src/wled-data.js`; `-- --write` replaces that file (then run `build`); no argument prints them | After `fetch-wled`, to confirm `src/wled-data.js` matches WLED or to update it |
@@ -104,7 +104,7 @@ npm test
 
 ## Files for the controller
 
-`npm run build` (or `npm run gen`) writes `wled-files/ledmap.json` and `ledmap1.json`, the same
+`npm run build` (or `npm run gen`) writes `wled-files/ledmap.json` and `ledmap1.json` to `ledmap3.json`, the same
 files the LedMap tab shows, and `cfg-led.json`, the LED settings they rely on (outputs, pins, LED type, colour
 order, the per-output limiter, the boot preset once chosen) as WLED's `cfg.json` holds them, from
 `src/sculpture.json`'s `controller` section. Upload the ledmaps through WLED's `/edit` page; enter the LED

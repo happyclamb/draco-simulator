@@ -2,6 +2,8 @@
 // Writes the files the WLED controller needs, from the same code the page uses:
 //   wled-files/ledmap.json      Body order (ledmap 0)
 //   wled-files/ledmap1.json     Spiral (ledmap 1)
+//   wled-files/ledmap2.json     Spine (ledmap 2)
+//   wled-files/ledmap3.json     Hubs by height (ledmap 3)
 //   wled-files/cfg-led.json     the LED settings in cfg.json the files rely on (outputs, limiter, boot preset)
 //
 //   node tools/gen-controller-files.js           write them (npm run gen; npm run build also runs this)
@@ -24,7 +26,7 @@ function loadModelCode(config = readConfig()) {
   const THREE = require('three');
   const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
   return new Function('THREE', 'SCULPTURE', read('core.js') + read('ledmaps.js') + read('controller-files.js') +
-    '\nreturn { layout, buildModel, makeBodyMap, makeSpiralMap, ledmapJson, cfgLedJson };')(THREE, config);
+    '\nreturn { layout, buildModel, makeBodyMap, makeSpiralMap, makeSpineMap, makeHubHeightMap, ledmapJson, cfgLedJson };')(THREE, config);
 }
 
 // the sculpture model, built once: LED positions and wiring (no materials needed)
@@ -45,6 +47,8 @@ function generate() {
   return {
     'ledmap.json': c.ledmapJson(body, 'Body order'),
     'ledmap1.json': c.ledmapJson(spiral, 'Spiral'),
+    'ledmap2.json': c.ledmapJson(c.makeSpineMap(M), 'Spine'),
+    'ledmap3.json': c.ledmapJson(c.makeHubHeightMap(M), 'Hubs by height'),
     'cfg-led.json': c.cfgLedJson(M.outputs, ledSettings(), readConfig().controller)
   };
 }

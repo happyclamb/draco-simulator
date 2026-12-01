@@ -52,6 +52,6 @@
     "gpioConfirmed": false,
     "ledType": "WS281x",
     "colourOrder": "GRB",
-    "bootPreset": 8
+    "bootPreset": 3
   }
 }

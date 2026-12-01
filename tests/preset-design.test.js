@@ -134,7 +134,7 @@ test('newPreset and nextFreeSlot', () => {
   assert.strictEqual(p.seg.length, 32);
   assert.deepStrictEqual(p.seg[31], { id: 31, stop: 0 });
   assert.deepStrictEqual([p.n, p.on, p.bri, p.ledmap], ['Mine', true, 128, 0]);
-  assert.strictEqual(D.nextFreeSlot(S), 9);
+  assert.strictEqual(D.nextFreeSlot(S), 11, 'after the samples: 1–8, and 9–10 the map samples');
   assert.strictEqual(D.nextFreeSlot({ 0: {}, 1: {}, 3: {} }), 2);
   const all = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [i + 1, { n: 'x' }]));
   assert.strictEqual(D.nextFreeSlot(all), null);
@@ -142,31 +142,31 @@ test('newPreset and nextFreeSlot', () => {
 
 test('saveInto replaces in place; saveAsNew joins the Tour', () => {
   const doc = samples(), np = D.newPreset('Mine', bodyParts);
-  const into = D.saveInto(doc, 3, np);
-  assert.strictEqual(into[3].n, 'Mine');
-  assert.strictEqual(doc[3].n, 'Drifting sections');
-  const r = D.saveAsNew(doc, np, 8);
-  assert.deepStrictEqual([r.slot, r.joinedTour], [9, true]);
-  assert.deepStrictEqual(r.doc[8].playlist.ps, [4, 5, 6, 7, 3, 9]);
-  assert.deepStrictEqual(r.doc[8].playlist.dur, [1200, 1200, 1200, 1200, 1200, 1200]);
-  assert.strictEqual(r.doc[8].playlist.transition, 7);
-  assert.strictEqual(r.doc[9].n, 'Mine');
+  const into = D.saveInto(doc, 8, np);
+  assert.strictEqual(into[8].n, 'Mine');
+  assert.strictEqual(doc[8].n, 'Drifting sections');
+  const r = D.saveAsNew(doc, np, 3);
+  assert.deepStrictEqual([r.slot, r.joinedTour], [11, true]);
+  assert.deepStrictEqual(r.doc[3].playlist.ps, [4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepStrictEqual(r.doc[3].playlist.dur, Array(8).fill(1200));
+  assert.strictEqual(r.doc[3].playlist.transition, 7);
+  assert.strictEqual(r.doc[11].n, 'Mine');
   assert.deepStrictEqual(doc, samples(), 'argument untouched');
   const nt = D.saveAsNew(doc, np, 4);
-  assert.deepStrictEqual([nt.slot, nt.joinedTour], [9, false]);
-  assert.deepStrictEqual(nt.doc[8], doc[8]);
+  assert.deepStrictEqual([nt.slot, nt.joinedTour], [11, false]);
+  assert.deepStrictEqual(nt.doc[3], doc[3]);
   assert.strictEqual(D.saveAsNew(doc, np, null).joinedTour, false);
   // a numeric dur (one duration for every entry) is left alone
-  const d2 = clone(doc); d2[8].playlist.dur = 50;
-  assert.strictEqual(D.saveAsNew(d2, np, 8).doc[8].playlist.dur, 50);
+  const d2 = clone(doc); d2[3].playlist.dur = 50;
+  assert.strictEqual(D.saveAsNew(d2, np, 3).doc[3].playlist.dur, 50);
 });
 
 test('saveAsNew pads a short dur, stores a copy; segmentView tolerates junk entries', () => {
   const doc = samples(), np = D.newPreset('Mine', bodyParts);
-  doc[8].playlist.dur = [100, 200];
-  const r = D.saveAsNew(doc, np, 8);
-  assert.deepStrictEqual(r.doc[8].playlist.dur, [100, 200, 200, 200, 200, 200]);
-  assert.strictEqual(r.doc[8].playlist.dur.length, r.doc[8].playlist.ps.length);
+  doc[3].playlist.dur = [100, 200];
+  const r = D.saveAsNew(doc, np, 3);
+  assert.deepStrictEqual(r.doc[3].playlist.dur, [100, 200, 200, 200, 200, 200, 200, 200]);
+  assert.strictEqual(r.doc[3].playlist.dur.length, r.doc[3].playlist.ps.length);
   assert.notStrictEqual(r.doc[r.slot], np);
   assert.deepStrictEqual(r.doc[r.slot], np);
   assert.notStrictEqual(D.saveInto({}, 3, np)[3], np);
@@ -176,7 +176,7 @@ test('saveAsNew pads a short dur, stores a copy; segmentView tolerates junk entr
 
 test('saveAsNew with every slot taken: an error, the doc unchanged', () => {
   const all = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [i + 1, { n: 'x' }]));
-  const before = clone(all), r = D.saveAsNew(all, D.newPreset('Mine', bodyParts), 8);
+  const before = clone(all), r = D.saveAsNew(all, D.newPreset('Mine', bodyParts), 3);
   assert.ok(typeof r.error === 'string' && r.error);
   assert.deepStrictEqual(all, before);
 });

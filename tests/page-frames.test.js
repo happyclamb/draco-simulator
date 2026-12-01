@@ -22,7 +22,10 @@ const CASES = [
   { preset: 'Fire tubes, flame-tip hubs' },
   { preset: 'Aurora colourwaves' },
   { preset: 'Rainbow down the chain', mapOff: true },   // no ledmap.json installed: wiring order
-  { preset: 'Spiral', spiralLeg: 4 }                    // a different spiral map
+  { preset: 'Spiral', spiralLeg: 4 },                   // a different spiral map
+  { preset: 'Spine flow' },                             // ledmap 2: Spine
+  { preset: 'Rising hubs' },                            // ledmap 3: Hubs by height
+  { preset: 'Rising hubs', mapOff: true }               // its map is on the controller whatever ledmap.json is
 ];
 const label = c => c.preset + (c.mapOff ? ', no ledmap.json' : '') + (c.spiralLeg ? `, ${c.spiralLeg} rings per strip` : '');
 

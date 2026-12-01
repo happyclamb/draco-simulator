@@ -132,14 +132,37 @@ test('a retired sample in its old slot is replaced by the sample that took over 
 
 test('a saved copy of an earlier Tour gets the current one; an edited Tour is kept', () => {
   const old = { ps: [3, 4, 5, 6, 7], dur: [150, 120, 150, 120, 150], transition: 7, repeat: 0, end: 0 };   // before 2 min each
-  let doc = samples(); doc['8'].playlist = old;
-  assert.deepStrictEqual(stored(pageWith(doc))['8'], samples()['8'], 'the earlier built-in Tour is refreshed on load');
-  doc = samples(); doc['8'].playlist = Object.assign({}, old, { dur: [1200, 1200, 1200, 1200, 1200] });   // before it started at 4
-  assert.deepStrictEqual(stored(pageWith(doc))['8'], samples()['8'], 'and so is the next one');
-  doc = samples(); doc['8'].playlist = Object.assign({}, old, { dur: [600, 600, 600, 600, 600] });   // the owner's own timing
-  assert.deepStrictEqual(stored(pageWith(doc))['8'].playlist.dur, [600, 600, 600, 600, 600], 'an edited Tour is the owner\'s');
-  doc = samples(); doc['9'] = { n: 'My tour', playlist: old };
-  assert.deepStrictEqual(stored(pageWith(doc))['9'].playlist, old, 'a playlist with another name is never touched');
-  assert.deepStrictEqual(samples()['8'].playlist.dur, [1200, 1200, 1200, 1200, 1200], 'the Tour: 2 minutes per preset');
-  assert.deepStrictEqual(samples()['8'].playlist.ps, [4, 5, 6, 7, 3], 'starting at Rainbow down the chain');
+  // presets saved before the Tour moved to slot 3: Drifting sections in 3, the Tour in 8; before the map samples, no 9 or 10
+  const oldLayout = (playlist, mapSamples) => {
+    const d = samples();
+    d['3'] = d['8']; d['8'] = { n: 'Tour', playlist };
+    if (!mapSamples) { delete d['9']; delete d['10']; }
+    return d;
+  };
+  for (const [playlist, mapSamples, what] of [
+    [old, false, 'the first built-in Tour'],
+    [Object.assign({}, old, { dur: [1200, 1200, 1200, 1200, 1200] }), false, 'the next one'],
+    [{ ps: [4, 5, 6, 7, 3], dur: [1200, 1200, 1200, 1200, 1200], transition: 7, repeat: 0, end: 0 }, false, 'the one that started at 4'],
+    [{ ps: [4, 5, 6, 7, 3, 9, 10], dur: Array(7).fill(1200), transition: 7, repeat: 0, end: 0 }, true, 'the one with the map samples, still in slot 8']
+  ]) {
+    // the Tour moves to 3 and Drifting sections to 8, the Tour is the current one, and the map samples it lists are added
+    assert.deepStrictEqual(stored(pageWith(oldLayout(playlist, mapSamples))), samples(), what);
+  }
+  // already in slot 3, an older version is refreshed in place
+  let doc = samples(); doc['3'].playlist = old;
+  assert.deepStrictEqual(stored(pageWith(doc))['3'], samples()['3'], 'an old Tour in slot 3');
+  // the owner's own timing: an edited Tour stays where it is, and so does Drifting sections
+  doc = oldLayout(Object.assign({}, old, { dur: [600, 600, 600, 600, 600] }), true);
+  const got = stored(pageWith(doc));
+  assert.deepStrictEqual(got['8'].playlist.dur, [600, 600, 600, 600, 600], 'an edited Tour is the owner\'s');
+  assert.strictEqual(got['3'].n, 'Drifting sections');
+  // slot 3 holding a preset of the owner's: the old Tour isn't moved, and isn't refreshed into one that lists itself
+  doc = oldLayout(old, true); doc['3'] = { n: 'Mine', ledmap: 0, seg: [{ id: 0, n: 'Sculpture', start: 0, stop: 10 }] };
+  const kept = stored(pageWith(doc));
+  assert.strictEqual(kept['3'].n, 'Mine');
+  assert.ok(!kept['8'].playlist.ps.includes(8), 'the Tour in 8 never lists itself');
+  doc = samples(); doc['11'] = { n: 'My tour', playlist: old };
+  assert.deepStrictEqual(stored(pageWith(doc))['11'].playlist, old, 'a playlist with another name is never touched');
+  assert.deepStrictEqual(samples()['3'].playlist.dur, Array(7).fill(1200), 'the Tour: 2 minutes per preset');
+  assert.deepStrictEqual(samples()['3'].playlist.ps, [4, 5, 6, 7, 8, 9, 10], 'starting at Rainbow down the chain, ending on the map samples');
 });
