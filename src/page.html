@@ -186,7 +186,7 @@ textarea.tall{height:240px}
 </head>
 <body>
 <div id="stage" aria-label="3D preview of the sculpture"></div>
-<div id="hint">Drag to orbit, scroll or pinch to zoom, right-drag or two-finger drag to pan</div>
+<div id="hint">Drag to orbit, scroll or pinch to zoom, right-drag, Shift-drag or two-finger drag to move the model (e.g. out from behind this panel)</div>
 
 <aside id="panel" aria-label="Preview controls">
   <div class="head">
@@ -340,7 +340,7 @@ textarea.tall{height:240px}
 
     <section class="pane" data-pane="view" hidden>
       <div class="group">
-        <div class="btns"><button class="btn" id="resetView" title="Reset camera (or double-click the model)">Reset</button></div>
+        <div class="btns"><button class="btn" id="resetView" data-tip="Puts the camera back to the starting view, the model in the middle of the window (double-clicking the model does the same). To move the view yourself: drag to orbit round the model, scroll or pinch to zoom, and right-drag, Shift-drag or two-finger drag to slide the model across the window, for example out from behind this panel.">Reset</button></div>
         <div class="row"><label data-tip="Night shows the sculpture in the dark, as people will see it. Day adds daylight so you can see its shape and the bare canvas.">Lighting</label><div class="seg" id="dayNight"><button aria-pressed="true" data-v="night">Night</button><button aria-pressed="false" data-v="day">Day</button></div><span></span></div>
         <div class="row"><label for="simSpeed" data-tip="Speeds up or slows down the whole preview, from ¼× to 4×. Your presets don’t change. To change a preset’s own speed, use the Speed slider on the Presets tab.">Playback</label><input type="range" id="simSpeed" min="0.25" max="4" step="0.05" value="1"><output for="simSpeed"></output></div>
         <div class="row"><label for="glow" data-tip="How much bright light blooms into the dark around it, the way it does to the eye or on camera at night. Lower it to pick out individual LEDs.">Glow</label><input type="range" id="glow" min="0" max="2" step="0.05" value="0.5"><output for="glow"></output></div>
