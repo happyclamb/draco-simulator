@@ -77,12 +77,17 @@ test('flame-tip hubs copy the colour at their marker LED', () => {
 
 test('presets saved with old numbering are fixed on load', () => {
   const stale = { '0': {}, '1': { n: 'Section colours', on: true, seg: [{ id: 0, n: 'Head', start: 0, stop: 231, fx: 0 }, { id: 1, n: 'Hub 1', start: 231, stop: 333, fx: 0 }] },
-    '9': { n: 'Mine', on: true, seg: [{ id: 0, n: 'Body 2', start: 774, stop: 1095, fx: 9 }] } };
+    '9': { n: 'Mine', on: true, seg: [{ id: 0, n: 'Body 2', start: 774, stop: 1095, fx: 9 }] },
+    // a grouping that isn't a whole multiple of the part's is repaired; a whole multiple (rings two at a time) is kept
+    '10': { n: 'Grouped', on: true, ledmap: 0, seg: [{ id: 0, n: 'Body 2', start: 774, stop: 1095, grp: 4, fx: 9 }, { id: 1, n: 'Tail', start: 1095, stop: 1500, grp: 2 * STRIPS, fx: 9 },
+      { id: 2, n: 'Hub 1', start: 1500, stop: 1590, grp: 5, fx: 9 }] } };   // less than its length on a grp-1 part: reset to 1
   const p = loadPage({ storage: { 'sculpture-preview-presets-v1': JSON.stringify(stale) } });
-  assert.match(p.$('psStatus').textContent, /Updated 2 presets/);
+  assert.match(p.$('psStatus').textContent, /Updated 3 presets/);
   const doc = JSON.parse(p.$('psText').value);
   const b2 = out('Body 2 tube');   // Body order lists the tubes first, as wired, so the block matches the output
   assert.deepStrictEqual([doc['9'].seg[0].start, doc['9'].seg[0].stop, doc['9'].seg[0].grp, doc['9'].ledmap], [b2.start, b2.start + b2.len, STRIPS, 0]);
+  assert.deepStrictEqual(doc['10'].seg.map(e => e.grp), [STRIPS, 2 * STRIPS, 1]);
+  assert.deepStrictEqual([doc['10'].seg[0].start, doc['10'].seg[0].stop], [b2.start, b2.start + b2.len]);
 });
 
 test('brightness and speed sliders drive the engine and the Segments now table', () => {
@@ -127,11 +132,11 @@ test('every Layout tab label explains itself on hover', () => {
   assert.ok(labels.length >= 10, `found the labels (${labels.length})`);
   for (const el of labels) assert.ok((el.dataset.tip || '').length > 30, `"${el.textContent.trim()}" has a hover description`);
   const el = labels.find(l => l.textContent.trim() === 'Strip radius');
-  el.dispatchEvent(new p.w.Event('mouseenter'));
+  el.dispatchEvent(new p.w.MouseEvent('mouseover', { bubbles: true }));
   const tip = p.$('tip');
   assert.strictEqual(tip.hidden, false);
   assert.match(tip.textContent, /from the centre of each tube/);
-  el.dispatchEvent(new p.w.Event('mouseleave'));
+  p.$('stage').dispatchEvent(new p.w.MouseEvent('mouseover', { bubbles: true }));   // the pointer moves off it
   assert.strictEqual(tip.hidden, true);
 });
 

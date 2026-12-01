@@ -8,7 +8,7 @@ Items that can be done now come first, in the order to do them. Work that's wait
 is under **Blocked** at the end, grouped by what it's waiting for. Finished items move to `Implemented.md`, keeping
 their numbers.
 
-## 1–16. Done — see `Implemented.md`
+## 1–16, 18. Done — see `Implemented.md`
 
 1. Make engine output reproducible
 2. Talk to the engine only through WLED's JSON API
@@ -26,6 +26,7 @@ their numbers.
 14. LED settings as data, and the fragment push will send
 15. Presets in the repo
 16. Push and pull files to and from the controller
+18. Preset designer (Design / Config toggle; edit or add single looks on the live model)
 
 ## 17. If wanted: push and pull from the page, and pulled presets into the repo
 
@@ -44,9 +45,6 @@ Optional extras to item 16; nothing waits on them.
 
 The controller hasn't been bought yet (2026-11-29).
 
-
-- [ ] `npm run pull -- <address>`: the controller's files into `controller/`, checked against the repo (or by hand
-      from its `/edit` page, see `controller/README.md`)
 - [ ] Try `npm run push` and `npm run pull` (item 16) on the Octa: a pull first, then a push, then a pull that
       matches; record the result in CLAUDE.md and take them off its never-tested list
 - [ ] Paste the real `controller/presets.json` into the page and check item 8's handling: WLED-made presets intact,

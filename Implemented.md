@@ -829,6 +829,74 @@ a ledmap upload reloads nothing, but setting the outputs does (item 14), so push
 - Trying them on the Octa (Blocked, "Waiting for the controller"), then taking them off CLAUDE.md's never-tested list.
 - Item 17: push and pull from the page; pull's presets straight into `presets/presets.json`.
 
+## 18. Preset designer (2026-11-30)
+
+A Design mode for building one look at a time by eye on the live model, and saving it as a preset. Spec:
+`docs/superpowers/specs/2026-11-30-preset-designer-design.md`. The header's button toggles Design / Config; Design swaps
+the tabs for the designer.
+
+**Done**
+- [x] Data: `extract-wled-data.py` also emits `WFX_DATA` (each effect's metadata string from `FX.cpp`, checked with
+      `--check` like the palettes). `info()` gained `fxdata` and `palx` (palette gradient stops, as WLED's `/json/palx`).
+      `src/fx-meta.js` (`fxMeta`, `fxDefaults`) turns a metadata string into the controls an effect uses, with WLED's labels
+      and defaults; `src/fx-descriptions.js` holds the project's own one-line descriptions
+- [x] `src/preset-design.js`, pure preset editing: kept segments (anything the designer can't show is kept as is), `setPart`,
+      `setEffect`, `setColour`, `addSegment`/`canAddSegment`, `removeSegment` in place, `switchMap`, `newPreset`,
+      `nextFreeSlot`, `saveInto`, `saveAsNew`. Segments are only ever the named parts, so `fixNumbering` can repair them
+- [x] `src/app/design.js` (the `#modeBtn` Design / Config toggle, state, picker, storage, saving) and `src/app/design-ui.js` (the pane's controls):
+      effect list limited to the ported effects (46: all 47 but Copy Segment) with descriptions, palettes with swatches, only the controls an effect
+      uses under WLED's labels, colour slots where used. Save writes the slot back; Save as new takes the next free slot
+      and appends it to the Tour. The draft is stored under `sculpture-preview-design-v1` (`{ draft, slot, base, needsPart }`),
+      survives a reload and keeps playing in Config mode
+- [x] Reset view moved to the View tab's "Reset" button; double-clicking the model resets the camera too
+- [x] Owner's requests after the first review: Save, Save as new and Discard changes sit at the top of the designer; the
+      picker is labelled "Preset" (first option "New preset", also the default name); the Segments heading explains on hover
+      why segments can't be reordered (their order is WLED's numbering: later segments draw on top, and Copy Segment finds
+      its source by number)
+- [x] Hover help on every label, button and segment row in the designer, including the sliders and options built for each
+      effect (which WLED control each is; the effect's description says what it changes). `ui.js`'s tooltips are now one
+      delegated handler, so controls built after startup get theirs too
+- [x] `fixNumbering` keeps a deliberate grouping on presets that aren't samples (samples still take their own numbering): a
+      `grp` that covered its whole segment becomes the part's new length (a hub flaring as one ring stays whole when its LED
+      count changes), and a whole multiple of the part's `grp` is kept (the Tail's rings two at a time). Any other `grp` is
+      reset to the part's, as before. The designer's open draft follows the same rule after a layout change
+- [x] How a look reaches the controller: Save in the designer, then Downloads, `presets.json` into `presets/`, then `npm run push`
+      (README)
+
+**How it was checked**
+- `tests/preset-design.test.js` (the pure editing) and `tests/design.test.js` (the designer in jsdom: picker, controls per
+  effect, map switching, draft across reloads, Save, Save as new, the Tour). `tests/types.test.js` covers the three new modules.
+  Each task's reviewer ran it; mutations were applied and caught as in the other items.
+- `python3 tools/extract-wled-data.py --check` matches WLED; `tests/engine-api.test.js` still holds (the app reads WLED's
+  data only through `info()`).
+
+**Lessons learned**
+- Descriptions first written from effect names alone were wrong for 11 effects (Twinkle, Heartbeat, Plasma, Flow, Scanner,
+  Rainbow, Loading, Sparkle+, Chase 2, Meteor, Sweep) until each was checked against the engine's code. Check against the code.
+- WLED's third custom-colour slider (`c3`) runs 0 to 31, not 0 to 255; the first version used 255.
+- `tests/engine-api.test.js` forbids `WPAL_`/`WFX_` outside the engine, so palette swatches had to come through a new
+  `info().palx` instead of reading the palette tables. The interface grew; the app didn't reach around it.
+- A reload in the middle of a map switch must keep the "needs a part" flags (`needsPart`), or ranges from the other map
+  become saveable. They are stored with the draft.
+- The picker must ask before dropping unsaved work; the first version dropped it silently.
+- A renamed copy of a sample lost its hand-tuned grouping (the Tail's doubled rings, the hubs lit as one) on the next load:
+  the renumbering reset every `grp` to the part's. Keeping a deliberate grouping has to be a rule in `fixNumbering`, and it
+  has to follow the part's new length, not freeze the old number, or it breaks when real LED counts land.
+- Tooltips bound once at startup miss controls built later (the designer rebuilds its sliders per effect); one delegated
+  handler covers both.
+
+**Left open** (user-visible minors, deferred in review)
+- Some effect descriptions are loose: Running Dual (the second colour in colour 3 only without a palette), Plasma ("Phase"),
+  Gradient (fading into the background only by default), Sine ("Scale" is ambiguous; higher means more waves)
+- Save as new leaves a playlist's `transition` array as it was, and a `dur` longer than `ps` misaligns
+- A colour slot given as an 8-digit hex loses its white when the colour picker sets it
+- Editing the JSON box while a draft is playing restarts the draft
+- A double-tap on a touch screen resets the camera
+- If the strips per tube change, a kept multiple of the part's grouping means a different number of rings
+- The Design/Config button relabels and also sets `aria-pressed`, which is confusing to screen readers; `#collapse`'s
+  `aria-controls` leaves out the designer pane; clicking an editable row doesn't clear a Wiring highlight
+- Not tried on the real controller (nothing is: see CLAUDE.md)
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

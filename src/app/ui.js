@@ -39,22 +39,27 @@
     $('collapse').setAttribute('aria-expanded', String(!c));
   };
   $('resetView').onclick = resetView;
+  $('stage').addEventListener('dblclick', resetView);
 
   // hover descriptions for controls marked with data-tip
   const tip = document.createElement('div');
   tip.id = 'tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
   document.body.appendChild(tip);
-  document.querySelectorAll('[data-tip]').forEach(el => {
-    el.addEventListener('mouseenter', () => {
-      tip.textContent = el.dataset.tip; tip.hidden = false;
-      const r = el.getBoundingClientRect();
-      let top = r.bottom + 6;
-      if (top + tip.offsetHeight > window.innerHeight - 8) top = r.top - tip.offsetHeight - 6;
-      tip.style.left = Math.max(8, Math.min(r.left, window.innerWidth - tip.offsetWidth - 8)) + 'px';
-      tip.style.top = Math.max(8, top) + 'px';
-    });
-    el.addEventListener('mouseleave', () => { tip.hidden = true; });
+  // delegated, so controls built later (the designer's sliders and segment rows) get their descriptions too
+  let tipFor = null;
+  document.addEventListener('mouseover', e => {
+    const el = e.target instanceof Element ? e.target.closest('[data-tip]') : null;
+    if (el === tipFor) return;
+    tipFor = el;
+    if (!el || !el.dataset.tip) { tip.hidden = true; return; }
+    tip.textContent = el.dataset.tip; tip.hidden = false;
+    const r = el.getBoundingClientRect();
+    let top = r.bottom + 6;
+    if (top + tip.offsetHeight > window.innerHeight - 8) top = r.top - tip.offsetHeight - 6;
+    tip.style.left = Math.max(8, Math.min(r.left, window.innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
   });
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget) { tipFor = null; tip.hidden = true; } });
 
   // ---- Layout tab values: src/sculpture.json (layout is core.js's copy of it), or the layout saved in this browser ----
   // the Layout tab's edits; never the presets key. v3: hub radii always set (v2 allowed empty; v1 was in metres)

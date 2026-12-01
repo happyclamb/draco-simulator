@@ -1,14 +1,14 @@
   /* ---- bring presets up to date with the current wiring and ledmap ---- */
-  function currentParts() {
-    const parts = {}, groups = sectionGroups();
+  function currentParts(mapInstalled = mapOn()) {
+    const parts = {}, groups = sectionGroups(mapInstalled);
     groups.forEach(g => { parts[g.n] = { start: g.start, stop: g.stop, grp: g.grp || 1 }; });
-    if (!mapOn()) M.segments.forEach(sg => { parts[sg.name] = { start: sg.start, stop: sg.stop, grp: 1, rev: !!sg.rev }; });
+    if (!mapInstalled) M.segments.forEach(sg => { parts[sg.name] = { start: sg.start, stop: sg.stop, grp: 1, rev: !!sg.rev }; });
     const tubes = groups.filter(g => !g.hub), hubs = groups.filter(g => g.hub);
-    if (tubes.length) parts['All tubes'] = { start: Math.min(...tubes.map(g => g.start)), stop: Math.max(...tubes.map(g => g.stop)), grp: mapOn() ? Math.min(...tubes.map(g => g.grp || 1)) : 1 };
+    if (tubes.length) parts['All tubes'] = { start: Math.min(...tubes.map(g => g.start)), stop: Math.max(...tubes.map(g => g.stop)), grp: mapInstalled ? Math.min(...tubes.map(g => g.grp || 1)) : 1 };
     if (hubs.length) parts['All hubs'] = { start: Math.min(...hubs.map(g => g.start)), stop: Math.max(...hubs.map(g => g.stop)), grp: 1 };
     parts['Sculpture'] = { start: 0, stop: M.leds.n, grp: 1 };
     spiralMap().blocks.filter(b => b.kind !== 'hub').forEach(b => { parts[b.name] = { start: b.start, stop: b.stop, grp: 1 }; });
-    flameTips().forEach(t => { parts[t.n] = { start: t.start, stop: t.stop, grp: 1 }; });
+    flameTips(mapInstalled).forEach(t => { parts[t.n] = { start: t.start, stop: t.stop, grp: 1 }; });
     return parts;
   }
   // returns { changed: number of presets updated, stuck: ["Preset name: reason"], kept: [names of edited samples] }
@@ -45,10 +45,17 @@
       }
       let did = mapRestored; const unknown = [];
       presetSegs(p).forEach(e => {
-        const k = e.n && ((own && own[e.n]) || parts[e.n]);
+        const fromSample = !!(own && own[e.n]), k = e.n && (fromSample ? own[e.n] : parts[e.n]);
         if (!k) { if (e.n) unknown.push(e.n); return; }
-        if (e.start !== k.start || e.stop !== k.stop || (e.grp || 1) !== k.grp || (k.rev !== undefined && !!e.rev !== k.rev)) {
-          e.start = k.start; e.stop = k.stop; e.grp = k.grp; if (k.rev !== undefined) e.rev = k.rev; did = true;
+        // the generic repair keeps two kinds of grouping the designer leaves alone ("Also kept: grouping N"):
+        // a grouping that covered its whole segment (a flame-tip hub lit as one) becomes the part's new length, so it
+        // stays whole when LED counts change; a whole multiple of the part's grouping (a tube's rings two at a time)
+        // is kept. Any other grouping is the part's. A sample's segment takes the sample's numbering as it is.
+        const len = (e.stop | 0) - (e.start | 0), whole = len > 1 && Number.isInteger(e.grp) && e.grp >= len;
+        const grp = fromSample ? k.grp : whole ? Math.max(1, k.stop - k.start) :
+          k.grp > 1 && Number.isInteger(e.grp) && e.grp > k.grp && e.grp % k.grp === 0 ? e.grp : k.grp;
+        if (e.start !== k.start || e.stop !== k.stop || (e.grp || 1) !== grp || (k.rev !== undefined && !!e.rev !== k.rev)) {
+          e.start = k.start; e.stop = k.stop; e.grp = grp; if (k.rev !== undefined) e.rev = k.rev; did = true;
         }
       });
       // with more than one ledmap, every preset must say which one it uses (WLED otherwise keeps the last one loaded)
@@ -70,7 +77,7 @@
       try { localStorage.setItem(STORE_KEY, t); } catch (e) {}
       resetSim();
       loadText(t, true);
-      if (!presetList.find(x => x.id === activeId) && presetList.length) runPreset(defaultPreset().id);
+      if (!draftPlaying() && !presetList.find(x => x.id === activeId) && presetList.length) runPreset(defaultPreset().id);
     }
     const st = $('psStatus');
     if (res.changed || !auto || res.stuck.length || res.kept.length) {

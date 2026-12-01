@@ -28,7 +28,8 @@ function loadPage({ storage, seed, controller, repoPresets = '' } = {}) {
   class Dummy { constructor() { this.domElement = w.document.createElement('canvas'); } setPixelRatio() {} setSize() {} render() {} addPass() {} update() {} }
   THREE.WebGLRenderer = Dummy; THREE.EffectComposer = Dummy; THREE.RenderPass = Dummy;
   THREE.UnrealBloomPass = class extends Dummy { constructor() { super(); this.strength = 0; } };
-  THREE.OrbitControls = class extends Dummy { constructor() { super(); this.target = new T.Vector3(); } };
+  let controlsInst = null;
+  THREE.OrbitControls = class extends Dummy { constructor() { super(); this.target = new T.Vector3(); controlsInst = this; } };
   THREE.CanvasTexture = class {};
   let points = null; const meshes = [];
   THREE.Points = class extends T.Points { constructor(g, m) { super(g, m); points = this; } };
@@ -65,7 +66,7 @@ function loadPage({ storage, seed, controller, repoPresets = '' } = {}) {
   const canvasMeshes = () => meshes.filter(m => m.renderOrder === 2); // tube canvas (5) then hub canvas
   const avgColour = m => { const a = m.geometry.attributes.color.array; const s = [0, 0, 0]; for (let i = 0; i < a.length; i += 3) { s[0] += a[i]; s[1] += a[i + 1]; s[2] += a[i + 2]; } return s.map(v => v / (a.length / 3)); };
   frames(2);
-  return { w, doc: w.document, $, fire, frames, presetButtons, runPreset, ledColours, canvasMeshes, avgColour, meshes: () => meshes, lines: () => lines };
+  return { w, doc: w.document, $, fire, frames, presetButtons, runPreset, ledColours, canvasMeshes, avgColour, meshes: () => meshes, lines: () => lines, controls: () => controlsInst };
 }
 
 module.exports = { loadEngine, loadPage, SRC };

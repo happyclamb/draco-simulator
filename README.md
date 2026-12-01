@@ -15,7 +15,7 @@ WebGL must be enabled — in Chrome, check `chrome://gpu`.
 
 ## What's in it
 
-Tabs in order, the page opens on Presets. The **Downloads** button at the top gives the files for the controller:
+The page opens in Config mode, on the Presets tab. The header's **Design** button swaps the tabs for the preset designer (below); it reads **Config** while designing. The **Downloads** button at the top gives the files for the controller:
 `ledmap.json`, `ledmap1.json` and `presets.json`, one at a time or as one `.zip`, in a shaded box closed with × or Esc, and says whether the ledmaps match
 the repo's `wled-files/`.
 
@@ -26,7 +26,15 @@ the repo's `wled-files/`.
 | LedMap | `ledmap.json` (0: Body order) and `ledmap1.json` (1: Spiral) |
 | Presets | Starts from the repo's presets (`presets/presets.json`, the ones the controller runs), running the controller's boot preset (the Tour) as the board would, and offers a newer repo copy. New presets come in by pasting into the JSON box (`presets.json`, one preset, or an API command); "Revert" puts the box back to the repo's presets (asking first if that loses changes). Run presets and playlists, adjust speed (saved into the preset); brightness changes only what's lit, as in WLED, until "Save brightness to preset" writes it into the running preset (Power per preset uses each preset's saved brightness). Presets built for an older wiring or ledmap are renumbered automatically, on load and after a layout change |
 | Power | Current draw: amps now, peak this preset and at full white, per output and in total, checked against the Power-7's fuses and total, with each output's recommended max current and the limiter settings to enter in WLED. Brightness limiter (off, total, per output, or the recommended settings, as WLED's): dims the model and the figures as the controller would. Power per preset: every preset's peak and average over a seeded 30 s run |
-| View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own |
+| View | Night/day, playback speed, glow, canvas, bare LEDs, tubes/battens; Supports: poles and guy lines, each on its own; Reset puts the camera back (double-clicking the model does too) |
+
+### Design mode
+
+For making one look at a time by eye. Pick a single preset to edit, or start a new one; the model shows the draft live. Segments are the named parts (Head, Body 1…, Hubs, All tubes…), so a saved look is still repaired by the renumbering when real LED counts land. Effects come with a one-line description, palettes with a swatch, and each effect shows only the controls it really uses, under WLED's own labels (from its metadata), with colour slots only where it uses them. Only the ported effects are listed: 46 of the 47, as Copy Segment (which copies another segment) isn't offered. Playlists (the Tour) aren't edited here.
+
+- **Save** writes the look back into its slot (anything the designer can't show is kept as it was). **Save as new** uses the next free slot and adds it to the Tour. Both save into this browser's presets (the Presets tab's JSON box).
+- The draft survives a reload and keeps playing in Config mode; changing the picked preset with unsaved work asks first.
+- To get a look onto the controller: Save in the designer, then Downloads → `presets.json` into `presets/`, then `npm run push -- <address>`.
 
 ## Layout of the code
 
@@ -43,7 +51,8 @@ The source is in `src/`. `npm run build` inlines it into `dist/draco-simulator.h
    WLED-shaped interface (`applyState`, `getState`, `tick`, `render`, `setLedmap`, `info`…).
 6. **`ledmaps.js`, `preset-json.js`, `controller-files.js`, `sculpture-json.js`** — ledmap generators, presets.json,
    the controller files' text, and the config's text (pure functions).
-7. **`app/`** — three.js scene, UI, presets, export (sections of one function; the build joins them).
+7. **`fx-meta.js`, `fx-descriptions.js`, `preset-design.js`** — the designer's data and logic: which controls each effect uses (from WLED's metadata), the project's own effect descriptions, and pure preset editing.
+8. **`app/`** — three.js scene, UI, presets, the designer, export (sections of one function; the build joins them).
 
 ## Scripts
 
@@ -89,6 +98,8 @@ npm test
   repo copy offered, and `check-controller` compares the controller's presets with it.
 - `tests/push-pull.test.js` — `npm run push` and `pull` against a stand-in WLED server: what's sent, in what order, what's
   kept from the board, refusals (a locked controller, a refused upload, an unreachable address), and never `wsec.json`.
+- `tests/fx-meta.test.js` — WLED's per-effect metadata (`fxdata`) is read into the right controls, labels, colour slots and defaults.
+- `tests/preset-design.test.js`, `tests/design.test.js` — the designer's pure editing (parts, effect, colours, segments, saving) and the designer in the page (picker, controls, draft across reloads, Save, Save as new).
 - `tests/build.test.js` — `dist/draco-simulator.html` is what `src/` builds. `tests/types.test.js` — the engine and pure modules type-check.
 
 ## Files for the controller

@@ -2,6 +2,10 @@
   const STORE_KEY = 'sculpture-preview-presets-v1';
   let presetList = [], activeId = null, playlist = null, showingId = null, extraNotes = [];
   let presetsDoc = null, presetsSingle = false;
+  // the preset designer's look (design.js): null, or { draft, slot, base, playing, changed, prev }. Declared here because
+  // these functions read it: while the draft is playing, "Now running" says so and no preset runs over it unasked.
+  let design = null;
+  const draftPlaying = () => !!(design && design.playing);
 
   // the map files on the simulated controller: ledmap.json = Body order (if "ledmap.json installed" is ticked),
   // ledmap1.json = Spiral. The engine applies whichever one the running preset asked for.
@@ -11,8 +15,8 @@
   let mapAsked = 0;
   function resetSim() { sim.reset(); mapAsked = 0; }
 
-  function sectionGroups() {
-    if (mapOn()) return bodyMap().blocks.map(b => ({ n: b.name.replace(/ tube$/, ''), sec: b.sec, start: b.start, stop: b.stop, hub: b.kind === 'hub', grp: b.grp }));
+  function sectionGroups(mapInstalled = mapOn()) {
+    if (mapInstalled) return bodyMap().blocks.map(b => ({ n: b.name.replace(/ tube$/, ''), sec: b.sec, start: b.start, stop: b.stop, hub: b.kind === 'hub', grp: b.grp }));
     const out = []; let cur = null;
     M.segments.forEach(sg => {
       if (sg.kind === 'hub') { cur = null; out.push({ n: sg.name, start: sg.start, stop: sg.stop, hub: true }); }
@@ -23,8 +27,8 @@
   }
   // a one-LED spot 85% along each tube (head to tail), where Fire 2012's flames flicker (alight about half the time,
   // as tuned below); hub k follows tube k-1
-  function flameTips() {
-    const g = sectionGroups();
+  function flameTips(mapInstalled = mapOn()) {
+    const g = sectionGroups(mapInstalled);
     return g.filter(x => x.hub).map(x => {
       const hubNum = parseInt(x.n.replace('Hub ', ''), 10), tube = g.find(t => !t.hub && t.sec === hubNum - 1);
       if (!tube) return null;
@@ -135,6 +139,8 @@
     const pls = presetList.filter(x => x.p.playlist).length;
     st.textContent = presetList.length ? `${presetList.length} preset${presetList.length === 1 ? '' : 's'} loaded${pls ? `, ${pls} of them playlist${pls === 1 ? '' : 's'}` : ''}. Tap one to run it.` : 'Paste presets to run them on the model.';
     renderPresetButtons(); syncBriSave(); renderDownloads();
+    if (design) designPresetsChanged();
+    if (draftPlaying()) return;   // the draft goes on playing; a preset takes over only when one is run
     const still = presetList.find(x => x.id === activeId);
     if (keepActive && still) runPreset(still.id);
     else if (presetList.length) {
@@ -155,7 +161,7 @@
     presetList.forEach(x => {
       const b = document.createElement('button');
       b.className = 'preset'; b.type = 'button';
-      b.setAttribute('aria-pressed', String(x.id === activeId));
+      b.setAttribute('aria-pressed', String(!draftPlaying() && x.id === activeId));
       b.textContent = x.n;
       const sm = document.createElement('small');
       // the boot preset (sculpture.json's controller.bootPreset) runs at power-on
@@ -182,7 +188,7 @@
     resetPowerPeak();   // the Power tab's peak is per preset
     const item = presetList.find(x => x.id === id || String(x.id) === String(id));
     if (!item) return;
-    if (!fromPlaylist) { playlist = null; extraNotes = []; }
+    if (!fromPlaylist) { playlist = null; extraNotes = []; if (design) design.playing = false; }
     if (item.p.playlist) {
       if (fromPlaylist) return;
       activeId = item.id;
@@ -198,6 +204,7 @@
     showBri(); syncSpeed(); syncBriSave(); renderPresetButtons(); renderNow();
   }
   function rerunActive() {
+    if (draftPlaying()) { playDraft(true); return; }
     if (activeId === null) return;
     resetSim();
     if (playlist) { const cur = playlist.ps[playlist.idx]; if (cur !== undefined) runPreset(cur, true); }
@@ -247,8 +254,8 @@
     sub.textContent = (sub.textContent ? sub.textContent + '. ' : '') + `Ledmap ${k}: ${mapName}`;
   }
   function renderNow() {
-    const item = presetList.find(x => String(x.id) === String(showingId));
-    $('nowName').textContent = item ? item.n : (playlist ? playlist.name : 'Nothing running');
+    const item = draftPlaying() ? null : presetList.find(x => String(x.id) === String(showingId));
+    $('nowName').textContent = draftPlaying() ? 'Design (unsaved)' : item ? item.n : (playlist ? playlist.name : 'Nothing running');
     renderNowSub();
     const tb = document.querySelector('#nowTable tbody'); tb.innerHTML = '';
     const approx = new Set(), segs = sim.getState().seg;

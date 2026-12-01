@@ -84,7 +84,7 @@
     installMaps();
     renderConfig();
     // after a layout change the presets' segments follow the new numbering (as on every page load)
-    if (first) { resetView(); initPresets(); } else { applyFix(true); rerunActive(); }
+    if (first) { resetView(); initPresets(); } else { applyFix(true); if (design) designLayoutChanged(); rerunActive(); }
   }
 
   function resetView() {
