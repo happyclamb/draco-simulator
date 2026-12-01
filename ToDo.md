@@ -8,7 +8,7 @@ Items that can be done now come first, in the order to do them. Work that's wait
 is under **Blocked** at the end, grouped by what it's waiting for. Finished items move to `Implemented.md`, keeping
 their numbers.
 
-## 1–15. Done — see `Implemented.md`
+## 1–16. Done — see `Implemented.md`
 
 1. Make engine output reproducible
 2. Talk to the engine only through WLED's JSON API
@@ -25,36 +25,16 @@ their numbers.
 13. Power tab, after Presets
 14. LED settings as data, and the fragment push will send
 15. Presets in the repo
+16. Push and pull files to and from the controller
 
-## 16. Push and pull files to and from the controller
+## 17. If wanted: push and pull from the page, and pulled presets into the repo
 
-The repo is the source of truth for the Octa: `npm run push -- <address>` replaces the controller's three JSON files
-with the repo's, `wled-files/ledmap.json` and `ledmap1.json` (generated) and `presets/presets.json` (item 15, done), and
-sets the LED settings they rely on through `/json/cfg` with `wled-files/cfg-led.json` (item 14, done), leaving the network
-settings alone. Presets made in WLED's own UI are overwritten, so they have to come into the repo first.
-`npm run pull -- <address>` downloads `cfg.json`, `presets.json` and the ledmaps into `controller/` and runs
-`npm run check-controller`. Buildable now against a stand-in; trying them on the real Octa is under Blocked.
+Optional extras to item 16; nothing waits on them.
 
-- [ ] Read WLED's server code first (add `wled_server.cpp` to `npm run fetch-wled`): the upload endpoint `/edit`
-      uses, the file list and download URLs, and what WLED does after a ledmap upload (reload or reboot).
-      Setting the LED settings after the uploads reloads `ledmap.json` anyway (item 14's finding), so push can do
-      them in that order
-- [ ] Push shows what it will upload and set, and asks before sending; uploads only those three files and sets only
-      the LED settings, never `wsec.json` or the network settings
-- [ ] Before asking, push reads the controller's `presets.json` and lists the presets that differ from the repo's or
-      exist only on the controller (they'd be lost), so a change made in WLED can be pulled in first
-- [ ] Push builds what it sends from the board's current `cfg.json` (read first): each output's fields the repo
-      doesn't own are kept, and `wled-files/cfg-led.json`'s are laid over them (item 14: `ins` rebuilds every output,
-      so anything left out resets). While the `controller` section marks the GPIO unconfirmed, each output keeps the
-      board's own `pin` (an output sent without one is dropped), and push says so. The confirmation lists every
-      setting that changes, old and new
-- [ ] Pull never downloads `wsec.json`
-- [ ] Push uploads the same files as the Downloads menu (item 12), so the page and the script agree
-- [ ] Test both against a small stand-in WLED server started by the test (same endpoints, files in a temp folder),
-      including a refused upload and an unreachable address; prove each test by breaking the code it guards
-- [ ] Mark them in CLAUDE.md as untested against the real controller until they've been tried
-- [ ] Later, if wanted: push and pull buttons on the page, for a copy opened from disk (the published `https://` page
-      can't reach the controller), with a note saying so
+- [ ] Push and pull buttons on the page, for a copy opened from disk (the published `https://` page can't reach the
+      controller), with a note saying so; through the same client as the scripts (`tools/wled-client.js` is Node)
+- [ ] `npm run pull -- <address> --take-presets`: the controller's presets into `presets/presets.json`, for presets made
+      in WLED's own UI (today: paste them into the page and save the Downloads menu's `presets.json` there)
 
 ---
 
@@ -65,10 +45,10 @@ settings alone. Presets made in WLED's own UI are overwritten, so they have to c
 The controller hasn't been bought yet (2026-11-29).
 
 
-- [ ] Download `cfg.json`, `presets.json`, `ledmap.json` and `ledmap1.json` from the controller's `/edit` page into
-      `controller/` (see `controller/README.md`), or with `npm run pull` once item 16 is done, then run
-      `npm run check-controller`
-- [ ] Try `npm run push` and `npm run pull` (item 16) on the Octa; record the result in CLAUDE.md
+- [ ] `npm run pull -- <address>`: the controller's files into `controller/`, checked against the repo (or by hand
+      from its `/edit` page, see `controller/README.md`)
+- [ ] Try `npm run push` and `npm run pull` (item 16) on the Octa: a pull first, then a push, then a pull that
+      matches; record the result in CLAUDE.md and take them off its never-tested list
 - [ ] Paste the real `controller/presets.json` into the page and check item 8's handling: WLED-made presets intact,
       samples recognised or kept as edits, `"ledmap"` restored where WLED dropped it
 - [ ] Check the data GPIO on the board itself (QuinLED's v4 table, read 2026-11-30, gives 1–5, 12, 13, 14; see

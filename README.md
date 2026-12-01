@@ -54,6 +54,8 @@ Run each with `npm run <name>`; arguments for the script go after `--`. Node 26 
 | `build` | Checks `src/sculpture.json`, inlines `src/` into `dist/draco-simulator.html`, saves the config it accepted as `tools/last-build-config.json`, then does what `gen` does | After any change in `src/`. Commit `dist/` and `wled-files/` with it, or the build test fails |
 | `gen` | Writes only the controller files into `wled-files/`: `ledmap.json`, `ledmap1.json` and `cfg-led.json` | When you only need the controller files (`build` already does this) |
 | `check-controller` | Compares the files downloaded from the controller into `controller/` (`cfg.json`, including the brightness limiter settings, `presets.json`, the ledmaps) with what the repo generates, and lists every mismatch. Files that aren't there are skipped. Another folder: `npm run check-controller -- <dir>` | After downloading the controller's files (see `controller/README.md`) |
+| `pull` | Downloads the controller's `cfg.json`, `presets.json` and ledmaps into `controller/` (never `wsec.json`, WLED's passwords) and runs `check-controller` on them: `npm run pull -- 192.168.1.50` | To see what the controller has and how it differs from the repo |
+| `push` | Makes the controller match the repo: uploads `ledmap.json`, `ledmap1.json` and `presets/presets.json` (replacing every preset there), then sets the LED settings from `wled-files/cfg-led.json` through WLED's `/json/cfg`, laid over the board's own (never the network settings or `wsec.json`; the board keeps its pins until they're confirmed). Shows every change, old and new, and the controller's presets it would replace, and asks first: `npm run push -- 192.168.1.50` (`--yes` to skip asking) | After changing the layout, the presets or the controller settings, and checking them in the page |
 | `test` | Runs every test in `tests/` with Node's test runner (listed below) | After every change; pull requests must pass it |
 | `fetch-wled` | Downloads the WLED source files the engine port follows into `tools/wled-src/` (not committed). Takes a tag: `npm run fetch-wled -- v16.0.1` (the default). Needs `curl` and a connection | Before checking the port against WLED, or moving to a newer WLED |
 | `extract-data` | Reads palettes, effect names and default palettes from the fetched WLED sources. `-- --check` compares them with `src/wled-data.js`; `-- --write` replaces that file (then run `build`); no argument prints them | After `fetch-wled`, to confirm `src/wled-data.js` matches WLED or to update it |
@@ -85,6 +87,8 @@ npm test
   the Wiring tab's WLED settings, and the Presets tab's "New preset".
 - `tests/repo-presets.test.js` — `presets/presets.json` reaches the page, a browser's own presets are kept and a newer
   repo copy offered, and `check-controller` compares the controller's presets with it.
+- `tests/push-pull.test.js` — `npm run push` and `pull` against a stand-in WLED server: what's sent, in what order, what's
+  kept from the board, refusals (a locked controller, a refused upload, an unreachable address), and never `wsec.json`.
 - `tests/build.test.js` — `dist/draco-simulator.html` is what `src/` builds. `tests/types.test.js` — the engine and pure modules type-check.
 
 ## Files for the controller
@@ -95,7 +99,8 @@ order, the per-output limiter, the boot preset once chosen) as WLED's `cfg.json`
 `src/sculpture.json`'s `controller` section. Upload the ledmaps through WLED's `/edit` page; enter the LED
 settings in WLED's LED Preferences from the Wiring and Power tabs (never upload `cfg-led.json` as `cfg.json`: that would replace the network
 settings too). The presets the controller runs are `presets/presets.json` (see `presets/README.md`): the page
-starts from them, and the Downloads menu's `presets.json` saved over it is how changes get in. Copies of the
+starts from them, and the Downloads menu's `presets.json` saved over it is how changes get in. `npm run push -- <address>` sends all of it to the controller, and `npm run pull -- <address>` brings the
+controller's files back to check (both untested against the real controller so far). Copies of the
 controller's own files go in `controller/`; `npm run check-controller` compares them with what the repo generates (see
 `controller/README.md`).
 

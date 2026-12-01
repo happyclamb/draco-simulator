@@ -23,6 +23,25 @@ const DEFAULT_DIR = path.join(__dirname, '..', 'controller');
 const { samePreset } = new Function(fs.readFileSync(path.join(__dirname, '..', 'src', 'preset-json.js'), 'utf8') + '\nreturn { samePreset };')();
 const REPO_PRESETS_FILE = path.join(__dirname, '..', 'presets', 'presets.json');
 
+/**
+ * The controller's presets against the repo's, slot by slot: each that's only on the controller (a push would remove
+ * it), missing from it, or different. samePreset ignores what WLED adds or drops on saving, so an upload pulled back
+ * unchanged matches. Also used by tools/push.js to warn before replacing them.
+ * @returns {{ slot: string, kind: 'only-controller' | 'missing' | 'differs', text: string }[]}
+ */
+function comparePresets(board, repo) {
+  const real = v => v && typeof v === 'object' && Object.keys(v).length > 0, name = (p, k) => `preset ${k} (${p.n || 'unnamed'})`;
+  const keys = [...new Set([...Object.keys(board), ...Object.keys(repo)])].filter(k => /^\d+$/.test(k)).sort((a, b) => a - b);
+  const out = [];
+  for (const k of keys) {
+    const c = board[k], r = repo[k];
+    if (real(c) && !real(r)) out.push({ slot: k, kind: 'only-controller', text: `${name(c, k)} is only on the controller, not in presets/presets.json (a push would remove it)` });
+    else if (!real(c) && real(r)) out.push({ slot: k, kind: 'missing', text: `${name(r, k)} from presets/presets.json isn't on the controller` });
+    else if (real(c) && !samePreset(c, r)) out.push({ slot: k, kind: 'differs', text: `${name(c, k)} differs from presets/presets.json` + (c.n !== r.n ? ` (${name(r, k)} there)` : '') });
+  }
+  return out;
+}
+
 /** ctl: the controller section to check against (src/sculpture.json's), repoPresetsFile: the repo's presets; tests
  * pass edited copies
  * @returns {{ checked: string[], problems: string[] }} */
@@ -98,22 +117,13 @@ function checkController(dir = DEFAULT_DIR, ctl = readConfig().controller, repoP
     }
     // against the repo's presets (presets/presets.json): what the controller has that the repo doesn't, or has differently.
     // samePreset ignores what WLED adds or drops on saving, so an upload pulled back unchanged matches
-    if (doc && fs.existsSync(repoPresetsFile)) {
-      const repo = JSON.parse(fs.readFileSync(repoPresetsFile, 'utf8'));
-      const real = v => v && typeof v === 'object' && Object.keys(v).length > 0, name = (p, k) => `preset ${k} (${p.n || 'unnamed'})`;
-      const keys = [...new Set([...Object.keys(doc), ...Object.keys(repo)])].filter(k => /^\d+$/.test(k)).sort((a, b) => a - b);
-      for (const k of keys) {
-        const c = doc[k], r = repo[k];
-        if (real(c) && !real(r)) problems.push(`presets.json: ${name(c, k)} is only on the controller, not in presets/presets.json (a push would remove it)`);
-        else if (!real(c) && real(r)) problems.push(`presets.json: ${name(r, k)} from presets/presets.json isn't on the controller`);
-        else if (real(c) && !samePreset(c, r)) problems.push(`presets.json: ${name(c, k)} differs from presets/presets.json` + (c.n !== r.n ? ` (${name(r, k)} there)` : ''));
-      }
-    }
+    if (doc && fs.existsSync(repoPresetsFile))
+      comparePresets(doc, JSON.parse(fs.readFileSync(repoPresetsFile, 'utf8'))).forEach(d => problems.push(`presets.json: ${d.text}`));
   }
   return { checked, problems };
 }
 
-module.exports = { checkController, DEFAULT_DIR, REPO_PRESETS_FILE };
+module.exports = { checkController, comparePresets, DEFAULT_DIR, REPO_PRESETS_FILE };
 
 if (require.main === module) {
   const dir = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_DIR;
