@@ -156,3 +156,19 @@ test('info lists the installed maps like /json/info', () => {
   s.setLedmap(1, [0, 1, 2, 3], 'Spiral'); s.setLedmap(0, [3, 2, 1, 0]);
   assert.deepStrictEqual(s.info().maps, [{ id: 0 }, { id: 1, n: 'Spiral' }]);
 });
+
+test('info().palx: each palette\'s colour stops, as /json/palx; the "* Color" palettes name colour slots', () => {
+  const data = new Function(fs.readFileSync(path.join(SRC, 'wled-data.js'), 'utf8') + '\nreturn { WPAL_FAST, WPAL_GRAD };')();
+  const info = new W.Sim().info(), id = n => info.palettes.indexOf(n);
+  assert.strictEqual(info.palx.length, info.palettes.length);
+  // a 16-colour palette (Lava): its entries, evenly spaced
+  const lava = data.WPAL_FAST[id('Lava') - 6];
+  assert.deepStrictEqual(info.palx[id('Lava')], lava.map((c, i) => [i * 17, c >> 16 & 255, c >> 8 & 255, c & 255]));
+  // a gradient palette (Sunset): its own stops
+  const g = data.WPAL_GRAD[id('Sunset') - 13], stops = [];
+  for (let i = 0; i < g.length; i += 4) stops.push(g.slice(i, i + 4));
+  assert.deepStrictEqual(info.palx[id('Sunset')], stops);
+  assert.deepStrictEqual(info.palx[id('* Color 1')], [[0, 'c1'], [255, 'c1']]);
+  assert.deepStrictEqual(info.palx[id('* Color Gradient')], [[0, 'c3'], [136, 'c2'], [255, 'c1']]);
+  info.palx.slice(6).forEach((p, k) => assert.ok(p.length >= 2 && p.every(s => s.length === 4), info.palettes[k + 6]));
+});

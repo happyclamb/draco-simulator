@@ -153,6 +153,21 @@ const WLED = (() => {
   const FIXED_COUNT = 13 + GRADS.length;
   const randomPal = () => palFrom(hsvRainbow(rnd(65536), 255, 255), hsvRainbow(rnd(65536), 220, 255), hsvRainbow(rnd(65536), 255, 200), hsvRainbow(rnd(65536), 200, 255));
   const defaultPal = fx => (WFX_DEFPAL[fx] > 0 ? WFX_DEFPAL[fx] : 6);
+  // each palette's colour stops, as WLED's /json/palx: [pos 0-255, r, g, b]. The palettes made from a segment's own
+  // colours name the slot instead ([pos, 'c1']), as loadPalette builds them; Default and Random Cycle depend on the
+  // effect or on chance, so they have none. "* Colors Only" is given with colour 3 (WLED drops it when colour 3 is black).
+  /** @type {(number | string)[][][]} */
+  const PALX = WPAL_NAMES.map((_, id) => {
+    if (id < 2) return [];
+    if (id === 2) return [[0, 'c1'], [255, 'c1']];
+    if (id === 3) return [[0, 'c1'], [85, 'c1'], [170, 'c2'], [255, 'c2']];
+    if (id === 4) return [[0, 'c3'], [136, 'c2'], [255, 'c1']];
+    if (id === 5) return [[0, 'c1'], [80, 'c1'], [85, 'c2'], [165, 'c2'], [170, 'c3'], [250, 'c3'], [255, 'c1']];
+    if (id < 13) return WPAL_FAST[id - 6].map((c, i) => [i * 17, R(c), G(c), B(c)]);
+    const g = WPAL_GRAD[id - 13], out = [];
+    for (let i = 0; i < g.length; i += 4) out.push(g.slice(i, i + 4));
+    return out;
+  });
 
   function loadPalette(seg) {
     let pal = seg.pal;
@@ -752,7 +767,7 @@ const WLED = (() => {
   /**
    * Like /json/info (with its maps list), /json/eff and /json/pal, plus which effects are ported.
    * @typedef {{ ver: string, leds: { count: number }, effects: string[], palettes: string[], ported: number[],
-   *   defaultPalette: number[], maps: { id: number, n?: string }[] }} WledInfo
+   *   defaultPalette: number[], fxdata: string[], palx: (number | string)[][][], maps: { id: number, n?: string }[] }} WledInfo
    */
 
   class Sim {
@@ -914,7 +929,8 @@ const WLED = (() => {
       const top = Math.max(...Object.keys(WFX_NAMES).map(Number));
       const ids = Array.from({ length: top + 1 }, (_, i) => i);
       return { ver: WLED_VER, leds: { count: this.n }, effects: ids.map(i => WFX_NAMES[i] || ''),
-        palettes: WPAL_NAMES.slice(), ported: [...SUPPORTED].sort((a, b) => a - b), defaultPalette: ids.map(defaultPal),
+        palettes: WPAL_NAMES.slice(), ported: [...SUPPORTED].sort((a, b) => a - b), defaultPalette: ids.map(defaultPal), fxdata: ids.map(i => WFX_DATA[i] || ''),
+        palx: PALX.map(p => p.map(st => st.slice())),
         maps: [...this.maps.keys()].sort((a, b) => a - b).map(id => (this.maps.get(id).name ? { id, n: this.maps.get(id).name } : { id })) };
     }
   }

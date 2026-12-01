@@ -40,23 +40,26 @@ def build():
 
     ids = {k: int(v) for k, v in re.findall(r'#define FX_MODE_(\w+)\s+(\d+)', fx_h)}
     data = dict(re.findall(r'_data_FX_MODE_(\w+)\[\] PROGMEM = "([^"]*)"', fx_cpp))
-    fx, defpal = {0: 'Solid'}, {}
+    fx, defpal, fxdata = {0: 'Solid'}, {}, {}
     for key, fn, dkey in re.findall(r'addEffect\(FX_MODE_(\w+),\s*&(\w+),\s*_data_FX_MODE_(\w+)\)', fx_cpp):
         if key not in ids or fn == 'mode_meteor_smooth':
             continue
         d = data.get(dkey, '')
         fx[ids[key]] = d.split('@')[0] or key.title()
+        fxdata[ids[key]] = d.split('@', 1)[1] if '@' in d else ''
         parts = d.split(';')
         if len(parts) >= 5:
             kv = dict(x.split('=') for x in parts[4].split(',') if '=' in x)
             if 'pal' in kv:
                 defpal[ids[key]] = int(kv['pal'])
     fx = dict(sorted(fx.items()))
+    fxdata = {str(k): v for k, v in sorted(fxdata.items())}
     j = lambda o: json.dumps(o, separators=(',', ':'))
     return (f'const WPAL_FAST={j(fast)};\nconst WPAL_GRAD={j(grads)};\nconst WPAL_NAMES={j(pnames)};\n'
-            f'const WFX_NAMES={j({str(k): v for k, v in fx.items()})};\nconst WFX_DEFPAL={j({str(k): v for k, v in sorted(defpal.items())})};\n')
+            f'const WFX_NAMES={j({str(k): v for k, v in fx.items()})};\nconst WFX_DEFPAL={j({str(k): v for k, v in sorted(defpal.items())})};\n'
+            f'const WFX_DATA={j(fxdata)};\n')
 
-BLOCK = re.compile(r'const WPAL_FAST=.*?\nconst WFX_DEFPAL=[^\n]*\n', re.S)
+BLOCK = re.compile(r'const WPAL_FAST=.*?\nconst WFX_DEFPAL=[^\n]*\nconst WFX_DATA=[^\n]*\n', re.S)
 
 if __name__ == '__main__':
     block = build()

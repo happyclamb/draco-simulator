@@ -8,5 +8,5 @@
     "target": "es2020",
     "lib": ["es2020"]
   },
-  "files": ["src/wled-data.js", "src/wled-engine.js", "src/ledmaps.js", "src/preset-json.js", "src/controller-files.js", "tools/sculpture-check.js", "src/sculpture-json.js", "src/power.js", "src/reels.js"]
+  "files": ["src/wled-data.js", "src/wled-engine.js", "src/fx-meta.js", "src/fx-descriptions.js", "src/ledmaps.js", "src/preset-json.js", "src/preset-design.js", "src/controller-files.js", "tools/sculpture-check.js", "src/sculpture-json.js", "src/power.js", "src/reels.js"]
 }

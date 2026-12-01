@@ -1,4 +1,5 @@
   rebuild(true);
+  restoreDesign();   // an unsaved design from before a reload opens design mode on it
   resize();
 
   let last = performance.now();
