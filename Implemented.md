@@ -786,6 +786,49 @@ history fails that test).
 - Building the repo's presets into every page test would have made the owner's preset edits break unrelated tests:
   tests opt in to them instead.
 
+## 16. Push and pull files to and from the controller (2026-11-30)
+
+The repo is the source of truth for the Octa; these send it there and bring the controller's files back to check.
+The controller isn't bought yet, so they're tested only against a stand-in WLED server.
+
+**Found first** (WLED 16.0.1's `wled_server.cpp`, now in `npm run fetch-wled` with `wled.cpp`): files go up as a
+multipart `POST /upload` (the part's filename is where it's saved) and come down from `/edit?func=edit&path=/<file>`
+(404 if missing; `/edit?func=list` lists them). WLED itself refuses `wsec.json` there (403) and leaves it out of the
+list. A settings PIN makes `/edit` and `/upload` answer 401. Uploading `cfg.json` reboots the board (push never does);
+a ledmap upload reloads nothing, but setting the outputs does (item 14), so push sets them last.
+
+**Done**
+- [x] `tools/wled-client.js`: list, read, upload and set part of `cfg.json`, with an 8 s timeout and plain messages
+      for an unreachable address, a PIN-locked controller and a refused request. It refuses `wsec.json` whatever WLED
+      would allow
+- [x] `npm run pull -- <address>` (`tools/pull.js`): `cfg.json`, `presets.json` and both ledmaps into `controller/`,
+      all read before any is written (a failure partway leaves the folder as it was), then `check-controller`
+- [x] `npm run push -- <address>` (`tools/push.js`): reads the board first and builds the plan: the three files the
+      Downloads menu offers, each new, replacing, or already the same; the LED settings laid over the board's own
+      outputs (the repo's fields over the rest, so `drv`, `freq` and the like keep the board's values; the board's own
+      pins while the GPIO is unconfirmed; outputs past the sculpture's removed); the presets on the controller it
+      would replace (`comparePresets`, now shared with `check-controller`). Shows every change, old and new, and asks
+      (`--yes` to skip; without a terminal it won't ask, it refuses). Uploads the files, then sets the LED settings.
+      Nothing to send: says so and asks nothing
+- [x] Docs: README (scripts, files), CLAUDE.md (commands; push and pull on the never-tested list), `controller/README.md`.
+      ToDo: the optional page buttons and a `--take-presets` for pull went to a new item 17
+
+**How it was checked**
+- `tests/push-pull.test.js`, against a stand-in WLED (an HTTP server with WLED's endpoints and its behaviour where it
+  matters: `wsec.json` refused, a posted `ins` rebuilding the outputs and dropping any without a pin, a settings PIN,
+  a refused upload, a refused config, a failing download): pull's files and its check; the client refusing
+  `wsec.json`; unreachable, locked and half-failed pulls writing nothing; push sending nothing until confirmed, with
+  every expected line in its plan; the uploads then the LED settings, in that order; the network settings, `wsec.json`
+  and the board's pins and drivers untouched; nothing to push the second time; confirmed pins set; a refused upload
+  stopping it before the settings; a refused config reported; the files equal to the Downloads menu's. 154 tests pass.
+- 19 mutations, each asserted to apply, each caught (one only after a test with the controller refusing the LED
+  settings was added).
+- From the command line: no address, an unknown host and a refused port each give a plain message.
+
+**Left open**
+- Trying them on the Octa (Blocked, "Waiting for the controller"), then taking them off CLAUDE.md's never-tested list.
+- Item 17: push and pull from the page; pull's presets straight into `presets/presets.json`.
+
 ## Inches, and strips to 1" from each tube end (2026-11-29, owner's request)
 
 Not a ToDo item: two changes the owner asked for.

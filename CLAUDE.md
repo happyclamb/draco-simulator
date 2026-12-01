@@ -18,6 +18,8 @@ npm install                                # Node 26 (.nvmrc; CI reads it too)
 npm run build                              # src/ -> dist/draco-simulator.html and wled-files/; run after every source change
 npm run gen                                # only wled-files/: ledmap.json, ledmap1.json, cfg-led.json
 npm run check-controller                   # files downloaded into controller/ match what the repo generates
+npm run pull -- <address>                  # the controller's files into controller/, then check-controller
+npm run push -- <address>                  # the repo's files and LED settings to the controller (asks first)
 npm test                                   # node --test; must stay green after every change
 npm run fetch-wled -- v16.0.1              # WLED sources into tools/wled-src (not committed)
 python3 tools/extract-wled-data.py --check # src/wled-data.js matches WLED (--write to update, then build)
@@ -131,8 +133,9 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 - Hub rings are assumed to start at the top fin and run clockwise as seen from the head. On each hub output,
   the hub nearest the controller (Hub 2) comes first: outputs are 2 then 1, and 3 then 4.
 - Firmware is assumed to be WLED 16.0.1.
-- Never tested against the controller: loading `ledmap1.json` from a preset, and uploading the Downloads menu's
-  `presets.json` over the controller's.
+- Never tested against the controller: `npm run push` and `npm run pull` (`tools/push.js`, `tools/pull.js`,
+  `tools/wled-client.js`; tested only against the stand-in in `tests/push-pull.test.js`), loading `ledmap1.json`
+  from a preset, and uploading `presets.json` over the controller's.
   The Octa frame-rate and current figures are estimates.
 
 ## Hardware facts (confirmed by the owner)
@@ -194,8 +197,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
 
 - Keep `npm test` green after every step. Before changing engine behaviour, add a characterisation test that
   records current output for a few presets so unintended changes show up.
-- Work through ToDo.md's doable items in order: push and pull (item 16) is next. The controller hasn't been bought yet, so push and pull can only be tried
-  against a stand-in.
+- Work through ToDo.md's doable items in order. Items 1–16 are done; item 17 holds optional extras. The rest waits
+  under Blocked: the controller hasn't been bought yet, so push and pull have only been tried against a stand-in.
   Items under "Blocked" wait for something outside the repo (the controller, real measurements, a WLED upgrade);
   when one is unblocked, move it back up as a numbered item. When a step can't be finished for a reason
   like that, put it under the matching Blocked heading instead of leaving it in the item.

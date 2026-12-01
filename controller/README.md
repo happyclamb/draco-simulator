@@ -5,7 +5,8 @@ check them against what it generates. Download them, don't edit them here.
 
 ## Getting them
 
-Open `http://<controller address>/edit` in a browser. For each file below, select it and download it into this folder
+`npm run pull -- <controller address>` downloads them all into this folder and checks them (never `wsec.json`).
+Or by hand: open `http://<controller address>/edit` in a browser. For each file below, select it and download it into this folder
 with the same name:
 
 | File | What it is |

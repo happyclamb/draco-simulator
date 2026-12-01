@@ -19,6 +19,8 @@
     "build": "node tools/build.js && node tools/gen-controller-files.js",
     "gen": "node tools/gen-controller-files.js",
     "check-controller": "node tools/check-controller.js",
+    "push": "node tools/push.js",
+    "pull": "node tools/pull.js",
     "test": "node --test tests/*.test.js",
     "fetch-wled": "sh tools/fetch-wled.sh",
     "extract-data": "python3 tools/extract-wled-data.py"
