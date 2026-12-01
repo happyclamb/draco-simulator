@@ -17,6 +17,7 @@ test('Reset is in the View tab, and double-clicking the model resets the camera'
   const p = loadPage();
   assert.ok(p.$('resetView').closest('[data-pane="view"]'));
   assert.strictEqual(p.$('resetView').textContent, 'Reset');
+  assert.match(p.$('resetView').dataset.tip, /right-drag, Shift-drag or two-finger drag to slide the model/, 'its hover help says how to move the model');
   const t = p.controls().target, home = t.clone();
   t.set(9, 9, 9); p.fire(p.$('stage'), 'dblclick');
   assert.ok(t.equals(home), 'double-click puts the camera back');
