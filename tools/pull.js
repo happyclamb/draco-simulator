@@ -4,15 +4,15 @@
 //   npm run pull -- <address>            e.g. npm run pull -- 192.168.1.50   (or wled.local)
 //   node tools/pull.js <address> [dir]   another folder than controller/
 //
-// cfg.json, presets.json, ledmap.json and ledmap1.json; a file the controller doesn't have is skipped. Never
+// cfg.json, presets.json and the four ledmaps (ledmap.json, ledmap1.json to ledmap3.json); a file the controller doesn't have is skipped. Never
 // wsec.json (WLED's passwords). controller/cfg.json is gitignored: it holds the Wi-Fi name and network settings.
 // Untested against the real controller so far (CLAUDE.md).
 const fs = require('fs');
 const path = require('path');
 const { connect } = require('./wled-client');
-const { checkController, DEFAULT_DIR } = require('./check-controller');
+const { checkController, DEFAULT_DIR, LEDMAP_FILES } = require('./check-controller');
 
-const FILES = ['cfg.json', 'presets.json', 'ledmap.json', 'ledmap1.json'];
+const FILES = ['cfg.json', 'presets.json', ...LEDMAP_FILES];
 
 /** @returns {Promise<{ got: string[], missing: string[], check: { checked: string[], problems: string[] } }>} */
 async function pull({ address, dir = DEFAULT_DIR }) {

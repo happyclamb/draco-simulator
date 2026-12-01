@@ -11,7 +11,7 @@ const out = name => OUTS.find(o => o.name === name);
 test('first visit loads the sample presets with the shared view defaults', () => {
   const p = loadPage();
   const out = id => p.doc.querySelector(`output[for="${id}"]`).textContent;
-  assert.match(p.$('psStatus').textContent, /8 presets loaded/);
+  assert.match(p.$('psStatus').textContent, /10 presets loaded/);
   assert.deepStrictEqual([out('glow'), out('fabricOp'), out('dots')], ['0.50', '90%', '50%']);
   assert.strictEqual(p.$('internals').checked, false);
   assert.strictEqual(p.$('mapOn').checked, true);
@@ -209,14 +209,14 @@ test('tube canvas stops at each hub\'s plywood face, not through the hub', () =>
 
 test('the page starts on the boot preset (the Tour), which moves on every 2 minutes', () => {
   const p = loadPage();
-  assert.strictEqual(p.doc.querySelector('#presetList .preset[aria-pressed="true"] small').textContent, 'Preset 8, playlist, at power-on');
+  assert.strictEqual(p.doc.querySelector('#presetList .preset[aria-pressed="true"] small').textContent, 'Preset 3, playlist, at power-on');
   assert.strictEqual(p.$('nowName').textContent, 'Rainbow down the chain', 'the Tour starts at preset 4');
-  assert.match(p.$('nowSub').textContent, /Playlist “Tour”: step 1 of 5, next in 120 s/);
+  assert.match(p.$('nowSub').textContent, /Playlist “Tour”: step 1 of 7, next in 120 s/);
   p.frames(119 * 10, 100);   // 119 s
   assert.strictEqual(p.$('nowName').textContent, 'Rainbow down the chain');
   p.frames(2 * 10, 100);     // past 2 minutes
   assert.strictEqual(p.$('nowName').textContent, 'Spiral');
-  assert.match(p.$('nowSub').textContent, /step 2 of 5/);
+  assert.match(p.$('nowSub').textContent, /step 2 of 7/);
 });
 
 test('without a boot preset the page starts on preset 4, or the first non-playlist preset if there is no preset 4', () => {

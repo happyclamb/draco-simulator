@@ -724,6 +724,98 @@ const WLED = (() => {
       s.set(i, (s.ix || s.c1 || s.c2) ? adjustColor(c, s.ix, s.c1, s.c2) : c);
     }
   };
+  // Bouncing Balls, Popcorn and Drip (FX.cpp mode_bouncing_balls, mode_popcorn, mode_drip), 1D: one strip per
+  // segment. WLED keeps their state as float structs; here as Float64Array fields, rounded to float with fround where
+  // WLED stores a float, and the integer fields (Drip's col, colIndex) truncated as their C types do.
+  const f32 = Math.fround;
+  // 91 Bouncing Balls: up to 16 balls dropped under gravity (Speed), each bounce lower; # of balls is Intensity.
+  // Fields per ball: lastBounceTime, impactVelocity, height
+  FX[91] = s => {
+    const e = s.env, L = s.vLen; if (L <= 1) return FX[0](s);
+    const MAX = 16, b = s.data(MAX * 3, Float64Array), hasCol2 = !!s.col[2];
+    if (!s.o2) s.fill(hasCol2 ? 0 : s.col[1]);
+    const numBalls = Math.floor((s.ix * (MAX - 1)) / 255) + 1, gravity = -9.81, time = NOW;
+    if (e.call === 0) for (let i = 0; i < MAX; i++) b[i * 3] = time;
+    for (let i = 0; i < numBalls; i++) {
+      const k = i * 3;
+      const since = Math.floor(u32(time - b[k]) / (Math.floor((255 - s.sx) / 64) + 1)), t = f32(since / 1000);
+      b[k + 2] = f32((0.5 * gravity * t + b[k + 1]) * t);
+      if (b[k + 2] <= 0) {
+        b[k + 2] = 0;
+        const damp = f32(0.9 - i / (numBalls * numBalls));
+        b[k + 1] = f32(damp * b[k + 1]);
+        b[k] = time;
+        if (b[k + 1] < 0.015) b[k + 1] = f32(Math.sqrt(-2 * gravity) * r8(5, 11) / 10);
+      } else if (b[k + 2] > 1) continue;   // out of bounds: not drawn
+      let color = s.col[0];
+      if (s.pal) color = s.wheel(i * Math.floor(256 / Math.max(numBalls, 8)));
+      else if (hasCol2) color = s.col[i % 3];
+      s.set(Math.round(b[k + 2] * (L - 1)), color);
+    }
+  };
+  // 95 Popcorn: kernels pop up from the start of the segment (to half its length or more) and fall back under gravity
+  // (Speed); how many is Intensity, up to 21. Fields per kernel: pos, vel, colIndex
+  FX[95] = s => {
+    const L = s.vLen; if (L <= 1) return FX[0](s);
+    const MAX = 21, k = s.data(MAX * 3, Float64Array), hasCol2 = !!s.col[2];
+    if (!s.o2) s.fill(hasCol2 ? 0 : s.col[1]);
+    const gravity = f32(f32(-0.0001 - s.sx / 200000) * L);
+    const numPopcorn = Math.floor(s.ix * MAX / 255) || 1;
+    for (let i = 0; i < numPopcorn; i++) {
+      const p = i * 3;
+      if (k[p] >= 0) { k[p] = f32(k[p] + k[p + 1]); k[p + 1] = f32(k[p + 1] + gravity); }
+      else if (r8() < 2) {   // POP!
+        k[p] = f32(0.01);
+        const peak = ((128 + r8(128)) * (L - 1)) >> 8;
+        k[p + 1] = f32(Math.sqrt(-2 * gravity * peak));
+        if (s.pal) k[p + 2] = r8();
+        else { let c = r8(0, 3); if (!s.col[2] || !s.col[c]) c = 0; k[p + 2] = c; }
+      }
+      if (k[p] >= 0) {
+        let col = s.wheel(k[p + 2]);
+        if (!s.pal && k[p + 2] < 3) col = s.col[k[p + 2]];
+        const at = Math.floor(k[p]);
+        if (at < L) s.set(at, col);
+      }
+    }
+  };
+  // 96 Drip: drops swell at the end of the segment, fall to its start under gravity (Speed), bounce once and splash;
+  // # of drips is Intensity (1 to 4). Fields per drop: pos, vel, col (uint16), colIndex (state: 0 init, 1 forming,
+  // 2 falling, 5 bouncing)
+  FX[96] = s => {
+    const L = s.vLen; if (L <= 1) return FX[0](s);
+    const MAX = 4, d = s.data(MAX * 4, Float64Array), c0 = s.col[0], SOURCE = 12;
+    if (!s.o2) s.fill(s.col[1]);
+    const numDrops = 1 + (s.ix >> 6);
+    const gravity = f32(f32(-0.0005 - s.sx / 50000) * Math.max(1, L - 1));
+    for (let j = 0; j < numDrops; j++) {
+      const p = j * 4;
+      if (d[p + 3] === 0) { d[p] = L - 1; d[p + 1] = 0; d[p + 2] = SOURCE; d[p + 3] = 1; }
+      s.set(L - 1, blend(0, c0, SOURCE));   // the water source
+      if (d[p + 3] === 1) {
+        if (d[p + 2] > 255) d[p + 2] = 255;
+        s.set(Math.floor(d[p]) & 0xFFFF, blend(0, c0, d[p + 2] & 255));
+        d[p + 2] = (d[p + 2] + amap(s.sx, 0, 255, 1, 6)) & 0xFFFF;   // swelling
+        if (r8() < Math.floor(d[p + 2] / 10)) { d[p + 3] = 2; d[p + 2] = 255; }   // it drops
+      }
+      if (d[p + 3] > 1) {
+        if (d[p] > 0) {   // falling until the start of the segment
+          d[p] = f32(d[p] + d[p + 1]);
+          if (d[p] < 0) d[p] = 0;
+          d[p + 1] = f32(d[p + 1] + gravity);
+          for (let i = 1; i < 7 - d[p + 3]; i++) {   // a short fading streak behind it (not while bouncing)
+            const at = Math.min(Math.max(Math.floor(d[p]) + i, 0), L - 1);
+            s.set(at, blend(0, c0, Math.floor(d[p + 2] / i) & 255));
+          }
+          if (d[p + 3] > 2) s.set(0, blend(c0, 0, d[p + 2] & 255));   // bouncing: some water on the floor
+        } else if (d[p + 3] > 2) { d[p + 3] = 0; d[p + 2] = SOURCE; }   // second landing: form a new drop
+        else {
+          if (d[p + 3] === 2) { d[p + 1] = f32(-d[p + 1] / 4); d[p] = f32(d[p] + d[p + 1]); }   // bounce, damped
+          d[p + 2] = SOURCE * 2; d[p + 3] = 5;
+        }
+      }
+    }
+  };
   const SUPPORTED = new Set(Object.keys(FX).map(Number));
   const fallback = s => { for (let i = 0; i < s.vLen; i++) s.set(i, s.cfp(i, true, false, 0)); };
 

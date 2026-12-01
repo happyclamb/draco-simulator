@@ -59,12 +59,14 @@ test('the Download menu offers the ledmaps as npm run gen writes them and the pr
   assert.ok(p.$('dlMenu').hidden, 'closed until asked for');
   p.open();
   assert.strictEqual(p.$('dlOpen').getAttribute('aria-expanded'), 'true');
-  assert.deepStrictEqual([...p.doc.querySelectorAll('#dlRows b')].map(b => b.textContent), ['ledmap.json', 'ledmap1.json', 'presets.json']);
+  assert.deepStrictEqual([...p.doc.querySelectorAll('#dlRows b')].map(b => b.textContent), ['ledmap.json', 'ledmap1.json', 'ledmap2.json', 'ledmap3.json', 'presets.json']);
   assert.match(p.rowFor('presets.json').textContent, /replaces every preset/);
-  for (const f of ['ledmap.json', 'ledmap1.json', 'presets.json']) p.rowFor(f).querySelector('button').click();
+  for (const f of ['ledmap.json', 'ledmap1.json', 'ledmap2.json', 'ledmap3.json', 'presets.json']) p.rowFor(f).querySelector('button').click();
   const got = Object.fromEntries((await p.saved()).map(s => [s.name, text(s.bytes)]));
   assert.strictEqual(got['ledmap.json'], gen['ledmap.json']);
   assert.strictEqual(got['ledmap1.json'], gen['ledmap1.json']);
+  assert.strictEqual(got['ledmap2.json'], gen['ledmap2.json']);
+  assert.strictEqual(got['ledmap3.json'], gen['ledmap3.json']);
   assert.strictEqual(got['presets.json'], p.$('psText').value, 'the JSON box, as saved');
   assert.match(p.$('dlNote').textContent, /match the repo/);
 
@@ -90,7 +92,7 @@ test('the menu leaves out what the controller won\'t use and says why, and notic
   assert.match(p.rowFor('ledmap.json').textContent, /“ledmap.json installed” is off/);
   assert.match(p.$('dlNote').textContent, /differ from the repo/, 'the LedMap setting is part of the config');
   p.$('dlAll').click();
-  assert.deepStrictEqual(Object.keys(unzip((await p.saved())[0].bytes)), ['ledmap1.json', 'presets.json'], 'the zip skips it too');
+  assert.deepStrictEqual(Object.keys(unzip((await p.saved())[0].bytes)), ['ledmap1.json', 'ledmap2.json', 'ledmap3.json', 'presets.json'], 'the zip skips it too');
 
   p.$('psText').value = '{ not json'; p.fire(p.$('psText'), 'input');
   await new Promise(r => setTimeout(r, 450));
@@ -116,15 +118,15 @@ test('the Wiring tab shows the LED settings as cfg.json holds them, the same as 
   assert.deepStrictEqual(ins.map(b => b.pin[0]), [1, 2, 3, 4, 5, 12, 13], 'one pin each: WLED drops an output without one');
   assert.ok(ins.every(b => b.type === 22 && b.order === 0 && b.rev === false && b.skip === 0));
   assert.strictEqual(led.hw.led.maxpwr, 0, 'the per-output limiter');
-  assert.deepStrictEqual(led.def, { ps: 8 }, 'the boot preset: the Tour');
+  assert.deepStrictEqual(led.def, { ps: 3 }, 'the boot preset: the Tour');
   assert.deepStrictEqual(Object.keys(led.hw.led), ['total', 'maxpwr', 'ins'], 'only what the repo owns: never matrix (2D), never the network');
   for (const k of ['drv', 'freq', 'rgbwm', 'ref', 'text']) assert.ok(ins.every(b => !(k in b)), `${k} is the board's`);
   assert.match(p.$('cfgLedNote').textContent, /pins aren’t checked on the board yet/);
-  assert.match(p.$('cfgLedNote').textContent, /Boot preset: 8/);
+  assert.match(p.$('cfgLedNote').textContent, /Boot preset: 3/);
   // it reads as what push will set, not a file: the values to type are in the tables; the JSON is folded away, no Copy
   assert.strictEqual(p.$('cfgLedNote').previousElementSibling.textContent, 'What push will set');
   assert.match(p.$('cfgLedNote').textContent, /To set these by hand in WLED’s LED Preferences: each output’s start, length and GPIO from the table above, LED type WS281x, colour order GRB, and from the Power tab/);
-  assert.match(p.$('cfgLedNote').textContent, /“Apply preset 8 at boot”/);
+  assert.match(p.$('cfgLedNote').textContent, /“Apply preset 3 at boot”/);
   assert.ok(p.$('cfgLedOut').closest('details') && !p.$('cfgLedMore').open, 'the cfg.json form is folded away');
   assert.strictEqual(p.$('cfgLedCopy'), null);
   // with none chosen: no def at all, so the board keeps its own

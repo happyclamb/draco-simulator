@@ -6,6 +6,14 @@
   const COLOUR_TIPS = ['The effect’s main colour (WLED’s colour 1).', 'The second colour (WLED’s colour 2); many effects use it as the background.', 'The third colour (WLED’s colour 3).'];
   const CTL_NAMES = { sx: 'speed slider', ix: 'intensity slider', c1: 'custom slider 1', c2: 'custom slider 2', c3: 'custom slider 3, which runs 0–31', o1: 'option 1', o2: 'option 2', o3: 'option 3' };
   const ctlTip = (key, label, fx) => `${label}: one of ${fx}’s own controls (WLED’s ${CTL_NAMES[key]}). What it changes is in the description under Effect.`;
+  // what each ledmap is for, shown under the Ledmap list like an effect's description
+  const MAP_DESCRIPTIONS = {
+    0: 'Body order: each tube as rings from head to tail, then the four hubs. The everyday map: every part, plus All tubes and All hubs.',
+    1: 'Spiral: a light path that corkscrews down the body, then the rest of the tube LEDs, then the hubs. For a single moving light.',
+    2: 'Spine: head to tail with each hub between its two tubes, so a full-body effect on Sculpture flows through the vertebrae. No All tubes or All hubs.',
+    3: 'Hubs by height: Body order, but each hub rises from the bottom to the top fin, both sides at once. For flames or a fill climbing the vertebrae.'
+  };
+  const showMapDesc = () => { $('dzMapDesc').textContent = MAP_DESCRIPTIONS[draftMap()] || ''; };
   const NO_SWATCH = 'linear-gradient(90deg, rgb(128, 128, 128), rgb(128, 128, 128))';   // a custom palette: not simulated
   const RANDOM_SWATCH = 'linear-gradient(90deg, rgb(230, 60, 60), rgb(240, 200, 40), rgb(60, 200, 90), rgb(60, 120, 240), rgb(200, 70, 220))';
   // the effects the designer offers: ported, but not Copy Segment (it names a segment by position); Solid first, then by name
@@ -33,10 +41,22 @@
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
   const palOf = s => (typeof s.pal === 'number' ? s.pal : 0);
   const palShown = (s, pal) => (pal === 0 ? INFO.defaultPalette[s.fx | 0] : pal);   // Default is the effect's own
-  const palLabel = (s, pal) => (pal === 0 ? `Default (${palName(palShown(s, 0))})` : palName(pal));
+  // Default means the segment's colours, the effect's own palette or the colour wheel, depending on the effect (defaultUse)
+  const palLabel = (s, pal) => (pal === 0 ? defaultLabel(s.fx) : palName(pal));
+  const palShort = s => { const pal = palOf(s); if (pal) return palName(pal); const u = defaultUse(s.fx);
+    return u === 'colours' ? 'segment colours' : u === 'wheel' ? 'colour wheel' : palName(palShown(s, 0)); };
+  const WHEEL_SWATCH = 'linear-gradient(90deg, rgb(255, 0, 0), rgb(255, 255, 0), rgb(0, 255, 0), rgb(0, 255, 255), rgb(0, 0, 255), rgb(255, 0, 255), rgb(255, 0, 0))';
   // a CSS gradient of a palette from info().palx, the "* Color" ones filled from the segment's colours
   function swatch(s, pal) {
-    const id = palShown(s, pal), cols = segColours(s);
+    const cols = segColours(s);
+    if (pal === 0 && defaultUse(s.fx) === 'wheel') return WHEEL_SWATCH;
+    if (pal === 0 && defaultUse(s.fx) === 'colours') {
+      // the colours the effect uses (the ones it shows pickers for; all three if it names none), side by side
+      const shown = metaOf(s).colours.map((l, k) => (l === null ? null : cols[k])).filter(Boolean), use = shown.length ? shown : cols;
+      if (use.length === 1) return `linear-gradient(90deg, rgb(${use[0].join(', ')}), rgb(${use[0].join(', ')}))`;
+      return `linear-gradient(90deg, ${use.map((c, k) => `rgb(${c.join(', ')}) ${(k * 100 / use.length).toFixed(1)}%, rgb(${c.join(', ')}) ${((k + 1) * 100 / use.length).toFixed(1)}%`).join(', ')})`;
+    }
+    const id = palShown(s, pal);
     if (id === 1) return RANDOM_SWATCH;
     let stops = INFO.palx[id];
     if (!stops || !stops.length) return NO_SWATCH;
@@ -56,7 +76,7 @@
     });
     pick.value = String(design.slot);
     $('dzName').value = design.draft.n || '';
-    $('dzMap').value = String(draftMap());
+    $('dzMap').value = String(draftMap()); showMapDesc();
     $('dzBri').value = String(typeof design.draft.bri === 'number' ? design.draft.bri : 128);
     $('dzBri').nextElementSibling.textContent = $('dzBri').value;
     renderSegs(); renderEditor(); syncDesignSave();
@@ -84,7 +104,7 @@
         span('nm', v.kind === 'need' ? s.n || `Segment ${id}` : v.part);
         if (v.kind === 'need') span('tag need', 'needs a part');
         const m = metaOf(s);
-        span('fxp', fxName(s.fx | 0) + (m.palette ? ` · ${palName(palShown(s, palOf(s)))}` : ''));
+        span('fxp', fxName(s.fx | 0) + (m.palette ? ` · ${palShort(s)}` : ''));
         const rm = document.createElement('button');
         rm.type = 'button'; rm.className = 'rm'; rm.textContent = '✕'; rm.dataset.tip = 'Remove this segment';
         rm.setAttribute('aria-label', `Remove ${r.querySelector('.nm').textContent}`);
@@ -106,7 +126,7 @@
     document.querySelectorAll('#wireTable tbody tr, #mapTable tbody tr').forEach(r => r.setAttribute('aria-pressed', 'false'));
     if (on) {
       // the map the model is running (as installMaps loads them): logical LED i lights physical LED map[i]
-      const map = mapAsked === 1 ? spiralMap() : mapAsked === 0 && mapOn() ? bodyMap() : null, n = M.leds.n;
+      const map = mapAsked === 0 ? (mapOn() ? bodyMap() : null) : mapById(mapAsked) ? mapById(mapAsked).make() : null, n = M.leds.n;
       const phys = i => (map ? map[i] : i), start = s.start | 0;
       const stop = Math.min(typeof s.stop === 'number' ? s.stop : start + (s.len | 0), map ? map.length : n);
       const mask = new Uint8Array(n);
@@ -256,7 +276,8 @@
     const r = switchMap(design.draft, to, designParts(to), DESIGN_FX);
     needsPart = new Set(r.needsPart.filter(id => edited.has(id)));
     if (state.identify && /^d/.test(state.identify.key)) state.identify = null;
-    changeDraft(r.preset);
+    changeDraft(placedDraft(r.preset));   // the parts both maps have move to where the new map has them (Spine's tubes)
+    showMapDesc();
     renderSegs(); renderEditor(); syncDesignSave();
   };
   $('dzPart').onchange = () => {

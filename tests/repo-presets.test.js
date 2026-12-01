@@ -14,11 +14,11 @@ const KEY = 'sculpture-preview-presets-v1', TAKEN = 'sculpture-preview-presets-r
 const REPO = fs.readFileSync(PRESETS, 'utf8');
 const SAMPLES = fs.readFileSync(path.join(__dirname, 'fixtures', 'sample-presets.json'), 'utf8');
 const { samePreset, fmtPresets } = new Function(fs.readFileSync(path.join(SRC, 'preset-json.js'), 'utf8') + '\nreturn { samePreset, fmtPresets };')();
-// a repo copy that isn't the samples: Spiral slower, and a preset of the owner's in slot 9
+// a repo copy that isn't the samples: Spiral slower, and a preset of the owner's in slot 11
 function ownRepo() {
   const d = JSON.parse(SAMPLES);
   d['5'].seg[0].sx = 40;
-  d['9'] = { n: 'Owner white', ledmap: 0, on: true, bri: 60, seg: JSON.parse(JSON.stringify(d['1'].seg)) };
+  d['11'] = { n: 'Owner white', ledmap: 0, on: true, bri: 60, seg: JSON.parse(JSON.stringify(d['1'].seg)) };
   return fmtPresets(d);
 }
 const offer = p => (p.$('psRepoOffer').hidden ? null : p.$('psRepoOffer').textContent);
@@ -68,7 +68,7 @@ test('a browser with its own presets keeps them, and is offered a repo copy that
   p = loadPage({ repoPresets: own, storage: { [KEY]: SAMPLES, [TAKEN]: taken } });
   assert.strictEqual(offer(p), null, 'kept: not offered again');
   // ...until the repo's copy changes again
-  const newer = JSON.parse(own); newer['9'].bri = 80;
+  const newer = JSON.parse(own); newer['11'].bri = 80;
   p = loadPage({ repoPresets: fmtPresets(newer), storage: { [KEY]: SAMPLES, [TAKEN]: taken } });
   assert.match(offer(p), /2 differ from this browser’s \(Spiral, Owner white\)/);
   // a browser that already has the older repo copy: only the one changed preset
@@ -77,13 +77,13 @@ test('a browser with its own presets keeps them, and is offered a repo copy that
   // Use the repo's
   p.$('psRepoUse').click();
   assert.strictEqual(p.$('psText').value, fmtPresets(newer));
-  assert.strictEqual(JSON.parse(p.w.localStorage.getItem(KEY))['9'].bri, 80, 'saved in this browser');
+  assert.strictEqual(JSON.parse(p.w.localStorage.getItem(KEY))['11'].bri, 80, 'saved in this browser');
   assert.strictEqual(offer(p), null);
 });
 
 test('presets that only differ in an older numbering aren\'t offered as a change', () => {
   const old = JSON.parse(SAMPLES);
-  old['3'].seg.forEach(e => { if ('start' in e) { e.start += 5; e.stop += 5; } });   // saved under an older wiring
+  old['8'].seg.forEach(e => { if ('start' in e) { e.start += 5; e.stop += 5; } });   // saved under an older wiring
   const p = loadPage({ repoPresets: SAMPLES, storage: { [KEY]: fmtPresets(old) } });
   assert.strictEqual(offer(p), null);
 });
@@ -145,7 +145,7 @@ test('check-controller lists the controller\'s presets that differ from the repo
     const board = JSON.parse(SAMPLES);
     delete board['7'].ledmap; board['7'].mainseg = 0;                              // re-saved in WLED, unchanged
     board['5'].seg[0].sx = 40;                                                     // Spiral changed in WLED
-    board['10'] = { n: 'Made in WLED', ledmap: 0, seg: [{ id: 0, start: 0, stop: 10 }] };
+    board['11'] = { n: 'Made in WLED', ledmap: 0, seg: [{ id: 0, start: 0, stop: 10 }] };
     delete board['2'];                                                             // deleted on the controller
     fs.writeFileSync(path.join(dir, 'presets.json'), JSON.stringify(board));
     const ctl = { gpio: [1, 2, 3, 4, 5, 12, 13, 14], gpioConfirmed: false, ledType: 'WS281x', colourOrder: 'GRB', bootPreset: null };
@@ -154,7 +154,7 @@ test('check-controller lists the controller\'s presets that differ from the repo
       'presets.json: preset 7 (Aurora colourwaves) doesn\'t set "ledmap"',   // a separate check, reported first
       'presets.json: preset 2 (Section colours) from presets/presets.json isn\'t on the controller',
       'presets.json: preset 5 (Spiral) differs from presets/presets.json',
-      'presets.json: preset 10 (Made in WLED) is only on the controller, not in presets/presets.json (a push would remove it)'
+      'presets.json: preset 11 (Made in WLED) is only on the controller, not in presets/presets.json (a push would remove it)'
     ], 'the re-saved Aurora matches apart from its missing "ledmap"');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

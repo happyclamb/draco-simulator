@@ -78,7 +78,7 @@ test('pull downloads cfg.json, presets.json and the ledmaps, never wsec.json, an
   try {
     const r = await pull({ address: board.address, dir });
     assert.deepStrictEqual(r.got, ['cfg.json', 'presets.json', 'ledmap.json']);
-    assert.deepStrictEqual(r.missing, ['ledmap1.json']);
+    assert.deepStrictEqual(r.missing, ['ledmap1.json', 'ledmap2.json', 'ledmap3.json']);
     assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['cfg.json', 'ledmap.json', 'presets.json']);
     assert.strictEqual(fs.readFileSync(path.join(dir, 'presets.json'), 'utf8'), board.files['presets.json'], 'as the controller has it');
     assert.ok(!board.log.some(l => l.includes('wsec')), 'never even asked for wsec.json');
@@ -120,36 +120,38 @@ test('push shows the plan and sends nothing until it\'s confirmed', async () => 
     assert.ok(!board.log.some(l => l.startsWith('POST')), 'nothing posted');
     assert.match(shown, /upload ledmap\.json \(Body order\)/);
     assert.match(shown, /upload ledmap1\.json \(Spiral\), new on the controller/);
+    assert.match(shown, /upload ledmap2\.json \(Spine\), new on the controller/);
+    assert.match(shown, /upload ledmap3\.json \(Hubs by height\), new on the controller/);
     assert.match(shown, /upload presets\.json \(the repo's presets: replaces every preset on the controller\)/);
     assert.match(shown, /output 1: len 30 → 246/);
     assert.match(shown, /output 1: ledma 55 → 25/);
     assert.match(shown, /output 5: maxpwr 850 → 9871/, 'the Tail\'s cap');
     assert.match(shown, /output 8 \(210\+30\) is removed: the sculpture uses 7 outputs/);
     assert.match(shown, /brightness limiter: total \(850 mA\) → per output/);
-    assert.match(shown, /boot preset 0 → 8/);
+    assert.match(shown, /boot preset 0 → 3/);
     assert.match(shown, /the pins stay as the board has them/);
     assert.doesNotMatch(shown, /output \d+: pin/, 'unconfirmed pins aren\'t changed');
     assert.match(shown, /preset 1 \(Made in WLED\) differs from presets\/presets\.json/, 'warns about the controller\'s own preset');
   } finally { await board.close(); }
 });
 
-test('push uploads the three files, then sets only the LED settings, laid over the board\'s own', async () => {
+test('push uploads the ledmaps and presets, then sets only the LED settings, laid over the board\'s own', async () => {
   const board = await standIn();
   try {
     const r = await push({ address: board.address, confirm: async () => true });
-    assert.deepStrictEqual(r.sent, ['ledmap.json', 'ledmap1.json', 'presets.json', 'LED settings']);
+    assert.deepStrictEqual(r.sent, ['ledmap.json', 'ledmap1.json', 'ledmap2.json', 'ledmap3.json', 'presets.json', 'LED settings']);
     const posts = board.log.filter(l => l.startsWith('POST'));
-    assert.deepStrictEqual(posts, ['POST /upload', 'POST /upload', 'POST /upload', 'POST /json/cfg'], 'the LED settings last (they reload ledmap.json)');
+    assert.deepStrictEqual(posts, [...Array(5).fill('POST /upload'), 'POST /json/cfg'], 'four ledmaps and the presets, then the LED settings last (they reload ledmap.json)');
     const gen = generate();
     assert.strictEqual(board.files['ledmap.json'], gen['ledmap.json']);
-    assert.strictEqual(board.files['ledmap1.json'], gen['ledmap1.json']);
+    for (const f of ['ledmap1.json', 'ledmap2.json', 'ledmap3.json']) assert.strictEqual(board.files[f], gen[f], f);
     assert.strictEqual(board.files['presets.json'], REPO);
     assert.strictEqual(board.files['wsec.json'], boardFiles()['wsec.json'], 'wsec.json untouched');
     const cfg = JSON.parse(board.files['cfg.json']), want = JSON.parse(gen['cfg-led.json']);
     assert.deepStrictEqual(cfg.nw, { ins: [{ ssid: 'home-wifi' }] }, 'the network settings untouched');
     assert.deepStrictEqual(cfg.id, { name: 'WLED-Octa' });
     assert.strictEqual(cfg.hw.led.maxpwr, 0); assert.strictEqual(cfg.hw.led.total, want.hw.led.total);
-    assert.deepStrictEqual(cfg.def, { ps: 8 });
+    assert.deepStrictEqual(cfg.def, { ps: 3 });
     assert.strictEqual(cfg.hw.led.ins.length, want.hw.led.ins.length, 'every output kept: none sent without a pin');
     const boardPins = JSON.parse(boardFiles()['cfg.json']).hw.led.ins.map(b => b.pin);
     cfg.hw.led.ins.forEach((b, j) => {
@@ -198,6 +200,6 @@ test('push sends the same files as the page\'s Downloads menu', async () => {
   const board = await standIn();
   try {
     await push({ address: board.address, confirm: async () => true });
-    for (const f of ['ledmap.json', 'ledmap1.json', 'presets.json']) assert.strictEqual(board.files[f], await saved[f].text(), f);
+    for (const f of ['ledmap.json', 'ledmap1.json', 'ledmap2.json', 'ledmap3.json', 'presets.json']) assert.strictEqual(board.files[f], await saved[f].text(), f);
   } finally { await board.close(); }
 });

@@ -4,7 +4,8 @@
 //   npm run push -- <address>          e.g. npm run push -- 192.168.1.50   (shows the plan, asks before sending)
 //   npm run push -- <address> --yes    without asking (for scripts)
 //
-// Uploads the three files the Downloads menu offers: wled-files/ledmap.json and ledmap1.json (npm run gen) and
+// Uploads the files the Downloads menu offers: the four ledmaps from wled-files (npm run gen: ledmap.json, then
+// ledmap1.json to ledmap3.json) and
 // presets/presets.json, which replaces every preset on the controller. Then sets the LED settings they rely on
 // (wled-files/cfg-led.json) through /json/cfg: only those, never the network settings, never wsec.json. Setting the
 // outputs last makes WLED rebuild them and reload ledmap.json, so no reboot (ToDo item 14's findings).
@@ -35,6 +36,8 @@ async function plan(c, { ctl = readConfig().controller, repoPresetsFile = REPO_P
   const ours = [
     { name: 'ledmap.json', text: gen['ledmap.json'], what: 'Body order' },
     { name: 'ledmap1.json', text: gen['ledmap1.json'], what: 'Spiral' },
+    { name: 'ledmap2.json', text: gen['ledmap2.json'], what: 'Spine' },
+    { name: 'ledmap3.json', text: gen['ledmap3.json'], what: 'Hubs by height' },
     { name: 'presets.json', text: repoText, what: 'the repo\'s presets: replaces every preset on the controller' }
   ];
   const files = [];

@@ -12,8 +12,11 @@ const files = generate();
 test('generated files are what the page exports (LedMap tab)', () => {
   const p = loadPage();
   assert.ok(files['ledmap.json'] === p.$('exMapOut').value, 'ledmap.json');
-  p.doc.querySelector('#mapPick button[data-m="1"]').click();
-  assert.ok(files['ledmap1.json'] === p.$('exMapOut').value, 'ledmap1.json');
+  [['1', 'ledmap1.json'], ['2', 'ledmap2.json'], ['3', 'ledmap3.json']].forEach(([m, f]) => {
+    p.doc.querySelector(`#mapPick button[data-m="${m}"]`).click();
+    assert.ok(files[f] === p.$('exMapOut').value, f);
+    assert.strictEqual(p.$('mapFileTitle').textContent, f);
+  });
 });
 
 test('wled-files is up to date with src/ (run npm run gen)', () => {
@@ -27,7 +30,7 @@ test('wled-files is up to date with src/ (run npm run gen)', () => {
 
 test('ledmap files are what WLED expects: only "n" and "map", every LED exactly once', () => {
   const n = outputs().reduce((a, o) => a + o.len, 0);
-  for (const f of ['ledmap.json', 'ledmap1.json']) {
+  for (const f of ['ledmap.json', 'ledmap1.json', 'ledmap2.json', 'ledmap3.json']) {
     const doc = JSON.parse(files[f]);
     // "width" or "height" in ledmap.json makes WLED treat the whole strip as a 2D matrix (FX_fcn.cpp deserializeMap)
     assert.deepStrictEqual(Object.keys(doc), ['n', 'map'], `${f} keys`);
@@ -48,7 +51,7 @@ function goodController() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'draco-controller-'));
   tmpDirs.push(dir);
   fs.writeFileSync(path.join(dir, 'ledmap.json'), files['ledmap.json']);
-  fs.writeFileSync(path.join(dir, 'ledmap1.json'), files['ledmap1.json']);
+  for (const f of ['ledmap1.json', 'ledmap2.json', 'ledmap3.json']) fs.writeFileSync(path.join(dir, f), files[f]);
   // the LED settings as cfg-led.json gives them, with fields WLED adds that the repo doesn't own
   const led = JSON.parse(files['cfg-led.json']).hw.led;
   led.ins.forEach(b => Object.assign(b, { drv: 0, freq: 0, rgbwm: 0, ref: false }));
@@ -61,7 +64,7 @@ const edit = (dir, f, fn) => { const p = path.join(dir, f), d = JSON.parse(fs.re
 
 test('controller check passes for matching files', () => {
   const r = checkController(goodController());
-  assert.deepStrictEqual(r.checked, ['ledmap.json', 'ledmap1.json', 'cfg.json', 'presets.json']);
+  assert.deepStrictEqual(r.checked, ['ledmap.json', 'ledmap1.json', 'ledmap2.json', 'ledmap3.json', 'cfg.json', 'presets.json']);
   assert.deepStrictEqual(r.problems, []);
 });
 

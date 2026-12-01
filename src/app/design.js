@@ -15,9 +15,10 @@
   function designParts(mapId) {
     const all = currentParts(true), spiral = spiralMap().blocks.filter(b => b.kind !== 'hub').map(b => b.name), tips = flameTips(true).map(t => t.n);
     const hubs = sectionGroups(true).filter(g => g.hub).map(g => g.n), secs = sectionGroups(true).filter(g => !g.hub).map(g => g.n);
+    if (mapId === 2) return spineParts();   // head to tail with the hubs between the tubes, then Sculpture
     const names = mapId === 1 ? [...spiral, ...hubs, 'All hubs', 'Sculpture'] : [...secs, 'All tubes', ...tips, ...hubs, 'All hubs', 'Sculpture'];
     const out = {};
-    names.forEach(n => { out[n] = all[n]; });
+    names.forEach(n => { out[n] = all[n]; });   // Hubs by height (3) has Body order's parts
     return out;
   }
 
@@ -55,6 +56,15 @@
     if (state.identify && /^d/.test(state.identify.key)) state.identify = null;
   }
   function openDraft(slot) { startDraft(slot); playDraft(true); }
+  // after the Presets tab's Revert: the unsaved design is dropped. In design mode the designer reopens its preset as the
+  // reverted presets have it (or a new one, if that slot is gone); otherwise the draft is simply forgotten
+  function designReverted() {
+    if (!design) return;
+    const slot = design.slot !== 'new' && singleItem(design.slot) ? design.slot : 'new';
+    forgetDesign();
+    if ($('designPane').hidden) { design = null; return; }
+    openDraft(slot); renderDesigner();
+  }
 
   // the model shows the draft: from power-on state when it's (re)started, else as a live change to what's running.
   // Taking over from a preset or playlist remembers it, for Discard.
@@ -169,12 +179,18 @@
       if (fmtSingle(r.obj) !== design.base && !window.confirm('The preset has changed since you opened it (edited or renumbered). Replace it with this design?')) return;
       text = fmtSingle(draft);
     } else if (asNew) {
+      // a copy keeps its own name: a second preset with a sample's name would be taken for an old copy of the sample
+      const taken = new Set(Object.values(r.obj).map(x => x && x.n).filter(Boolean)), name = draft.n || 'New preset';
+      let n = name;
+      for (let k = 2; taken.has(n); k++) n = `${name} ${k}`;
+      draft.n = n;
       const res = saveAsNew(r.obj, draft, CTL.bootPreset);
       if ('error' in res) { say(res.error); return; }
       const tour = res.joinedTour ? res.doc[CTL.bootPreset] : null;
       slot = res.slot; text = fmtPresets(res.doc);
-      first = tour ? `Saved as preset ${slot} and added to the end of “${tour.n || `preset ${CTL.bootPreset}`}”.` :
-        `Saved as preset ${slot}. It didn’t join a playlist: the controller has no boot playlist.`;
+      first = (tour ? `Saved as preset ${slot} and added to the end of “${tour.n || `preset ${CTL.bootPreset}`}”.` :
+        `Saved as preset ${slot}. It didn’t join a playlist: the controller has no boot playlist.`) +
+        (n !== name ? ` Named “${n}”: “${name}” is taken.` : '');
     } else {
       const now = r.obj[slot];
       if (!now || typeof now !== 'object' || now.playlist) { say(`Preset ${slot} isn’t in the presets any more. Save as new keeps this design.`); return; }
