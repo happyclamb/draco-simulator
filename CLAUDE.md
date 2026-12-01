@@ -99,6 +99,8 @@ after the ledmap, seeded page via `loadPage({ seed: 1 })`); re-record it the sam
   replace outdated copies, and the `RETIRED` map (old name, old slot, the sample that replaced it) handles renamed
   samples. Sample slots: 1 Full white, 2–7 the effects, 8 the Tour (which lists slots, so keep it in step). Renaming any of these silently breaks
   preset migration unless that logic is updated too. The config check refuses other section names in `sculpture.json`.
+  For presets that aren't samples, the renumbering keeps a deliberate grouping: a `grp` covering its whole segment becomes
+  the part's new length, and a whole multiple of the part's `grp` is kept; any other `grp` is reset to the part's.
 - **Changing a sample preset.** The renumbering (`fixNumbering`) replaces a saved preset with a sample's name only if it matches the
   current sample or a past one (`SAMPLE_HISTORY` in `src/app/presets.js`, fingerprints from `presetFingerprint`);
   anything else is the owner's edit and is kept. So when a sample changes on purpose: re-record

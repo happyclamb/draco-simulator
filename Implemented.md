@@ -843,12 +843,23 @@ the tabs for the designer.
 - [x] `src/preset-design.js`, pure preset editing: kept segments (anything the designer can't show is kept as is), `setPart`,
       `setEffect`, `setColour`, `addSegment`/`canAddSegment`, `removeSegment` in place, `switchMap`, `newPreset`,
       `nextFreeSlot`, `saveInto`, `saveAsNew`. Segments are only ever the named parts, so `fixNumbering` can repair them
-- [x] `src/app/design.js` (state, picker, storage, saving) and `src/app/design-ui.js` (controls, the `#modeBtn` toggle):
+- [x] `src/app/design.js` (the `#modeBtn` Design / Config toggle, state, picker, storage, saving) and `src/app/design-ui.js` (the pane's controls):
       effect list limited to the ported effects (46: all 47 but Copy Segment) with descriptions, palettes with swatches, only the controls an effect
       uses under WLED's labels, colour slots where used. Save writes the slot back; Save as new takes the next free slot
       and appends it to the Tour. The draft is stored under `sculpture-preview-design-v1` (`{ draft, slot, base, needsPart }`),
       survives a reload and keeps playing in Config mode
 - [x] Reset view moved to the View tab's "Reset" button; double-clicking the model resets the camera too
+- [x] Owner's requests after the first review: Save, Save as new and Discard changes sit at the top of the designer; the
+      picker is labelled "Preset" (first option "New preset", also the default name); the Segments heading explains on hover
+      why segments can't be reordered (their order is WLED's numbering: later segments draw on top, and Copy Segment finds
+      its source by number)
+- [x] Hover help on every label, button and segment row in the designer, including the sliders and options built for each
+      effect (which WLED control each is; the effect's description says what it changes). `ui.js`'s tooltips are now one
+      delegated handler, so controls built after startup get theirs too
+- [x] `fixNumbering` keeps a deliberate grouping on presets that aren't samples (samples still take their own numbering): a
+      `grp` that covered its whole segment becomes the part's new length (a hub flaring as one ring stays whole when its LED
+      count changes), and a whole multiple of the part's `grp` is kept (the Tail's rings two at a time). Any other `grp` is
+      reset to the part's, as before. The designer's open draft follows the same rule after a layout change
 - [x] How a look reaches the controller: Save in the designer, then Downloads, `presets.json` into `presets/`, then `npm run push`
       (README)
 
@@ -868,6 +879,11 @@ the tabs for the designer.
 - A reload in the middle of a map switch must keep the "needs a part" flags (`needsPart`), or ranges from the other map
   become saveable. They are stored with the draft.
 - The picker must ask before dropping unsaved work; the first version dropped it silently.
+- A renamed copy of a sample lost its hand-tuned grouping (the Tail's doubled rings, the hubs lit as one) on the next load:
+  the renumbering reset every `grp` to the part's. Keeping a deliberate grouping has to be a rule in `fixNumbering`, and it
+  has to follow the part's new length, not freeze the old number, or it breaks when real LED counts land.
+- Tooltips bound once at startup miss controls built later (the designer rebuilds its sliders per effect); one delegated
+  handler covers both.
 
 **Left open** (user-visible minors, deferred in review)
 - Some effect descriptions are loose: Running Dual (the second colour in colour 3 only without a palette), Plasma ("Phase"),
@@ -876,6 +892,7 @@ the tabs for the designer.
 - A colour slot given as an 8-digit hex loses its white when the colour picker sets it
 - Editing the JSON box while a draft is playing restarts the draft
 - A double-tap on a touch screen resets the camera
+- If the strips per tube change, a kept multiple of the part's grouping means a different number of rings
 - The Design/Config button relabels and also sets `aria-pressed`, which is confusing to screen readers; `#collapse`'s
   `aria-controls` leaves out the designer pane; clicking an editable row doesn't clear a Wiring highlight
 - Not tried on the real controller (nothing is: see CLAUDE.md)
